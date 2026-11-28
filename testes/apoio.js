@@ -1,0 +1,68 @@
+// Apoio da bateria: serve a pasta do app, abre o Chromium com câmera e microfone simulados
+// e lê as caixas de um MP4 para conferir o cabeçalho sem depender do ffprobe.
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const RAIZ = path.join(__dirname, '..');
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+
+function servir(){
+  const srv = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
+    const arq = path.join(RAIZ, rel);
+    if (!arq.startsWith(RAIZ) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()){ res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream' });
+    fs.createReadStream(arq).pipe(res);
+  });
+  return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}/index.html`, fechar: () => new Promise(r => srv.close(r)) })));
+}
+
+// Abre o app num navegador novo, com armazenamento limpo. Guarda os erros de JavaScript e os
+// console.error; falha ao baixar recurso externo (fontes, CDN) não conta, porque depende da rede.
+async function abrir(url, { largura = 1000, altura = 1100 } = {}){
+  const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, permissions: ['camera', 'microphone'], acceptDownloads: true });
+  const pagina = await contexto.newPage();
+  const erros = [];
+  pagina.on('pageerror', e => erros.push(e.message));
+  pagina.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erros.push(m.text()); });
+  // sem o service worker, para cada teste ver o index.html do disco
+  await pagina.route('**/sw.js', r => r.fulfill({ status: 404, body: '' }));
+  await pagina.goto(url);
+  await pagina.waitForFunction(() => document.querySelector('#status') && document.querySelector('#status').textContent.length > 0);
+  return { navegador, pagina, erros, fechar: () => navegador.close() };
+}
+
+// Grava pelo teclado (G inicia, G para) e devolve os bytes do vídeo baixado.
+async function gravar(pagina, segundos){
+  await pagina.keyboard.press('g');
+  await pagina.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
+  await pagina.waitForTimeout(segundos * 1000);
+  const baixou = pagina.waitForEvent('download', { timeout: 30000 });
+  await pagina.keyboard.press('g');
+  const d = await baixou;
+  return { nome: d.suggestedFilename(), bytes: fs.readFileSync(await d.path()) };
+}
+
+// Caixas de topo de um MP4 e a duração do mvhd, em segundos.
+function caixasMp4(buf){
+  const out = [];
+  for (let o = 0; o + 8 <= buf.length;){
+    let s = buf.readUInt32BE(o), hl = 8; const t = buf.toString('latin1', o + 4, o + 8);
+    if (s === 1){ s = Number(buf.readBigUInt64BE(o + 8)); hl = 16; } else if (s === 0) s = buf.length - o;
+    if (s < hl || o + s > buf.length) throw new Error(`caixa inválida ${t} em ${o}`);
+    out.push({ t, o, s, hl }); o += s;
+  }
+  return out;
+}
+function duracaoMvhd(buf){
+  const moov = caixasMp4(buf).find(c => c.t === 'moov'); if (!moov) return null;
+  const sub = caixasMp4(buf.subarray(moov.o + moov.hl, moov.o + moov.s)).find(c => c.t === 'mvhd'); if (!sub) return null;
+  const p = moov.o + moov.hl + sub.o + sub.hl, v = buf[p];
+  const escala = buf.readUInt32BE(p + (v === 1 ? 20 : 12)), dur = v === 1 ? Number(buf.readBigUInt64BE(p + 24)) : buf.readUInt32BE(p + 16);
+  return dur / escala;
+}
+
+module.exports = { servir, abrir, gravar, caixasMp4, duracaoMvhd };

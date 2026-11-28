@@ -1,0 +1,48 @@
+// Critérios do #12, cobrados pelo #13: no modo cartão, a gravação tem 1080x1920, a câmera ocupa
+// o fundo, o quadro fica no cartão (x 65 a 1015, y 691 a 1225 no vídeo) e o traço feito no
+// cartão aparece no vídeo. A câmera simulada do Chromium mostra uma tela verde.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const { servir, abrir, gravar } = require('./apoio');
+
+let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
+
+// Abre o vídeo no navegador e devolve uma função que lê a cor (média e máximo) de um retângulo
+// de um quadro, em coordenadas do vídeo.
+async function quadroDoVideo(pagina, bytes, segundo){
+  return pagina.evaluate(async ({ b64, segundo }) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([u], { type: 'video/mp4' }));
+    await new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = () => erro(new Error('vídeo não abriu')); });
+    v.currentTime = segundo; await new Promise(ok => { v.onseeked = ok; });
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    const x = c.getContext('2d'); x.drawImage(v, 0, 0);
+    const ler = (x0, y0, w, h) => { const d = x.getImageData(x0, y0, w, h).data, m = [0, 0, 0], mx = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++){ m[k] += d[i + k]; mx[k] = Math.max(mx[k], d[i + k]); }
+      const n = d.length / 4; return { media: m.map(s => Math.round(s / n)), max: mx }; };
+    return { w: v.videoWidth, h: v.videoHeight, topo: ler(440, 60, 200, 80), cartao: ler(440, 940, 200, 40), traco: ler(480, 1080, 120, 26), baixo: ler(440, 1700, 200, 80) };
+  }, { b64: Buffer.from(bytes).toString('base64'), segundo });
+}
+
+test('modo cartão: câmera no fundo, quadro no cartão e o traço no vídeo', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await p.keyboard.press('d'); await p.waitForTimeout(1500);
+    assert.strictEqual(await p.evaluate(() => document.body.classList.contains('cartao')), true, 'o modo cartão não ligou');
+    // traço horizontal no meio do cartão, a 3/4 da altura dele
+    const r = await p.locator('#cDraw').boundingBox();
+    await p.mouse.move(r.x + r.width * .25, r.y + r.height * .75); await p.mouse.down();
+    await p.mouse.move(r.x + r.width * .75, r.y + r.height * .75, { steps: 12 }); await p.mouse.up();
+    const { bytes } = await gravar(p, 3);
+    const f = await quadroDoVideo(p, bytes, 1.5);
+    assert.deepStrictEqual([f.w, f.h], [1080, 1920]);
+    const verde = c => c.media[1] > 90 && c.media[1] > c.media[0] + 40 && c.media[1] > c.media[2] + 40;
+    assert.ok(verde(f.topo), `acima do cartão deveria aparecer a câmera: ${JSON.stringify(f.topo)}`);
+    assert.ok(verde(f.baixo), `abaixo do cartão deveria aparecer a câmera: ${JSON.stringify(f.baixo)}`);
+    assert.ok(f.cartao.media.every(v => v < 80), `no meio do cartão deveria estar o quadro-negro: ${JSON.stringify(f.cartao)}`);
+    assert.ok(f.traco.max.every(v => v > 170), `o traço de giz deveria aparecer no vídeo: ${JSON.stringify(f.traco)}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
