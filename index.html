@@ -211,7 +211,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>F</kbd><span>Tela cheia</span></div>
       <div><kbd>?</kbd><span>Esta lista</span></div>
     </div>
-    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo botão Câmera P / M / G da barra (70%, 100% ou 140%, guardado por formato), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
+    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo botão Câmera P / M / G da barra (70%, 100% ou 140%, guardado por formato; no 9:16, o grande ocupa a largura toda), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
     <div class="row"><button data-act="close">Fechar</button></div>
   </div>
 </div>
@@ -532,9 +532,12 @@ function reserva(){
   let r = AREA_PADRAO[app.format];
   if (m && typeof m === 'object'){ const o = m[app.format] || m; if (o && (o.largura != null || o.altura != null)) r = { largura: o.largura ?? r.largura, altura: o.altura ?? r.altura }; }
   const e = CAM_TAMANHOS[camTam[app.format]] || 1;
-  const lw = clamp((Number(r.largura) || 0) * e, 0, .6), lh = clamp((Number(r.altura) || 0) * e, 0, .6);
+  let lw = clamp((Number(r.largura) || 0) * e, 0, .6), lh = clamp((Number(r.altura) || 0) * e, 0, .6);
   if (!lw || !lh) return null;
-  return { x: SW * (1 - lw), y: SH * (1 - lh), w: SW * lw, h: SH * lh };
+  // Grande no 9:16: faixa com a largura toda na parte de baixo, como nos vídeos de professor do TikTok e do Reels.
+  if (app.format === '9:16' && camTam['9:16'] === 'G'){ lw = 1; lh = clamp((Number(r.altura) || 0) * 1.8, .2, .6); }
+  const x = Math.max(FRAME, SW * (1 - lw));
+  return { x, y: SH * (1 - lh), w: SW - x, h: SH * lh };
 }
 function redeSocial(){
   const v = app.lesson && app.lesson.meta ? app.lesson.meta.rede_social : '';
