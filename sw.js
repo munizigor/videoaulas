@@ -1,7 +1,7 @@
 // Service worker do Quadro de Aulas: permite instalar como app e abrir sem internet.
 // A página (index.html) vem sempre da rede quando há conexão, para as atualizações chegarem
 // na hora; o cache só é usado quando a rede falha.
-const VERSAO = 'quadro-v1';
+const VERSAO = 'quadro-v2';
 const CASCA = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 // Arquivos externos que não mudam (fontes e o modelo de recorte de fundo): cache primeiro.
 const EXTERNOS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'storage.googleapis.com'];
@@ -22,8 +22,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin){
     if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')){
-      // rede primeiro
-      e.respondWith(fetch(req).then(r => guarda(req, r)).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+      // rede primeiro, sem o cache HTTP do navegador (o GitHub Pages manda guardar por 10 minutos,
+      // o que atrasava as atualizações); com 'no-cache' o navegador sempre confere com o servidor.
+      e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => guarda(req, r)).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
     } else {
       // cache, atualizando por trás
       e.respondWith(caches.match(req).then(emCache => { const rede = fetch(req).then(r => guarda(req, r)).catch(() => emCache); return emCache || rede; }));
