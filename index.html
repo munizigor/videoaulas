@@ -1160,6 +1160,174 @@ function opacidade(el){
   if (emTransicao.has(el)) return parseFloat(getComputedStyle(el).opacity);
   const o = el.style.opacity; return o === '' ? 1 : parseFloat(o);
 }
+// O MediaRecorder grava MP4 fragmentado: o cabeçalho diz que o vídeo tem duração zero e o índice
+// dos quadros vem espalhado em pedaços de um segundo. A galeria do celular (e por ela o Instagram
+// e o WhatsApp) lê só o cabeçalho e corta o vídeo. Aqui o arquivo é remontado como MP4 comum,
+// com a duração e o índice completos no começo. Os dados de vídeo e áudio não são copiados nem
+// recodificados: o arquivo novo reaproveita fatias do original, então quase não gasta memória.
+const Mp4Fix = {
+  CONTEINERES: new Set(['moov', 'trak', 'mdia', 'minf']),
+  caixas(u8, ini, fim){
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = [];
+    for (let o = ini; o + 8 <= fim;){
+      let s = dv.getUint32(o), hl = 8; const t = String.fromCharCode(u8[o + 4], u8[o + 5], u8[o + 6], u8[o + 7]);
+      if (s === 1){ s = Number(dv.getBigUint64(o + 8)); hl = 16; } else if (s === 0) s = fim - o;
+      if (s < hl || o + s > fim) throw new Error('caixa inválida: ' + t);
+      out.push({ t, o, s, hl, c: o + hl }); o += s;
+    }
+    return out;
+  },
+  filhos(u8, cx){ return this.caixas(u8, cx.c, cx.o + cx.s); },
+  achar(u8, cx, t){ return this.filhos(u8, cx).find(f => f.t === t); },
+  cx(t, ...partes){
+    const n = partes.reduce((a, p) => a + p.length, 8), u = new Uint8Array(n), dv = new DataView(u.buffer);
+    dv.setUint32(0, n); for (let i = 0; i < 4; i++) u[4 + i] = t.charCodeAt(i);
+    let o = 8; for (const p of partes){ u.set(p, o); o += p.length; } return u;
+  },
+  // caixa "completa": versão + flags e depois uma lista de inteiros de 32 bits (ou 64, se pedido)
+  cxf(t, v, nums, b64){
+    const u = new Uint8Array(4 + nums.length * (b64 ? 8 : 4)), dv = new DataView(u.buffer); u[0] = v;
+    nums.forEach((x, i) => b64 ? dv.setBigUint64(4 + i * 8, BigInt(x)) : dv.setUint32(4 + i * 4, x >>> 0));
+    return this.cx(t, u);
+  },
+  async corrigir(blob){
+    const ler = async (o, n) => new Uint8Array(await blob.slice(o, o + n).arrayBuffer());
+    // 1. percorre as caixas do topo lendo só cabeçalhos; moov e moof são pequenos e lidos inteiros
+    let moov = null; const moofs = [], mdats = [];
+    for (let o = 0; o + 8 <= blob.size;){
+      const h = await ler(o, 16), dv = new DataView(h.buffer);
+      let s = dv.getUint32(0), hl = 8; const t = String.fromCharCode(h[4], h[5], h[6], h[7]);
+      if (s === 1){ s = Number(dv.getBigUint64(8)); hl = 16; } else if (s === 0) s = blob.size - o;
+      if (s < hl || o + s > blob.size) throw new Error('arquivo truncado em ' + t);
+      if (t === 'moov') moov = await ler(o, s);
+      else if (t === 'moof') moofs.push({ o, u: await ler(o, s) });
+      else if (t === 'mdat') mdats.push({ ini: o + hl, fim: o + s });
+      o += s;
+    }
+    if (!moov) throw new Error('sem moov');
+    if (!moofs.length) return blob; // já é um MP4 comum
+    // 2. faixas declaradas no moov
+    const raiz = { t: 'moov', o: 0, s: moov.length, hl: 8, c: 8 }, mdv = new DataView(moov.buffer);
+    const faixas = new Map(), trex = new Map();
+    const mvex = this.achar(moov, raiz, 'mvex');
+    if (mvex) for (const f of this.filhos(moov, mvex)) if (f.t === 'trex')
+      trex.set(mdv.getUint32(f.c + 4), { dur: mdv.getUint32(f.c + 12), tam: mdv.getUint32(f.c + 16), flags: mdv.getUint32(f.c + 20) });
+    for (const trak of this.filhos(moov, raiz).filter(f => f.t === 'trak')){
+      const tkhd = this.achar(moov, trak, 'tkhd'), mdia = this.achar(moov, trak, 'mdia');
+      const mdhd = this.achar(moov, mdia, 'mdhd'), hdlr = this.achar(moov, mdia, 'hdlr');
+      const id = mdv.getUint32(tkhd.c + (moov[tkhd.c] === 1 ? 20 : 12));
+      const escala = mdv.getUint32(mdhd.c + (moov[mdhd.c] === 1 ? 20 : 12));
+      const tipo = String.fromCharCode(...moov.subarray(hdlr.c + 8, hdlr.c + 12));
+      faixas.set(id, { id, trak, escala, video: tipo === 'vide', ini: null, fimT: 0, durs: [], tams: [], cto: [], naoSync: [], blocos: [] });
+    }
+    // 3. amostras de cada fragmento
+    for (const { o: base0, u } of moofs){
+      const dv = new DataView(u.buffer); let fimTrafAnterior = base0;
+      for (const traf of this.caixas(u, 8, u.length).filter(f => f.t === 'traf')){
+        const sub = this.filhos(u, traf), tfhd = sub.find(f => f.t === 'tfhd'); if (!tfhd) continue;
+        const tf = dv.getUint32(tfhd.c) & 0xffffff, id = dv.getUint32(tfhd.c + 4), fx = faixas.get(id); if (!fx) continue;
+        const def = trex.get(id) || { dur: 0, tam: 0, flags: 0 };
+        let p = tfhd.c + 8, base = null, dDur = def.dur, dTam = def.tam, dFlags = def.flags;
+        if (tf & 1){ base = Number(dv.getBigUint64(p)); p += 8; }
+        if (tf & 2) p += 4;
+        if (tf & 8){ dDur = dv.getUint32(p); p += 4; }
+        if (tf & 0x10){ dTam = dv.getUint32(p); p += 4; }
+        if (tf & 0x20){ dFlags = dv.getUint32(p); p += 4; }
+        if (base === null) base = (tf & 0x20000) ? base0 : fimTrafAnterior;
+        const tfdt = sub.find(f => f.t === 'tfdt');
+        if (tfdt){
+          const t = u[tfdt.c] === 1 ? Number(dv.getBigUint64(tfdt.c + 4)) : dv.getUint32(tfdt.c + 4);
+          if (fx.ini === null){ fx.ini = t; fx.fimT = t; }
+          else if (t > fx.fimT && fx.durs.length){ fx.durs[fx.durs.length - 1] += t - fx.fimT; fx.fimT = t; } // buraco: estica a amostra anterior
+        }
+        if (fx.ini === null){ fx.ini = 0; fx.fimT = 0; }
+        let pos = base;
+        for (const trun of sub.filter(f => f.t === 'trun')){
+          const v = u[trun.c], rf = dv.getUint32(trun.c) & 0xffffff, n = dv.getUint32(trun.c + 4); let q = trun.c + 8, primeira = null;
+          if (rf & 1){ pos = base + dv.getInt32(q); q += 4; }
+          if (rf & 4){ primeira = dv.getUint32(q); q += 4; }
+          if (n) fx.blocos.push({ off: pos, n });
+          for (let i = 0; i < n; i++){
+            let dur = dDur, tam = dTam, fl = i === 0 && primeira !== null ? primeira : dFlags, c = 0;
+            if (rf & 0x100){ dur = dv.getUint32(q); q += 4; }
+            if (rf & 0x200){ tam = dv.getUint32(q); q += 4; }
+            if (rf & 0x400){ const f = dv.getUint32(q); q += 4; if (!(i === 0 && primeira !== null)) fl = f; }
+            if (rf & 0x800){ c = v === 1 ? dv.getInt32(q) : dv.getUint32(q); q += 4; }
+            fx.durs.push(dur); fx.tams.push(tam); fx.cto.push(c); fx.naoSync.push((fl >> 16) & 1);
+            fx.fimT += dur; pos += tam;
+          }
+        }
+        fimTrafAnterior = pos;
+      }
+    }
+    const lista = [...faixas.values()].filter(f => f.durs.length);
+    if (!lista.length) throw new Error('sem amostras');
+    for (const f of lista){ const d = f.durs; if (!d[d.length - 1] && d.length > 1) d[d.length - 1] = d[d.length - 2]; }
+    // 4. o mdat novo é a emenda dos mdats originais; cada deslocamento antigo vira um novo
+    let acum = 0; for (const m of mdats){ m.novo = acum; acum += m.fim - m.ini; }
+    const totalDados = acum, grande = totalDados + 8 > 0xffffffff, longo = totalDados + 4e7 > 0xffffffff;
+    const mapear = off => {
+      let a = 0, b = mdats.length - 1;
+      while (a <= b){ const m = (a + b) >> 1, x = mdats[m]; if (off < x.ini) b = m - 1; else if (off >= x.fim) a = m + 1; else return x.novo + off - x.ini; }
+      throw new Error('amostra fora dos dados');
+    };
+    const mvhd = this.achar(moov, raiz, 'mvhd'), escalaFilme = mdv.getUint32(mvhd.c + (moov[mvhd.c] === 1 ? 20 : 12));
+    const durTotal = f => f.durs.reduce((a, b) => a + b, 0);
+    const naFilme = (x, f) => Math.round(x * escalaFilme / f.escala);
+    const ftyp = this.cx('ftyp', new Uint8Array([105, 115, 111, 109, 0, 0, 2, 0, 105, 115, 111, 109, 105, 115, 111, 50, 97, 118, 99, 49, 109, 112, 52, 49]));
+    const montarStbl = (f, stblOrig, inicioDados) => {
+      const rl = (vals) => { const out = []; for (const x of vals){ const u = out[out.length - 1]; if (u && u[1] === x) u[0]++; else out.push([1, x]); } return out; };
+      const partes = [this.achar(moov, stblOrig, 'stsd')].map(c => moov.subarray(c.o, c.o + c.s));
+      const stts = rl(f.durs); partes.push(this.cxf('stts', 0, [stts.length, ...stts.flat()]));
+      if (f.cto.some(x => x)){ const r = rl(f.cto), neg = f.cto.some(x => x < 0); partes.push(this.cxf('ctts', neg ? 1 : 0, [r.length, ...r.flat()])); }
+      if (f.video && f.naoSync.some(x => x)){ const s = []; f.naoSync.forEach((x, i) => { if (!x) s.push(i + 1); }); partes.push(this.cxf('stss', 0, [s.length, ...s])); }
+      const stsc = []; f.blocos.forEach((b, i) => { const u = stsc[stsc.length - 1]; if (!u || u[1] !== b.n) stsc.push([i + 1, b.n, 1]); });
+      partes.push(this.cxf('stsc', 0, [stsc.length, ...stsc.flat()]));
+      partes.push(this.cxf('stsz', 0, [0, f.tams.length, ...f.tams]));
+      const offs = f.blocos.map(b => inicioDados + mapear(b.off));
+      if (longo){
+        const u = new Uint8Array(8 + offs.length * 8), dv = new DataView(u.buffer); dv.setUint32(4, offs.length);
+        offs.forEach((x, i) => dv.setBigUint64(8 + i * 8, BigInt(x))); partes.push(this.cx('co64', u));
+      } else partes.push(this.cxf('stco', 0, [offs.length, ...offs]));
+      return this.cx('stbl', ...partes);
+    };
+    const escreverDur = (cx, rel64, rel32, valor) => {
+      const u = moov.slice(cx.o, cx.o + cx.s), dv = new DataView(u.buffer), h = cx.c - cx.o;
+      if (u[h] === 1) dv.setBigUint64(h + rel64, BigInt(valor)); else dv.setUint32(h + rel32, Math.min(valor, 0xffffffff));
+      return u;
+    };
+    const montarMoov = inicioDados => {
+      let durFilme = 0; const traks = [];
+      for (const f of lista){
+        const d = durTotal(f), atraso = naFilme(f.ini, f), dFilme = atraso + naFilme(d, f); durFilme = Math.max(durFilme, dFilme);
+        const reconstruir = cx => {
+          if (cx.t === 'tkhd') return escreverDur(cx, 28, 20, dFilme);
+          if (cx.t === 'mdhd') return escreverDur(cx, 24, 16, d);
+          if (cx.t === 'stbl') return montarStbl(f, cx, inicioDados);
+          if (cx.t === 'edts') return new Uint8Array(0);
+          if (this.CONTEINERES.has(cx.t)){
+            const fs = this.filhos(moov, cx).map(reconstruir);
+            if (cx.t === 'trak' && atraso > 0){
+              const elst = this.cxf('elst', 0, [2, atraso, 0xffffffff, 0x10000, naFilme(d, f), 0, 0x10000]);
+              fs.splice(1, 0, this.cx('edts', elst));
+            }
+            return this.cx(cx.t, ...fs);
+          }
+          return moov.subarray(cx.o, cx.o + cx.s);
+        };
+        traks.push(reconstruir(f.trak));
+      }
+      const outros = this.filhos(moov, raiz).filter(c => c.t !== 'trak' && c.t !== 'mvex' && c.t !== 'mvhd').map(c => moov.subarray(c.o, c.o + c.s));
+      return this.cx('moov', escreverDur(mvhd, 24, 16, durFilme), ...traks, ...outros);
+    };
+    const hdrMdat = grande ? new Uint8Array(16) : new Uint8Array(8);
+    { const dv = new DataView(hdrMdat.buffer); hdrMdat.set([109, 100, 97, 116], 4);
+      if (grande){ dv.setUint32(0, 1); dv.setBigUint64(8, BigInt(totalDados + 16)); } else dv.setUint32(0, totalDados + 8); }
+    const tamMoov = montarMoov(0).length, novoMoov = montarMoov(ftyp.length + tamMoov + hdrMdat.length);
+    if (novoMoov.length !== tamMoov) throw new Error('moov mudou de tamanho');
+    return new Blob([ftyp, novoMoov, hdrMdat, ...mdats.map(m => blob.slice(m.ini, m.fim))], { type: 'video/mp4' });
+  }
+};
 const Rec = {
   ativo: false, pausado: false, mr: null, chunks: [], canvas: null, ctx: null, mic: null, micNode: null, t0: 0, acum: 0, tick: null, wake: null, mime: '', audT0: null, audP0: 0, audAviso: false,
   escolheMime(){
@@ -1245,11 +1413,13 @@ const Rec = {
     this.ativo = false; this.pausado = false; this.mr = null;
     document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; dirtyMain = true; updateUI();
   },
-  salvar(){
+  async salvar(){
     const tipo = (this.mime || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(this.chunks, { type: tipo }); this.chunks = [];
+    let blob = new Blob(this.chunks, { type: tipo }); this.chunks = [];
     this.limpar();
     if (!blob.size){ toast('A gravação ficou vazia.', true); return; }
+    // se a remontagem falhar, salva o arquivo como veio do navegador para não perder a gravação
+    if (ext === 'mp4'){ toast('Preparando o vídeo…'); try { blob = await Mp4Fix.corrigir(blob); } catch (err){ console.warn('[gravação] MP4 salvo sem remontar:', err); } }
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const base = (app.lesson.meta.titulo || 'aula').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'aula';
     const nome = `${base}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
