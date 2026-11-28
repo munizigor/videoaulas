@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: montar a aula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+Protótipo DESCARTÁVEL da descoberta da autoria (docs/descoberta-autoria.md, Etapa 4).
+Testa duas hipóteses: montar a aula só preenchendo um modelo (conceito 4) e fazer os retoques
+tocando no próprio quadro (conceito 2). Não grava vídeo, não salva nada e não faz parte do app.
+O que for validado será feito de novo, direito, dentro do index.html.
+-->
+<style>
+:root{
+  --fundo:#0e1113; --barra:#171b1e; --borda:#2a3136; --tinta:#e6e9eb; --tinta-2:#98a2a9; --acento:#f2a03d;
+  --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --giz:"Kalam","Segoe Print","Comic Sans MS",cursive;
+  --branco:#f3efe4; --amarelo:#ffe169; --azul:#8fd0ff; --verde:#a3e68f; --coral:#ff9480;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--fundo);color:var(--tinta);font:15px/1.45 var(--ui);padding:0 16px 40px}
+header{max-width:720px;margin:0 auto;padding:14px 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+header b{font-weight:600}
+.aviso{font-size:12px;color:var(--tinta-2);border:1px solid var(--borda);border-radius:999px;padding:3px 10px;white-space:nowrap}
+main{max-width:720px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:18px 0 6px}
+p.sub{color:var(--tinta-2);margin:0 0 18px}
+button{font:500 15px var(--ui);color:var(--tinta);background:#20262a;border:1px solid var(--borda);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:hover{border-color:#3a434a}
+button.prim{background:var(--acento);color:#1a1205;border-color:var(--acento);font-weight:600}
+.tela{display:none}.tela.on{display:block}
+/* escolha do modelo */
+.modelos{display:grid;gap:12px}
+.modelo{text-align:left;padding:16px;display:block;width:100%}
+.modelo strong{display:block;font-size:17px;margin-bottom:4px}
+.modelo span{color:var(--tinta-2);font-size:14px}
+/* campos */
+.campo{margin:0 0 16px}
+.campo label{display:block;font-weight:500;margin-bottom:6px}
+.campo small{display:block;color:var(--tinta-2);margin-top:4px}
+textarea,input[type=text],input[type=number]{width:100%;font:15px/1.4 var(--ui);color:var(--tinta);background:#151a1d;border:1px solid var(--borda);border-radius:8px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--acento);outline-offset:1px;border-color:transparent}
+.opcoes{display:flex;gap:8px;flex-wrap:wrap}
+.opcoes label{display:flex;align-items:center;gap:6px;border:1px solid var(--borda);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:400;margin:0}
+.opcoes input{accent-color:var(--acento)}
+.alt{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.alt b{width:26px;padding-top:10px;color:var(--tinta-2)}
+.alt textarea{min-height:44px}
+.alt button{min-height:44px;padding:0 12px}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+/* quadro */
+.palco{display:flex;flex-direction:column;align-items:center;gap:12px}
+.navcena{display:flex;gap:10px;align-items:center;color:var(--tinta-2)}
+.navcena button{min-width:48px}
+.quadro{width:min(100%,420px);aspect-ratio:9/16;max-height:72vh;border:14px solid #74471f;border-radius:6px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 12px 40px rgba(0,0,0,.5);
+  background:radial-gradient(ellipse at 50% 40%,#22302c,#1a2522 75%);padding:22px 20px;overflow:auto;font-family:var(--giz);color:var(--branco)}
+.quadro .topo{display:flex;justify-content:space-between;font:600 12px var(--ui);margin-bottom:8px}
+.quadro .rede{color:var(--amarelo)}.quadro .tag{opacity:.6;text-transform:uppercase}
+.titulo{font-size:26px;font-weight:700;line-height:1.15;border-bottom:3px solid rgba(255,225,105,.85);padding-bottom:6px;margin-bottom:16px}
+.passo{position:relative;font-size:20px;line-height:1.3;margin:0 0 12px;padding:4px 6px 4px 22px;border-radius:6px;cursor:pointer}
+.passo::before{content:"";position:absolute;left:4px;top:.65em;width:8px;height:8px;border-radius:50%;background:currentColor}
+.passo.destaque{border:2px solid currentColor;padding:10px 12px;font-weight:700}
+.passo.destaque::before,.passo.pausa::before{display:none}
+.passo.pausa{border:2px dashed currentColor;padding:12px 56px 12px 12px;font-size:18px}
+.passo.pausa .seg{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:3px solid currentColor;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px}
+.passo.pausa .rot{display:block;font:600 11px var(--ui);letter-spacing:.06em;opacity:.8;margin-bottom:2px}
+.passo .lac{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.passo.sel,.titulo.sel{outline:2px solid var(--acento);outline-offset:3px}
+.passo.oculto{opacity:.4}
+.passo.oculto [data-texto]{text-decoration:line-through}
+.passo.oculto::after{content:"escondido no vídeo";display:inline-block;margin-left:8px;font:500 11px var(--ui);color:var(--tinta-2)}
+[contenteditable=true]{cursor:text;outline:2px solid var(--acento);outline-offset:3px}
+/* ferramentas do passo */
+.ferr{display:none;width:min(100%,420px);background:var(--barra);border:1px solid var(--borda);border-radius:10px;padding:10px;gap:8px;flex-wrap:wrap;align-items:center}
+.ferr.on{display:flex}
+.ferr .cor{width:36px;height:36px;min-height:36px;border-radius:50%;padding:0;border:2px solid transparent}
+.ferr .cor[aria-pressed=true]{border-color:#fff}
+.ferr .sep{flex:1}
+.dica{color:var(--tinta-2);font-size:13px;text-align:center;max-width:420px}
+@media (prefers-reduced-motion:no-preference){button{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header><b>Montar a aula</b><span class="aviso">Protótipo: não grava nem salva</span></header>
+<main>
+
+<section class="tela on" id="tEscolha">
+  <h1>Que vídeo você quer gravar?</h1>
+  <p class="sub">Escolha um modelo. Você preenche os campos e a aula fica pronta no quadro.</p>
+  <div class="modelos">
+    <button class="modelo" data-modelo="ce"><strong>Certo ou errado</strong><span>Uma afirmação para o aluno julgar, o gabarito e a explicação.</span></button>
+    <button class="modelo" data-modelo="me"><strong>Questão de múltipla escolha</strong><span>O enunciado, as alternativas, a letra certa e o comentário.</span></button>
+    <button class="modelo" data-modelo="co"><strong>Conceito em três passos</strong><span>Um título e três ideias curtas, uma delas em destaque.</span></button>
+  </div>
+</section>
+
+<section class="tela" id="tCampos">
+  <h1 id="cTitulo"></h1>
+  <p class="sub">Escreva como falaria para o aluno. Dá para mudar tudo depois, direto no quadro.</p>
+  <form id="form" onsubmit="return false"></form>
+  <div class="acoes">
+    <button class="prim" id="bMontar">Ver no quadro</button>
+    <button id="bExemplo">Preencher com um exemplo</button>
+    <button id="bVoltar1">Trocar de modelo</button>
+  </div>
+</section>
+
+<section class="tela" id="tQuadro">
+  <div class="palco">
+    <div class="navcena"><button id="bAnt" aria-label="Cena anterior">◀</button><span id="nCena"></span><button id="bProx" aria-label="Próxima cena">▶</button></div>
+    <div class="quadro" id="quadro"></div>
+    <div class="ferr" id="ferr" role="toolbar" aria-label="Ajustes do passo">
+      <span id="cores"></span>
+      <span class="sep"></span>
+      <button id="bOcultar">Esconder</button>
+      <button id="bSobe" aria-label="Subir">↑</button>
+      <button id="bDesce" aria-label="Descer">↓</button>
+    </div>
+    <p class="dica">Toque num texto para mudá-lo. Toque num passo para trocar a cor, esconder ou mudar a ordem.</p>
+    <div class="acoes"><button id="bVoltar2">Voltar aos campos</button><button id="bRecomecar">Começar de novo</button></div>
+  </div>
+</section>
+
+</main>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const CORES = ['branco', 'amarelo', 'azul', 'verde', 'coral'];
+const NOMES_COR = { branco: 'Branco', amarelo: 'Amarelo', azul: 'Azul', verde: 'Verde', coral: 'Coral' };
+
+// Campos de cada modelo, em linguagem de professor. O modelo transforma os campos em cenas e passos
+// no mesmo formato do JSON do app; o professor nunca vê esse formato.
+const MODELOS = {
+  ce: {
+    nome: 'Certo ou errado',
+    campos: [
+      { id: 'tema', rotulo: 'Assunto do vídeo', dica: 'Aparece como título. Ex.: Proposições', tipo: 'linha' },
+      { id: 'afirmacao', rotulo: 'A afirmação para o aluno julgar', tipo: 'texto' },
+      { id: 'gabarito', rotulo: 'Gabarito', tipo: 'escolha', opcoes: ['Certo', 'Errado'] },
+      { id: 'explicacao', rotulo: 'Por quê', dica: 'Uma ou duas frases.', tipo: 'texto' },
+      { id: 'pausa', rotulo: 'Pausa para o aluno responder nos comentários', tipo: 'pausa' }
+    ],
+    exemplo: { tema: 'Proposições', afirmacao: '“O Brasil tem 30 estados.” é uma proposição.', gabarito: 'Certo', explicacao: 'É falsa, mas pode ser julgada. Proposição é a frase que admite verdadeiro ou falso.', pausa: 5 },
+    montar: v => {
+      const c1 = { titulo: v.tema || 'Certo ou errado?', passos: [{ tipo: 'item', texto: v.afirmacao, cor: 'azul' }] };
+      if (v.pausa) c1.passos.push({ tipo: 'pausa_interativa', texto: 'Certo ou errado? Responda nos comentários.', cor: 'amarelo', timer: v.pausa });
+      const certo = v.gabarito !== 'Errado';
+      return [c1, { titulo: 'Gabarito', passos: [
+        { tipo: 'destaque', texto: `{{${certo ? 'CERTO' : 'ERRADO'}}}`, cor: certo ? 'verde' : 'coral' },
+        { tipo: 'item', texto: v.explicacao, cor: 'branco' }] }];
+    }
+  },
+  me: {
+    nome: 'Questão de múltipla escolha',
+    campos: [
+      { id: 'enunciado', rotulo: 'Enunciado', tipo: 'texto' },
+      { id: 'alternativas', rotulo: 'Alternativas', tipo: 'alternativas' },
+      { id: 'gabarito', rotulo: 'Letra certa', tipo: 'letra' },
+      { id: 'comentario', rotulo: 'Comentário', dica: 'Por que essa é a certa. Uma ou duas frases.', tipo: 'texto' },
+      { id: 'pausa', rotulo: 'Pausa para o aluno responder nos comentários', tipo: 'pausa' }
+    ],
+    exemplo: { enunciado: 'Qual substantivo é abstrato?', alternativas: ['vento', 'doença', 'tempo', 'fantasma', 'alma'], gabarito: 'B', comentario: 'Doença depende de alguém que a tenha. Os outros existem por si, mesmo que não se vejam.', pausa: 5 },
+    montar: v => {
+      const L = 'ABCDE', alts = v.alternativas.filter(a => a.trim());
+      const c1 = { titulo: 'Acertaria?', passos: [{ tipo: 'item', texto: v.enunciado, cor: 'branco' },
+        ...alts.map((a, i) => ({ tipo: 'item', texto: `(${L[i]}) ${a}`, cor: 'azul' }))] };
+      if (v.pausa) c1.passos.push({ tipo: 'pausa_interativa', texto: 'Qual é a letra? Responda nos comentários.', cor: 'amarelo', timer: v.pausa });
+      const k = L.indexOf(v.gabarito);
+      return [c1, { titulo: 'Gabarito', passos: [
+        { tipo: 'destaque', texto: `Letra {{${v.gabarito}}}${alts[k] ? ': ' + alts[k] : ''}`, cor: 'verde' },
+        { tipo: 'item', texto: v.comentario, cor: 'branco' }] }];
+    }
+  },
+  co: {
+    nome: 'Conceito em três passos',
+    campos: [
+      { id: 'tema', rotulo: 'Título', tipo: 'linha' },
+      { id: 'i1', rotulo: 'Primeira ideia', tipo: 'texto' },
+      { id: 'i2', rotulo: 'Segunda ideia', tipo: 'texto' },
+      { id: 'i3', rotulo: 'Terceira ideia', tipo: 'texto' },
+      { id: 'destaque', rotulo: 'Qual ideia fica em destaque', tipo: 'escolha', opcoes: ['Primeira', 'Segunda', 'Terceira'] },
+      { id: 'pausa', rotulo: 'Pausa para o aluno responder nos comentários', tipo: 'pausa' }
+    ],
+    exemplo: { tema: 'O que é proposição', i1: 'É uma frase declarativa.', i2: 'Pode ser julgada verdadeira ou falsa.', i3: 'Pergunta, ordem e exclamação ficam de fora.', destaque: 'Segunda', pausa: 0 },
+    montar: v => {
+      const d = ['Primeira', 'Segunda', 'Terceira'].indexOf(v.destaque);
+      const passos = [v.i1, v.i2, v.i3].map((t, i) => i === d ? { tipo: 'destaque', texto: t, cor: 'amarelo' } : { tipo: 'item', texto: t, cor: 'branco' });
+      if (v.pausa) passos.push({ tipo: 'pausa_interativa', texto: '“Que dia bonito!” é proposição? Responda nos comentários.', cor: 'amarelo', timer: v.pausa });
+      return [{ titulo: v.tema || 'Conceito', passos }];
+    }
+  }
+};
+
+let modelo = null, cenas = [], cena = 0, sel = null; // sel: { tipo: 'titulo' } ou { i: índice do passo }
+
+function tela(id){ document.querySelectorAll('.tela').forEach(t => t.classList.toggle('on', t.id === id)); window.scrollTo(0, 0); }
+
+function montarForm(valores){
+  const f = $('#form'); f.innerHTML = '';
+  for (const c of modelo.campos){
+    const d = document.createElement('div'); d.className = 'campo'; const v = valores[c.id];
+    let h = `<label for="f_${c.id}">${c.rotulo}</label>`;
+    if (c.tipo === 'linha') h += `<input type="text" id="f_${c.id}" value="${esc(v || '')}">`;
+    else if (c.tipo === 'texto') h += `<textarea id="f_${c.id}">${esc(v || '')}</textarea>`;
+    else if (c.tipo === 'escolha') h += `<div class="opcoes" id="f_${c.id}">${c.opcoes.map((o, i) => `<label><input type="radio" name="${c.id}" value="${o}" ${(v ? v === o : i === 0) ? 'checked' : ''}>${o}</label>`).join('')}</div>`;
+    else if (c.tipo === 'letra') h += `<div class="opcoes" id="f_${c.id}"></div>`;
+    else if (c.tipo === 'alternativas') h += `<div id="f_${c.id}"></div><button type="button" id="bMaisAlt">Mais uma alternativa</button>`;
+    else if (c.tipo === 'pausa') h = `<label>${c.rotulo}</label><div class="opcoes" id="f_pausa">${[['0', 'Sem pausa'], ['5', '5 segundos'], ['10', '10 segundos']].map(([s, t]) => `<label><input type="radio" name="pausa" value="${s}" ${String(v ?? 5) === s ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
+    if (c.dica) h += `<small>${c.dica}</small>`;
+    d.innerHTML = h; f.appendChild(d);
+  }
+  if (modelo.campos.some(c => c.tipo === 'alternativas')){
+    const alts = valores.alternativas || ['', '', '', ''];
+    alts.forEach(a => addAlt(a)); renderLetras(valores.gabarito);
+    $('#bMaisAlt').onclick = () => { addAlt(''); renderLetras(); };
+  }
+}
+function addAlt(texto){
+  const box = $('#f_alternativas'); if (box.children.length >= 5) return;
+  const d = document.createElement('div'); d.className = 'alt';
+  d.innerHTML = `<b></b><textarea>${esc(texto)}</textarea><button type="button" aria-label="Tirar alternativa">Tirar</button>`;
+  d.querySelector('button').onclick = () => { if (box.children.length > 2){ d.remove(); renderLetras(); } };
+  box.appendChild(d); renderLetras();
+}
+function renderLetras(marcada){
+  const box = $('#f_alternativas'); if (!box) return; const L = 'ABCDE';
+  [...box.children].forEach((d, i) => { d.querySelector('b').textContent = L[i] + ')'; });
+  const g = $('#f_gabarito'); const atual = marcada || (g.querySelector('input:checked') || {}).value || 'A';
+  g.innerHTML = [...box.children].map((_, i) => `<label><input type="radio" name="gabarito" value="${L[i]}" ${L[i] === atual ? 'checked' : ''}>${L[i]}</label>`).join('');
+  $('#bMaisAlt').hidden = box.children.length >= 5;
+}
+function lerForm(){
+  const v = {};
+  for (const c of modelo.campos){
+    if (c.tipo === 'linha' || c.tipo === 'texto') v[c.id] = $('#f_' + c.id).value.trim();
+    else if (c.tipo === 'escolha' || c.tipo === 'letra') v[c.id] = ($(`input[name="${c.id}"]:checked`) || {}).value;
+    else if (c.tipo === 'alternativas') v.alternativas = [...$('#f_alternativas').querySelectorAll('textarea')].map(t => t.value.trim());
+    else if (c.tipo === 'pausa') v.pausa = +($('input[name="pausa"]:checked') || { value: 0 }).value;
+  }
+  return v;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const comLacunas = t => esc(t).replace(/\{\{(.+?)\}\}/g, '<span class="lac">$1</span>');
+
+function desenhar(){
+  const c = cenas[cena], q = $('#quadro');
+  $('#nCena').textContent = `Cena ${cena + 1} de ${cenas.length}`; $('#bAnt').disabled = cena === 0; $('#bProx').disabled = cena === cenas.length - 1;
+  q.innerHTML = `<div class="topo"><span class="rede">@seu.perfil</span><span class="tag">${esc(modelo.nome)} · ${cena + 1}/${cenas.length}</span></div>`
+    + `<div class="titulo${sel && sel.tipo === 'titulo' ? ' sel' : ''}" data-titulo>${esc(c.titulo)}</div>`
+    + c.passos.map((p, i) => {
+      const cls = ['passo', p.tipo === 'destaque' ? 'destaque' : p.tipo === 'pausa_interativa' ? 'pausa' : '', p.oculto ? 'oculto' : '', sel && sel.i === i ? 'sel' : ''].join(' ');
+      const corpo = p.tipo === 'pausa_interativa' ? `<span class="rot">PAUSA</span><span data-texto>${comLacunas(p.texto)}</span><span class="seg">${p.timer}</span>` : `<span data-texto>${comLacunas(p.texto)}</span>`;
+      return `<div class="${cls}" data-i="${i}" style="color:var(--${p.cor})">${corpo}</div>`;
+    }).join('');
+  ferramentas();
+}
+function ferramentas(){
+  const f = $('#ferr'), p = sel && sel.i != null ? cenas[cena].passos[sel.i] : null;
+  f.classList.toggle('on', !!p); if (!p) return;
+  $('#cores').innerHTML = CORES.map(k => `<button class="cor" data-cor="${k}" aria-label="${NOMES_COR[k]}" aria-pressed="${p.cor === k}" style="background:var(--${k})"></button>`).join(' ');
+  $('#bOcultar').textContent = p.oculto ? 'Mostrar' : 'Esconder';
+  $('#bSobe').disabled = sel.i === 0; $('#bDesce').disabled = sel.i === cenas[cena].passos.length - 1;
+}
+
+// Tocar uma vez seleciona; tocar no texto já selecionado abre a edição.
+$('#quadro').addEventListener('click', e => {
+  const tit = e.target.closest('[data-titulo]'), el = e.target.closest('.passo');
+  if (tit){ if (sel && sel.tipo === 'titulo') editar(tit, v => { cenas[cena].titulo = v; }); else { sel = { tipo: 'titulo' }; desenhar(); } return; }
+  if (!el){ sel = null; desenhar(); return; }
+  const i = +el.dataset.i;
+  if (sel && sel.i === i){ const t = el.querySelector('[data-texto]'); editar(t, v => { cenas[cena].passos[i].texto = v; }, cenas[cena].passos[i].texto); }
+  else { sel = { i }; desenhar(); }
+});
+function editar(el, gravar, original){
+  if (el.isContentEditable) return;
+  if (original != null) el.textContent = original; // mostra as {{ }} enquanto edita
+  el.contentEditable = 'true'; el.focus();
+  const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  const fim = () => { el.contentEditable = 'false'; gravar(el.textContent.trim() || '…'); desenhar(); };
+  el.addEventListener('blur', fim, { once: true });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } });
+}
+$('#cores').addEventListener('click', e => { const b = e.target.closest('[data-cor]'); if (!b) return; cenas[cena].passos[sel.i].cor = b.dataset.cor; desenhar(); });
+$('#bOcultar').onclick = () => { const p = cenas[cena].passos[sel.i]; p.oculto = !p.oculto; desenhar(); };
+const mover = d => { const ps = cenas[cena].passos, j = sel.i + d; if (j < 0 || j >= ps.length) return; [ps[sel.i], ps[j]] = [ps[j], ps[sel.i]]; sel.i = j; desenhar(); };
+$('#bSobe').onclick = () => mover(-1); $('#bDesce').onclick = () => mover(1);
+$('#bAnt').onclick = () => { if (cena > 0){ cena--; sel = null; desenhar(); } };
+$('#bProx').onclick = () => { if (cena < cenas.length - 1){ cena++; sel = null; desenhar(); } };
+
+document.querySelectorAll('[data-modelo]').forEach(b => b.onclick = () => { modelo = MODELOS[b.dataset.modelo]; $('#cTitulo').textContent = modelo.nome; montarForm({}); tela('tCampos'); });
+$('#bExemplo').onclick = () => montarForm(modelo.exemplo);
+$('#bMontar').onclick = () => { cenas = modelo.montar(lerForm()); cena = 0; sel = null; desenhar(); tela('tQuadro'); };
+$('#bVoltar1').onclick = () => tela('tEscolha');
+$('#bVoltar2').onclick = () => tela('tCampos');
+$('#bRecomecar').onclick = () => { modelo = null; tela('tEscolha'); };
+})();
+</script>
+</body>
+</html>

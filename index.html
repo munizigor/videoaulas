@@ -977,6 +977,10 @@ const Cam = {
   on: false, mirror: true, stream: null, video: null, devices: [], idx: -1,
   async ligar(deviceId){
     if (!temMidia()){ toast(explicaErroMidia(null, 'Câmera'), true); return; }
+    // No celular só uma câmera fica aberta por vez: a atual fecha antes de pedir a outra.
+    const aberta = this.stream, tAberta = aberta && aberta.getVideoTracks()[0];
+    const anterior = tAberta ? tAberta.getSettings().deviceId : null;
+    if (aberta){ aberta.getTracks().forEach(t => t.stop()); this.stream = null; }
     try {
       // Em tela cheia a imagem é ampliada bem mais: pede resolução maior.
       const res = emCartao() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
@@ -992,7 +996,14 @@ const Cam = {
       const atual = st.getVideoTracks()[0] && st.getVideoTracks()[0].getSettings().deviceId;
       this.idx = Math.max(0, this.devices.findIndex(d => d.deviceId === atual));
       st.getVideoTracks()[0].addEventListener('ended', () => { this.parar(); toast('A câmera foi desconectada.', true); });
-    } catch (err){ toast(explicaErroMidia(err, 'Câmera'), true); }
+    } catch (err){
+      if (aberta && anterior && anterior !== deviceId){ // a outra não abriu: volta para a que estava
+        toast('Não foi possível usar a outra câmera. Voltei para a anterior.', true);
+        await this.ligar(anterior); return;
+      }
+      if (aberta) this.parar();
+      toast(explicaErroMidia(err, 'Câmera'), true);
+    }
     updateUI();
   },
   parar(trocando){
