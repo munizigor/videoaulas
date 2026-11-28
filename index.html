@@ -1376,7 +1376,10 @@ requestAnimationFrame(frame);
 // App instalável: registra o service worker quando o site é servido por https (ou localhost).
 // Aberto como arquivo local, não há service worker e o quadro funciona como antes.
 if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker não registrado:', err)));
+  const tinhaControle = !!navigator.serviceWorker.controller;
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(err => console.warn('Service worker não registrado:', err)));
+  // Uma versão nova assumiu com a página aberta: avisa em vez de recarregar sozinho (não interrompe aula nem gravação).
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControle) toast('Há uma versão nova do quadro. Recarregue a página quando terminar.'); });
 }
 })();
 </script>
