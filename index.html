@@ -28,7 +28,28 @@ body.rec #bar{display:none}
 body.rec{background:#000}
 body.rec #stage{box-shadow:none}
 .grp{display:flex;gap:4px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--borda)}
-.grp:last-child{border-right:0}
+#gMisc{border-right:0}
+/* No computador as duas partes da barra formam uma linha só; no celular viram linha fixa + painel "Mais". */
+#barMain,#barMais{display:contents}
+#gRec{order:1}#gMisc{order:2}
+#bMais,.so-compacto{display:none}
+@media (max-width:900px),(max-height:520px){
+  #bar{position:relative;overflow:visible;padding:6px 8px;gap:0}
+  #barMain{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+  #barMain .grp{border-right:0;padding-right:0;margin-right:0}
+  #gNav{flex:1;min-width:0}
+  #gRec{order:0}
+  .so-compacto{display:flex}
+  #bMais{display:block;flex:none}
+  button{min-height:42px;padding:8px 12px;font-size:14px}
+  button.nav{min-width:52px;font-size:16px}
+  #status{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding:0 4px}
+  #barMais{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--barra);border-top:1px solid var(--borda);box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:10px 10px 12px;flex-wrap:wrap;gap:10px 14px;max-height:min(70vh,440px);overflow-y:auto;white-space:normal;z-index:25}
+  body.mais #barMais{display:flex}
+  #barMais .grp{flex-wrap:wrap;gap:6px;border-right:0;padding-right:0;margin-right:0}
+  .sw{width:36px;height:36px;min-height:36px}
+  .sz{width:42px}
+}
 button{font:500 13px var(--ui);color:var(--tinta);background:#20262a;border:1px solid var(--borda);border-radius:6px;padding:6px 10px;cursor:pointer;min-height:32px}
 button:hover{background:#2a3237}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
@@ -77,13 +98,22 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </div>
 
 <div id="bar" role="toolbar" aria-label="Ferramentas do quadro">
-  <div class="grp">
-    <button data-act="prev" title="Voltar (←)">◀</button>
-    <button data-act="next" title="Avançar (Espaço ou →)">▶</button>
+ <div id="barMain">
+  <div class="grp" id="gNav">
+    <button data-act="prev" class="nav" title="Voltar (←)">◀</button>
+    <button data-act="next" class="nav" title="Avançar (Espaço ou →)">▶</button>
     <span id="status"></span>
-    <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar</button>
   </div>
+  <div class="grp so-compacto"><button data-act="undo" title="Desfazer (Z)" aria-label="Desfazer">↶</button></div>
+  <div class="grp" id="gRec">
+    <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
+    <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
+  </div>
+  <button data-act="mais" id="bMais" aria-expanded="false" aria-controls="barMais">☰ Mais</button>
+ </div>
+ <div id="barMais">
   <div class="grp">
+    <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar</button>
     <button data-act="resumo" id="bResumo" title="Print do resumo (S)">Resumo</button>
     <button data-act="theme" id="bTheme" title="Alternar tema (T)">Quadro-negro</button>
     <button data-act="format" id="bFormat" title="Alternar formato (A)">16:9</button>
@@ -109,10 +139,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
     <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
     <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
-    <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
-    <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
   </div>
-  <div class="grp">
+  <div class="grp" id="gMisc">
     <button data-act="mute" id="bMute" title="Som (M)">Som</button>
     <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
     <button data-act="export" title="Ver, copiar, editar ou baixar o JSON da aula">Baixar JSON</button>
@@ -120,6 +148,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
     <button data-act="help" title="Atalhos (?)">?</button>
   </div>
+ </div>
 </div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
@@ -157,6 +186,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
       <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
       <div><kbd>E</kbd><span>Borracha</span></div>
+      <div><span>S Pen</span><span>Segure o botão lateral e passe a caneta para apagar</span></div>
       <div><kbd>Z</kbd><span>Desfaz (também Ctrl+Z)</span></div>
       <div><kbd>C</kbd><span>Limpa os rabiscos da cena</span></div>
       <div><kbd>Shift</kbd><span>Segure e desenhe: giz efêmero</span></div>
@@ -801,18 +831,30 @@ function addPoint(pt){
   if (l && Math.hypot((pt.x - l.x) * SW, (pt.y - l.y) * SH) < 1.4) return;
   op.pts.push(pt); cx.draw.setTransform(SC, 0, 0, SC, 0, 0); paintSeg(cx.draw, op, op.pts.length - 1);
 }
+// Botão lateral da caneta (S Pen e similares): o navegador informa como botão 2 (barril)
+// ou 5/32 (ponta borracha). Enquanto estiver apertado, a caneta apaga.
+const canetaApaga = e => e.pointerType === 'pen' && (e.button === 2 || e.button === 5 || (e.buttons & 2) !== 0 || (e.buttons & 32) !== 0);
+const novoTraco = apaga => apaga ? { tool: 'eraser', size: BORRACHA / SW, pts: [] } : { tool: 'pen', color: CORES_RAPIDAS[app.tool.color], size: ESPESSURAS[app.tool.size] / SW, pts: [] };
+cv.draw.addEventListener('contextmenu', e => e.preventDefault());
 cv.draw.addEventListener('pointerdown', e => {
-  if (e.button > 0) return; Snd.init();
+  const apagaCaneta = canetaApaga(e);
+  if (e.button > 0 && !apagaCaneta) return; Snd.init();
+  if (document.body.classList.contains('mais')) painelMais(false);
   try { cv.draw.setPointerCapture(e.pointerId); } catch (_){}
   const pt = toStage(e); lastPtr = pt;
   if (app.rec && e.pointerType === 'touch'){ const r = cv.draw.getBoundingClientRect(); if (e.clientX - r.left < 70 && e.clientY - r.top < 70) cornerTimer = setTimeout(() => { if (active && active.op) { const s = strokes(); const k = s.indexOf(active.op); if (k >= 0) s.splice(k, 1); dirtyStrokes = true; } active = null; setRec(false); }, 900); }
+  if (apagaCaneta){ const op = novoTraco(true); strokes().push(op); active = { op, caneta: true }; addPoint(pt); return; }
   if (app.tool.stamp){ const st = app.tool.stamp; app.tool.stamp = null; lastPtr = pt; stamp(st.ch, st.color); $('#toast').classList.remove('on'); updateUI(); return; }
   if (e.shiftKey || app.tool.laser){ const lz = { pts: [pt], tEnd: null }; lasers.push(lz); active = { laser: lz }; return; }
-  const op = app.tool.eraser ? { tool: 'eraser', size: BORRACHA / SW, pts: [] } : { tool: 'pen', color: CORES_RAPIDAS[app.tool.color], size: ESPESSURAS[app.tool.size] / SW, pts: [] };
-  strokes().push(op); active = { op }; addPoint(pt);
+  const op = novoTraco(app.tool.eraser);
+  strokes().push(op); active = { op, caneta: e.pointerType === 'pen' }; addPoint(pt);
 });
 cv.draw.addEventListener('pointermove', e => {
   lastPtr = toStage(e); if (!active) return;
+  if (active.op && active.caneta){ // botão lateral apertado ou solto no meio do traço: troca entre giz e borracha
+    const quer = canetaApaga(e) || app.tool.eraser ? 'eraser' : 'pen';
+    if (quer !== active.op.tool){ const op = novoTraco(quer === 'eraser'); strokes().push(op); active.op = op; }
+  }
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; for (const ev of (evs.length ? evs : [e])) addPoint(toStage(ev));
   lastDrawMove = performance.now();
   if (cornerTimer && (lastPtr.x * SW > 120 || lastPtr.y * SH > 120)){ clearTimeout(cornerTimer); cornerTimer = null; }
@@ -1058,7 +1100,9 @@ let toastT = null;
 function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classList.toggle('erro', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), erro ? 5200 : 2600); }
 function updateUI(){
   const sc = curScene(), L = layoutScene(sc);
-  $('#status').textContent = app.resumo ? 'Resumo da aula' : `Cena ${app.scene + 1}/${app.lesson.cenas.length} · passo ${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
+  const cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
+  $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? `Cena ${cena} · ${passo}` : `Cena ${cena} · passo ${passo}`;
+  $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
   $('#bTheme').textContent = THEMES[app.theme].nome; $('#bFormat').textContent = app.format;
   $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
@@ -1069,6 +1113,10 @@ function updateUI(){
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
 }
+const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
+const compacto = () => mqCompacto.matches;
+function painelMais(on){ document.body.classList.toggle('mais', on); updateUI(); }
+mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); updateUI(); });
 function save(){ try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format })); } catch (_){} }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
@@ -1113,7 +1161,8 @@ const acts = {
   export: () => { $('#taJson').value = lessonJson(); openModal('#mJson'); },
   rec: () => setRec(!app.rec),
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
-  help: () => openModal('#mHelp'), close: closeModals,
+  help: () => { painelMais(false); openModal('#mHelp'); }, close: closeModals,
+  mais: () => painelMais(!document.body.classList.contains('mais')),
   jsonApply: () => { try { loadLesson(JSON.parse($('#taJson').value)); closeModals(); } catch (err){ toast('JSON inválido: ' + err.message, true); } },
   jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb(); },
@@ -1176,7 +1225,7 @@ window.addEventListener('keydown', e => {
     case '?': acts.help(); break;
     case '[': app.tool.size = Math.max(0, app.tool.size - 1); updateUI(); break;
     case ']': app.tool.size = Math.min(2, app.tool.size + 1); updateUI(); break;
-    case 'Escape': if (app.rec) setRec(false); break;
+    case 'Escape': if (document.body.classList.contains('mais')) painelMais(false); else if (app.rec) setRec(false); break;
     default:
       if (k >= '1' && k <= '5'){ app.tool.color = +k - 1; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); } else hit = false;
   }
