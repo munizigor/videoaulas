@@ -986,7 +986,7 @@ const Cam = {
     let d = { x: r.x, y: r.y, w: r.w, h: r.h }; // onde o vídeo é desenhado
     // Câmera em pé numa área larga (celular em pé, câmera grande no 9:16): preencher cortaria o rosto.
     // Enquadra a cabeça com folga pelo detector de rosto; se a janela ficar mais larga que o vídeo,
-    // a moldura fica do tamanho da imagem, centralizada embaixo, em vez de cortar o rosto.
+    // a imagem fica no centro e as laterais recebem o vídeo desfocado (ou o quadro, com o recorte de fundo).
     if (qh / vh < .7){
       const j = Rosto.janela(v, qh);
       qh = j.ch; const cw = qh * A; qw = Math.min(vw, cw);
@@ -1007,10 +1007,20 @@ const Cam = {
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pc, Math.round(r.x * SC), Math.round(r.y * SC));
       return;
     }
-    c.save(); rrect(c, d.x, d.y, d.w, d.h, rad); c.clip();
-    if (this.mirror){ c.translate(d.x * 2 + d.w, 0); c.scale(-1, 1); }
+    c.save(); rrect(c, r.x, r.y, r.w, r.h, rad); c.clip();
+    if (this.mirror){ c.translate(r.x * 2 + r.w, 0); c.scale(-1, 1); }
+    if (d.w < r.w - 1){
+      // Laterais no estilo TikTok: o mesmo vídeo, ampliado, desfocado e escurecido. O desfoque é feito
+      // num canvas pequeno (96 px) e ampliado, o que custa pouco mesmo durante a gravação.
+      const bw = 96, bh = Math.max(8, Math.round(bw / A)), fh = Math.min(vh, vw / A);
+      const fy = clamp(qy + qh / 2 - fh / 2, 0, vh - fh);
+      const bc = this.fundoBorrado || (this.fundoBorrado = document.createElement('canvas')); if (bc.width !== bw || bc.height !== bh){ bc.width = bw; bc.height = bh; }
+      const b = bc.getContext('2d'); b.filter = 'blur(4px)'; b.drawImage(v, 0, fy, vw, fh, -8, -8, bw + 16, bh + 16); b.filter = 'none';
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(bc, r.x, r.y, r.w, r.h);
+      c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(r.x, r.y, r.w, r.h);
+    }
     c.drawImage(v, qx, qy, qw, qh, d.x, d.y, d.w, d.h); c.restore();
-    c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, d.x, d.y, d.w, d.h, rad); c.stroke();
+    c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
   }
 };
 // Remoção do fundo da câmera: modelo de recorte de pessoa do MediaPipe, rodando no próprio navegador.
