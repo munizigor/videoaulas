@@ -11,7 +11,7 @@ comentário quando não houver mais colchetes. Passou de umas 120 linhas, mover 
 docs/ e deixar só o ponteiro. Nunca criar outro CLAUDE.md (nem pelo /init).
 -->
 
-Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON. [O problema que resolve e para quem, em uma frase, depois do passo "Problema". Detalhe em `docs/negocio.md`.]
+Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON. Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
 
 ## Ficha do método
 
@@ -19,7 +19,7 @@ As skills (`/demanda`, `/desenvolver`, `/descoberta`, `/processo`) leem daqui o 
 
 - **Navegador:** munizigor. Faz o merge na `main`, pelo GitHub.
 - **Documento de negócio:** `docs/negocio.md`.
-- **Resultados que toda funcionalidade serve:** [um ou dois, como estão no documento de negócio].
+- **Resultados que toda funcionalidade serve:** praticidade para o professor (tempo da gravação à postagem) e engajamento do aluno (alcance e interação dos vídeos).
 - **Fases do quadro:** [ex.: `fase-0` a `fase-2`; ou "sem fases"].
 - **Dados de uso para medir:** ainda não há registro de uso; o app roda todo no navegador, sem servidor.
 - **Bateria de testes:** [ainda não existe; definida na trava do plano do primeiro cartão].

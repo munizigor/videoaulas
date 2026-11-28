@@ -37,6 +37,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **28/11/2026.** O Navegador aprovou o problema, a tese, os dois resultados e as hipóteses H1 a H4. As metas dos resultados ficam para depois da medição da linha de base.
 - **28/11/2026.** O projeto adota o método do `my_claude`, pelo modelo de software (PR #10).
 - **28/11/2026.** No 9:16 há dois modos de câmera: no canto do quadro, ou em tela cheia com o quadro num cartão (PR #9).
 - **28/11/2026.** A gravação remonta o MP4 fragmentado do navegador como MP4 comum antes de salvar, com conversor próprio, sem biblioteca externa (PR #8).
