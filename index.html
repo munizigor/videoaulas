@@ -755,6 +755,7 @@ function stepTransition(now){
   tr.last = pos; tr.pos = pos;
   if (u >= 1){
     tr = null;
+    for (const k of ['trans', 'main', 'draw']) emTransicao.add(cv[k]); // antes do transitionrun, que chega depois
     cv.trans.style.transition = 'opacity .4s'; cv.trans.style.opacity = 0;
     for (const k of ['main', 'draw']){ cv[k].style.transition = 'opacity .25s'; cv[k].style.opacity = 1; }
   }
@@ -847,7 +848,8 @@ const Snd = {
     if (this.ac){ if (this.ac.state === 'suspended') this.ac.resume().catch(() => {}); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ac = this.ac = new AC(), len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      let ac; try { ac = new AC({ latencyHint: 'playback' }); } catch (_){ ac = new AC(); }
+      this.ac = ac; const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.buf = buf; this.master = ac.createGain(); this.master.gain.value = app.muted ? 0 : 1; this.master.connect(ac.destination); this.recDest = ac.createMediaStreamDestination(); this.master.connect(this.recDest);
       const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -922,8 +924,21 @@ const Cam = {
     c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
   }
 };
+// Opacidade das camadas: só consulta o estilo calculado enquanto há transição CSS rodando,
+// para não forçar recálculo de estilo em todo quadro da gravação.
+const emTransicao = new Set();
+for (const k of ['main', 'draw', 'trans']){
+  const el = cv[k];
+  el.addEventListener('transitionrun', () => emTransicao.add(el));
+  el.addEventListener('transitionend', () => emTransicao.delete(el));
+  el.addEventListener('transitioncancel', () => emTransicao.delete(el));
+}
+function opacidade(el){
+  if (emTransicao.has(el)) return parseFloat(getComputedStyle(el).opacity);
+  const o = el.style.opacity; return o === '' ? 1 : parseFloat(o);
+}
 const Rec = {
-  ativo: false, pausado: false, mr: null, chunks: [], canvas: null, ctx: null, mic: null, micNode: null, t0: 0, acum: 0, tick: null, wake: null, mime: '',
+  ativo: false, pausado: false, mr: null, chunks: [], canvas: null, ctx: null, mic: null, micNode: null, t0: 0, acum: 0, tick: null, wake: null, mime: '', audT0: null, audP0: 0, audAviso: false,
   escolheMime(){
     const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.640028,opus', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
@@ -943,7 +958,7 @@ const Rec = {
     for (const n of ['3', '2', '1']){ cont.textContent = n; await new Promise(r => setTimeout(r, 800)); }
     cont.classList.remove('on');
     const [W, H] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
-    const c = this.canvas = document.createElement('canvas'); c.width = W; c.height = H; this.ctx = c.getContext('2d');
+    const c = this.canvas = document.createElement('canvas'); c.width = W; c.height = H; this.ctx = c.getContext('2d', { alpha: false });
     this.frame(performance.now());
     const vtrack = c.captureStream(30).getVideoTracks()[0];
     const tracks = [vtrack];
@@ -959,6 +974,7 @@ const Rec = {
     this.mr.onstop = () => this.salvar();
     this.mr.start(1000);
     this.ativo = true; this.pausado = false; this.acum = 0; this.t0 = performance.now();
+    this.audT0 = Snd.ac ? Snd.ac.currentTime : null; this.audP0 = this.t0; this.audAviso = false;
     document.body.classList.add('gravando'); dirtyMain = true;
     this.tick = setInterval(() => this.relogio(), 500); this.relogio();
     try { if (navigator.wakeLock) this.wake = await navigator.wakeLock.request('screen'); } catch (_){}
@@ -968,7 +984,8 @@ const Rec = {
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
     for (const k of ['bg', 'main', 'draw', 'cam', 'trans', 'fx']){
-      const el = cv[k], a = k === 'bg' || k === 'cam' || k === 'fx' ? 1 : parseFloat(getComputedStyle(el).opacity);
+      if ((k === 'cam' && !Cam.on) || (k === 'fx' && !fxLive)) continue;
+      const el = cv[k], a = k === 'bg' || k === 'cam' || k === 'fx' ? 1 : opacidade(el);
       if (a > 0.003 && el.width){ c.globalAlpha = a; c.drawImage(el, 0, 0, W, H); }
     }
     c.globalAlpha = 1;
@@ -977,6 +994,18 @@ const Rec = {
   relogio(){
     const t = Math.floor(this.tempo() / 1000), txt = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
     $('#recTempo').textContent = (this.pausado ? 'pausado · ' : '') + txt; $('#bGravar').textContent = '■ ' + txt;
+    this.confereAudio();
+  },
+  // O AudioContext anda no ritmo da placa de som. Se ele ficar para trás do relógio real,
+  // o gravador recebeu menos áudio do que vídeo e o som vai sair adiantado.
+  confereAudio(){
+    if (this.audT0 == null || !Snd.ac) return;
+    const real = (performance.now() - this.audP0) / 1000, audio = Snd.ac.currentTime - this.audT0, atraso = real - audio;
+    if (atraso > 0.25 && !this.audAviso){
+      this.audAviso = true;
+      console.warn(`[gravação] áudio ${atraso.toFixed(2)} s atrás do vídeo (estado do AudioContext: ${Snd.ac.state})`);
+      toast(`Atenção: o áudio travou e ficou ${atraso.toFixed(1)} s atrás do vídeo. O processador pode estar sobrecarregado; feche outros programas e grave de novo.`, true);
+    }
   },
   pausar(){
     if (!this.ativo || !this.mr) return;
