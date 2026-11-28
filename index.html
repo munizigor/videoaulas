@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadro de Aulas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Um quadro no centro, uma barra discreta embaixo. O quadro é o assunto; a interface some. */
+  --fundo:#0e1113; --barra:#171b1e; --borda:#2a3136; --tinta:#e6e9eb; --tinta-2:#98a2a9; --acento:#f2a03d;
+  --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
+#wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cDraw{touch-action:none;cursor:crosshair}
+.st{min-width:34px;padding:0 8px;font-weight:700;font-size:16px}
+.st.v{color:#86efac}.st.f{color:#fca5a5}
+#cTrans,#cFx{pointer-events:none}
+#bar{background:var(--barra);border-top:1px solid var(--borda);display:flex;gap:6px;align-items:center;padding:8px 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+body.rec #bar{display:none}
+body.rec{background:#000}
+body.rec #stage{box-shadow:none}
+.grp{display:flex;gap:4px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--borda)}
+.grp:last-child{border-right:0}
+button{font:500 13px var(--ui);color:var(--tinta);background:#20262a;border:1px solid var(--borda);border-radius:6px;padding:6px 10px;cursor:pointer;min-height:32px}
+button:hover{background:#2a3237}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+button[aria-pressed="true"]{border-color:var(--acento);color:var(--acento)}
+.sw{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid transparent}
+.sw[aria-pressed="true"]{border-color:var(--tinta)}
+.sz{width:30px;padding:0;display:grid;place-items:center}
+.sz i{display:block;border-radius:50%;background:currentColor}
+#status{color:var(--tinta-2);font-variant-numeric:tabular-nums;padding:0 6px;min-width:150px}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#20262a;border:1px solid var(--borda);padding:8px 14px;border-radius:8px;max-width:min(90vw,560px);white-space:normal;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+#toast.on{opacity:1}
+#toast.erro{border-color:#e5604d}
+body.rec #toast{bottom:20px}
+#cCam{pointer-events:none}
+#bGravar.on{background:#b91c1c;border-color:#ef4444;color:#fff}
+#recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
+#recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
+body.gravando #recDot{display:flex}
+#contagem{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:700 min(30vw,220px) var(--ui);color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);z-index:45;pointer-events:none}
+#contagem.on{display:flex}
+#drop{position:fixed;inset:0;background:rgba(14,17,19,.86);display:none;align-items:center;justify-content:center;z-index:40;padding:24px}
+#drop.on{display:flex}
+#drop div{border:2px dashed var(--acento);border-radius:14px;padding:36px 44px;font-size:18px;text-align:center;white-space:normal}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.card{background:var(--barra);border:1px solid var(--borda);border-radius:10px;width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;padding:18px;white-space:normal;-webkit-user-select:text;user-select:text}
+.card h2{margin:0;font:600 17px var(--ui)}
+.card p{margin:0;color:var(--tinta-2)}
+.card textarea{flex:1;min-height:260px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:6px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;overflow:auto}
+.keys div{display:flex;gap:10px;align-items:baseline}
+kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;border:1px solid var(--borda);border-radius:4px;padding:2px 6px;min-width:26px;text-align:center;flex:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cBg"></canvas>
+    <canvas id="cMain"></canvas>
+    <canvas id="cDraw"></canvas>
+    <canvas id="cCam"></canvas>
+    <canvas id="cTrans"></canvas>
+    <canvas id="cFx"></canvas>
+  </div>
+</div>
+
+<div id="bar" role="toolbar" aria-label="Ferramentas do quadro">
+  <div class="grp">
+    <button data-act="prev" title="Voltar (←)">◀</button>
+    <button data-act="next" title="Avançar (Espaço ou →)">▶</button>
+    <span id="status"></span>
+    <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar</button>
+  </div>
+  <div class="grp">
+    <button data-act="resumo" id="bResumo" title="Print do resumo (S)">Resumo</button>
+    <button data-act="theme" id="bTheme" title="Alternar tema (T)">Quadro-negro</button>
+    <button data-act="format" id="bFormat" title="Alternar formato (A)">16:9</button>
+    <button data-act="spot" id="bSpot" title="Holofote (L)">Holofote</button>
+  </div>
+  <div class="grp" id="gCores"></div>
+  <div class="grp">
+    <button class="sz" data-size="0" title="Traço fino ([)"><i style="width:4px;height:4px"></i></button>
+    <button class="sz" data-size="1" title="Traço médio"><i style="width:8px;height:8px"></i></button>
+    <button class="sz" data-size="2" title="Traço grosso (])"><i style="width:13px;height:13px"></i></button>
+    <button data-act="eraser" id="bEraser" title="Borracha (E)">Borracha</button>
+    <button data-act="laser" id="bLaser" title="Giz efêmero: o traço some sozinho (também Shift + desenhar)">Giz efêmero</button>
+    <button data-act="undo" title="Desfazer (Z)">Desfazer</button>
+    <button data-act="clear" title="Limpar rabiscos da cena (C)">Limpar</button>
+  </div>
+  <div class="grp" aria-label="Carimbos: toque no botão e depois no quadro">
+    <button class="st v" data-stamp="V" title="Carimbo V verde (tecla V)">V</button>
+    <button class="st f" data-stamp="F" title="Carimbo F coral (tecla X)">F</button>
+    <button class="st v" data-stamp="ok" title="Carimbo ✓ verde (tecla K)">✓</button>
+    <button class="st f" data-stamp="no" title="Carimbo ✗ coral (tecla N)">✗</button>
+  </div>
+  <div class="grp">
+    <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
+    <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
+    <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
+    <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
+    <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
+  </div>
+  <div class="grp">
+    <button data-act="mute" id="bMute" title="Som (M)">Som</button>
+    <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
+    <button data-act="export" title="Ver, copiar, editar ou baixar o JSON da aula">Baixar JSON</button>
+    <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
+    <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
+    <button data-act="help" title="Atalhos (?)">?</button>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<div id="toast" role="status"></div>
+<div id="recDot" aria-live="polite"><i></i><span id="recTempo">00:00</span></div>
+<div id="contagem"></div>
+<div id="drop"><div>Solte o arquivo .json para carregar a aula</div></div>
+
+<div class="modal" id="mJson">
+  <div class="card">
+    <h2>JSON da aula</h2>
+    <p>Edite aqui e aplique, copie para guardar como modelo ou baixe o arquivo. Em visualizadores que bloqueiam download, use Copiar.</p>
+    <textarea id="taJson" spellcheck="false"></textarea>
+    <div class="row">
+      <button data-act="jsonApply">Aplicar no quadro</button>
+      <button data-act="jsonCopy">Copiar</button>
+      <button data-act="jsonDownload">Baixar arquivo .json</button>
+      <button data-act="jsonDefault">Restaurar aula modelo</button>
+      <button data-act="close">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mHelp">
+  <div class="card">
+    <h2>Atalhos de teclado</h2>
+    <div class="keys">
+      <div><kbd>Espaço</kbd><kbd>→</kbd><span>Avança um passo ou lacuna</span></div>
+      <div><kbd>←</kbd><span>Volta um passo</span></div>
+      <div><kbd>R</kbd><span>Reinicia a cena</span></div>
+      <div><kbd>S</kbd><span>Print do resumo</span></div>
+      <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
+      <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
+      <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
+      <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
+      <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
+      <div><kbd>E</kbd><span>Borracha</span></div>
+      <div><kbd>Z</kbd><span>Desfaz (também Ctrl+Z)</span></div>
+      <div><kbd>C</kbd><span>Limpa os rabiscos da cena</span></div>
+      <div><kbd>Shift</kbd><span>Segure e desenhe: giz efêmero</span></div>
+      <div><kbd>V</kbd><kbd>X</kbd><span>Carimba V verde ou F coral</span></div>
+      <div><span>Na barra</span><span>Giz efêmero liga o traço que some; os botões V, F, ✓ e ✗ carimbam no próximo toque no quadro</span></div>
+      <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
+      <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
+      <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+      <div><kbd>G</kbd><span>Começa ou termina a gravação</span></div>
+      <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
+      <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
+      <div><kbd>F</kbd><span>Tela cheia</span></div>
+      <div><kbd>?</kbd><span>Esta lista</span></div>
+    </div>
+    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON, e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
+    <div class="row"><button data-act="close">Fechar</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================== 1. Utilidades ============================== */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================== 2. Aula modelo ============================== */
+const AULA_MODELO = {
+  meta: { titulo: "O que é e o que não é proposição", disciplina: "Raciocínio Lógico", formato: "16:9", tema: "quadro-negro", rede_social: "@seuperfil", area_livre: { "16:9": { largura: 0.28, altura: 0.34 }, "9:16": { largura: 0.42, altura: 0.2 } } },
+  cenas: [
+    { id: "situacao", titulo: "Julgue antes de qualquer explicação", layout: "lista", passos: [
+      { tipo: "item", texto: "A frase abaixo é uma proposição?", cor: "branco" },
+      { tipo: "item", texto: "“O Brasil tem 30 estados.”", cor: "azul" },
+      { tipo: "pausa_interativa", texto: "Pause o vídeo e responda nos comentários: é ou não é proposição?", cor: "amarelo", timer: 5 }
+    ]},
+    { id: "conflito", titulo: "Onde a intuição falha", layout: "lista", passos: [
+      { tipo: "item", texto: "Trinta estados? O Brasil não tem isso.", cor: "branco" },
+      { tipo: "item", texto: "“Se a frase é mentira, não pode ser proposição.”", cor: "coral" },
+      { tipo: "destaque", texto: "Ser falsa não tira a frase do jogo. O que tira é {{não poder ser julgada}}.", cor: "amarelo" }
+    ]},
+    { id: "teste", titulo: "O teste: dá para dizer “é verdade” ou “é mentira”?", layout: "duas-colunas", colunas: ["Frase", "Dá para julgar?"], passos: [
+      { tipo: "linha", esquerda: "Qual é o seu nome?", direita: "{{Não}}: é pergunta", cor: "coral" },
+      { tipo: "linha", esquerda: "Que dia bonito!", direita: "{{Não}}: é exclamação", cor: "coral" },
+      { tipo: "linha", esquerda: "Brasília é a capital do Brasil.", direita: "{{Sim}}, e é V", cor: "verde" },
+      { tipo: "linha", esquerda: "x é maior que 10.", direita: "{{Ainda não}}: depende de x", cor: "laranja" },
+      { tipo: "linha", esquerda: "Amanhã vai chover na sua cidade.", direita: "{{Sim}}: o valor existe", cor: "verde" }
+    ]},
+    { id: "mudanca", titulo: "O que é proposição", layout: "cards", passos: [
+      { tipo: "destaque", texto: "Proposição é uma oração declarativa que pode ser julgada {{verdadeira ou falsa}}, e só uma das duas.", cor: "amarelo" },
+      { tipo: "item", texto: "Ficam de fora:", cor: "branco" },
+      { tipo: "card", titulo: "Pergunta", texto: "Qual é o seu nome?", cor: "azul" },
+      { tipo: "card", titulo: "Ordem", texto: "Chegue no horário!", cor: "azul" },
+      { tipo: "card", titulo: "Exclamação", texto: "Que dia bonito!", cor: "azul" },
+      { tipo: "card", titulo: "Sentença aberta", texto: "“x + 2 = 5” ou “ele é médico”: falta dizer quanto ou quem.", cor: "rosa" },
+      { tipo: "card", titulo: "Paradoxo", texto: "“Esta frase é falsa.” não admite valor nenhum.", cor: "rosa" }
+    ]},
+    { id: "resultado", titulo: "De volta à frase do começo", layout: "lista", passos: [
+      { tipo: "item", texto: "“O Brasil tem 30 estados.”", cor: "azul" },
+      { tipo: "linha", esquerda: "É proposição?", direita: "{{Sim}}", cor: "verde" },
+      { tipo: "linha", esquerda: "Valor lógico", direita: "{{Falsa}}", cor: "coral" },
+      { tipo: "destaque", texto: "Não é preciso saber o valor. É preciso que ele exista.", cor: "amarelo" },
+      { tipo: "destaque", texto: "Primeiro passo diante de qualquer item: dá para responder “é verdade” ou “é mentira”?", cor: "verde" },
+      { tipo: "pausa_interativa", texto: "“Ele chegou atrasado.” é proposição? Responda nos comentários.", cor: "amarelo", timer: 5 }
+    ]}
+  ]
+};
+
+/* ============================== 3. Estado ============================== */
+const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa'];
+const LAYOUTS = ['lista', 'duas-colunas', 'cards'];
+const CORES_RAPIDAS = ['branco', 'amarelo', 'azul', 'verde', 'coral'];
+const ESPESSURAS = [5, 10, 18];
+const BORRACHA = 64;
+const FRAME = 26;
+
+const app = {
+  lesson: null, theme: 'quadro-negro', format: '16:9',
+  scene: 0, p: 0, resumo: false, spot: true, rec: false, muted: false,
+  tool: { color: 0, size: 1, eraser: false, laser: false, stamp: null },
+  anim: null, alphas: [], timers: {}, head: null
+};
+let SW = 1920, SH = 1080, SC = 1;
+let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
+const strokeStore = {};
+const layouts = new Map();
+
+const cv = { bg: $('#cBg'), main: $('#cMain'), draw: $('#cDraw'), cam: $('#cCam'), trans: $('#cTrans'), fx: $('#cFx') };
+const cx = { bg: cv.bg.getContext('2d'), main: cv.main.getContext('2d'), draw: cv.draw.getContext('2d'), cam: cv.cam.getContext('2d'), trans: cv.trans.getContext('2d'), fx: cv.fx.getContext('2d') };
+
+/* ============================== 4. Temas e contraste ============================== */
+const THEMES = {
+  'quadro-negro': { nome: 'Quadro-negro', bg: '#1f2b28',
+    cores: { branco: '#f3efe4', amarelo: '#ffe169', azul: '#8fd0ff', verde: '#a3e68f', coral: '#ff9480', rosa: '#ffb3d1', laranja: '#ffbe6b' }, laser: '#fff6b8' },
+  'quadro-branco': { nome: 'Quadro-branco', bg: '#f8fafc',
+    cores: { branco: '#1e293b', amarelo: '#b45309', azul: '#1d4ed8', verde: '#15803d', coral: '#dc2626', rosa: '#be185d', laranja: '#c2410c' }, laser: '#ef4444' }
+};
+const isChalk = () => app.theme === 'quadro-negro';
+function hexToRgb(h){ h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function lum([r, g, b]){ const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); }
+function contrast(a, b){ const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); }
+const fixCache = new Map();
+function fixContrast(hex, bgHex){
+  const key = hex + bgHex; if (fixCache.has(key)) return fixCache.get(key);
+  let rgb = hexToRgb(hex); const bg = hexToRgb(bgHex); const alvo = lum(bg) < .5 ? 255 : 0;
+  for (let k = 0; k < 24 && contrast(rgb, bg) < 4.5; k++) rgb = rgb.map(v => Math.round(v + (alvo - v) * .12));
+  const out = '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+  fixCache.set(key, out); return out;
+}
+function resolveColor(key){
+  const T = THEMES[app.theme];
+  if (T.cores[key]) return T.cores[key];
+  if (typeof key === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(key)) return fixContrast(key, T.bg);
+  return T.cores.branco;
+}
+const patCache = new Map();
+function chalkPattern(hex){
+  let p = patCache.get(hex); if (p) return p;
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'); x.fillStyle = hex; x.fillRect(0, 0, n, n);
+  x.globalCompositeOperation = 'destination-out';
+  const r = rng(hash(hex));
+  for (let i = 0; i < 1700; i++){ x.globalAlpha = .25 + r() * .6; const s = r() < .8 ? 1 : 2; x.fillRect(r() * n | 0, r() * n | 0, s, s); }
+  p = cx.main.createPattern(c, 'repeat'); patCache.set(hex, p); return p;
+}
+/* Giz usa um padrão poroso; marcador usa cor chapada. A chave semântica é resolvida na hora de pintar. */
+const ink = key => isChalk() ? chalkPattern(resolveColor(key)) : resolveColor(key);
+
+/* ============================== 5. Palco e fundo ============================== */
+function fit(){
+  const wrap = $('#wrap'); const m = app.rec ? 0 : 12;
+  const aw = Math.max(50, wrap.clientWidth - m * 2), ah = Math.max(50, wrap.clientHeight - m * 2);
+  [SW, SH] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
+  const cssW = Math.min(aw, ah * SW / SH), cssH = cssW * SH / SW;
+  const st = $('#stage'); st.style.width = cssW + 'px'; st.style.height = cssH + 'px';
+  let dpr = window.devicePixelRatio || 1;
+  const maxPx = 3840 * 2160 * 1.1; if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
+  const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+  for (const k in cv){ if (cv[k].width !== W || cv[k].height !== H){ cv[k].width = W; cv[k].height = H; } }
+  SC = W / SW;
+  renderBg(); dirtyMain = true; dirtyStrokes = true;
+}
+function noiseTile(alphaMax){
+  const n = 160, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); const im = x.createImageData(n, n);
+  for (let i = 0; i < n * n; i++){ const v = Math.random() > .5 ? 255 : 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = Math.random() * alphaMax; }
+  x.putImageData(im, 0, 0); return c;
+}
+function renderBg(){
+  const c = cx.bg, W = cv.bg.width, H = cv.bg.height, chalk = isChalk();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  c.setTransform(SC, 0, 0, SC, 0, 0);
+  const r = rng(chalk ? 7 : 11);
+  if (chalk){
+    const g = c.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, '#22302c'); g.addColorStop(.5, '#1f2b28'); g.addColorStop(1, '#1a2522');
+    c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+    c.lineCap = 'round';
+    for (let i = 0; i < 46; i++){ // marcas de apagador
+      const x = r() * SW, y = r() * SH, len = 160 + r() * 520, ang = (r() - .5) * .5;
+      c.strokeStyle = `rgba(255,255,255,${.004 + r() * .009})`; c.lineWidth = 60 + r() * 110;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); c.stroke();
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = c.createPattern(noiseTile(16), 'repeat'); c.fillRect(0, 0, W, H); c.setTransform(SC, 0, 0, SC, 0, 0);
+    const v = c.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * .35, SW / 2, SH / 2, Math.max(SW, SH) * .75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = v; c.fillRect(0, 0, SW, SH);
+  } else {
+    const g = c.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, '#fbfcfe'); g.addColorStop(.55, '#f8fafc'); g.addColorStop(1, '#eef2f6');
+    c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+    const gl = c.createLinearGradient(SW * .1, 0, SW * .6, SH); gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.45, 'rgba(255,255,255,.9)'); gl.addColorStop(.55, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, SW, SH);
+    c.lineCap = 'round';
+    for (let i = 0; i < 14; i++){ // fantasmas de marcador apagado
+      const x = r() * SW, y = r() * SH, len = 200 + r() * 420;
+      c.strokeStyle = `rgba(30,41,59,${.006 + r() * .008})`; c.lineWidth = 50 + r() * 70;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + len, y + (r() - .5) * 80); c.stroke();
+    }
+  }
+  // moldura
+  const F = FRAME;
+  const fr = (x, y, w, h, horiz) => {
+    const g = horiz ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(x, 0, x + w, 0);
+    if (chalk){ g.addColorStop(0, '#8c5c30'); g.addColorStop(.5, '#74471f'); g.addColorStop(1, '#5a3515'); }
+    else { g.addColorStop(0, '#dfe3e8'); g.addColorStop(.5, '#b4bac2'); g.addColorStop(1, '#cdd2d8'); }
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    if (chalk){ c.strokeStyle = 'rgba(40,20,5,.22)'; c.lineWidth = 1;
+      for (let i = 0; i < 5; i++){ const o = (r() * .8 + .1) * (horiz ? h : w); c.beginPath(); if (horiz){ c.moveTo(x, y + o); c.lineTo(x + w, y + o + (r() - .5) * 3); } else { c.moveTo(x + o, y); c.lineTo(x + o + (r() - .5) * 3, y + h); } c.stroke(); } }
+  };
+  fr(0, 0, SW, F, true); fr(0, SH - F, SW, F, true); fr(0, 0, F, SH, false); fr(SW - F, 0, F, SH, false);
+  c.strokeStyle = chalk ? 'rgba(0,0,0,.45)' : 'rgba(71,85,105,.35)'; c.lineWidth = 3; c.strokeRect(F + 1.5, F + 1.5, SW - 2 * F - 3, SH - 2 * F - 3);
+  if (!chalk){ c.fillStyle = '#475569'; for (const [x, y] of [[0, 0], [SW - F - 8, 0], [0, SH - F - 8], [SW - F - 8, SH - F - 8]]){ c.beginPath(); c.roundRect ? c.roundRect(x, y, F + 8, F + 8, 7) : c.rect(x, y, F + 8, F + 8); c.fill(); } }
+}
+
+/* ============================== 6. Modelo da aula ============================== */
+function normalize(json){
+  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('O arquivo precisa ser um objeto JSON com "meta" e "cenas".');
+  const meta = (json.meta && typeof json.meta === 'object') ? { ...json.meta } : {};
+  if (!Array.isArray(json.cenas) || !json.cenas.length) throw new Error('A aula precisa de uma lista "cenas" com pelo menos uma cena.');
+  const ids = new Set();
+  const cenas = json.cenas.map((c, i) => {
+    if (!c || typeof c !== 'object') throw new Error(`A cena ${i + 1} não é um objeto.`);
+    let id = String(c.id || `cena-${i + 1}`); while (ids.has(id)) id += '-b'; ids.add(id);
+    const layout = c.layout || 'lista';
+    if (!LAYOUTS.includes(layout)) throw new Error(`Cena ${i + 1}: layout "${layout}" não existe. Use lista, duas-colunas ou cards.`);
+    if (!Array.isArray(c.passos)) throw new Error(`Cena ${i + 1}: falta a lista "passos".`);
+    const passos = c.passos.map((s, j) => {
+      if (!s || !TIPOS.includes(s.tipo)) throw new Error(`Cena ${i + 1}, passo ${j + 1}: tipo "${s && s.tipo}" não existe. Use ${TIPOS.join(', ')}.`);
+      return { ...s };
+    });
+    return { ...c, id, titulo: String(c.titulo || ''), layout, colunas: Array.isArray(c.colunas) ? c.colunas.map(String) : null, passos };
+  });
+  return { meta, cenas };
+}
+const semChaves = t => String(t ?? '').replace(/\{\{(.+?)\}\}/g, '$1');
+function resumoScene(){
+  const L = app.lesson, passos = [];
+  for (const c of L.cenas) for (const s of c.passos) if (s.tipo === 'destaque') passos.push({ tipo: 'resumo', texto: semChaves(s.texto), cor: s.cor });
+  if (!passos.length) passos.push({ tipo: 'resumo', texto: 'Esta aula ainda não tem blocos de destaque.', cor: 'branco' });
+  return { id: '__resumo', titulo: L.meta.titulo || 'Resumo da aula', layout: 'lista', passos, resumo: true };
+}
+let resumoCache = null;
+const curScene = () => app.resumo ? (resumoCache || (resumoCache = resumoScene())) : app.lesson.cenas[app.scene];
+const strokeKey = () => curScene().id + '|' + app.format;
+const strokes = () => strokeStore[strokeKey()] || (strokeStore[strokeKey()] = []);
+
+/* ============================== 7. Layout automático ============================== */
+const FONT_STACK = 'Kalam, "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const fontOf = (size, bold) => `${bold ? 700 : 400} ${size}px ${FONT_STACK}`;
+const mctx = document.createElement('canvas').getContext('2d');
+
+function tokens(text){
+  const out = []; const re = /\{\{(.+?)\}\}/g; let last = 0, m, sp = false;
+  const pushTxt = s => { for (const part of s.split(/(\s+)/)){ if (!part) continue; if (/^\s+$/.test(part)){ sp = true; continue; } out.push({ kind: 'w', str: part, sp }); sp = false; } };
+  while ((m = re.exec(text))){ pushTxt(text.slice(last, m.index)); out.push({ kind: 'c', str: m[1].trim(), sp }); sp = false; last = re.lastIndex; }
+  pushTxt(text.slice(last)); return out;
+}
+function flow(text, size, bold, maxW){
+  const fN = fontOf(size, bold), fB = fontOf(size, true);
+  mctx.font = fN; const spW = mctx.measureText(' ').width || size * .28;
+  const lines = []; let cur = { items: [], w: 0 }, over = false, chars = 0;
+  for (const t of tokens(String(text ?? ''))){
+    mctx.font = t.kind === 'c' ? fB : fN;
+    let w = mctx.measureText(t.str).width; if (t.kind === 'c') w = Math.max(w, size * 1.3) + size * .3;
+    if (w > maxW) over = true;
+    if (cur.items.length && cur.w + (t.sp ? spW : 0) + w > maxW){ lines.push(cur); cur = { items: [], w: 0 }; }
+    const x = cur.items.length ? cur.w + (t.sp ? spW : 0) : 0;
+    cur.items.push({ ...t, x, w }); cur.w = x + w; chars += t.str.length;
+  }
+  if (cur.items.length || !lines.length) lines.push(cur);
+  const lineH = size * 1.34;
+  return { lines, lineH, h: lines.length * lineH, w: Math.max(0, ...lines.map(l => l.w)), size, bold, over, chars };
+}
+const newBlock = i => ({ i, prims: [], lines: [], nCloze: 0, h: 0, chars: 0, over: false });
+function placeFlow(b, fl, x, y, color, align, boxW){
+  fl.lines.forEach((line, li) => {
+    const ox = align === 'center' ? x + (boxW - line.w) / 2 : align === 'right' ? x + boxW - line.w : x;
+    const base = y + li * fl.lineH + fl.size * .98;
+    b.lines.push({ x: ox - 6, y: y + li * fl.lineH - fl.size * .08, w: line.w + 12, h: fl.lineH + fl.size * .16 });
+    for (const it of line.items){
+      if (it.kind === 'c') b.prims.push({ k: 'cloze', str: it.str, x: ox + it.x, y: base, w: it.w, size: fl.size, color, ci: b.nCloze++ });
+      else b.prims.push({ k: 'text', str: it.str, x: ox + it.x, y: base, size: fl.size, bold: fl.bold, color, seed: hash(it.str + '|' + b.i + '|' + b.prims.length) });
+    }
+  });
+  b.chars += fl.chars; if (fl.over) b.over = true;
+}
+
+function bDestaque(i, s, x, y, w, f){
+  const b = newBlock(i), size = 54 * f, pad = 30 * f, cor = s.cor || 'amarelo';
+  const fl = flow(s.texto, size, true, w - pad); placeFlow(b, fl, x + pad, y, cor);
+  b.prims.push({ k: 'bar', x: x + 3 * f, y: y + size * .2, w: 9 * f, h: fl.h - size * .3, color: cor });
+  b.h = fl.h; return b;
+}
+function bItem(i, s, x, y, w, f){
+  const b = newBlock(i), size = 44 * f, pad = 44 * f, cor = s.cor || 'branco';
+  const fl = flow(s.texto, size, false, w - pad); placeFlow(b, fl, x + pad, y, cor);
+  b.prims.push({ k: 'dot', x: x + 16 * f, y: y + fl.lineH * .56, r: 7 * f, color: cor });
+  b.h = fl.h; return b;
+}
+function bResumo(i, s, x, y, w, f){
+  const b = newBlock(i), size = 46 * f, pad = 62 * f, cor = s.cor || 'amarelo';
+  const fl = flow(s.texto, size, false, w - pad); placeFlow(b, fl, x + pad, y, 'branco');
+  b.prims.push({ k: 'check', x: x + 22 * f, y: y + fl.lineH * .56, s: 34 * f, color: cor });
+  b.h = fl.h; return b;
+}
+function bLinha(i, s, x, y, w, f, cols){
+  const b = newBlock(i), size = 42 * f, cor = s.cor || 'branco';
+  if (cols){
+    const padc = 22 * f;
+    const fl = flow(s.esquerda, size, false, cols.wL - padc * 2), fr = flow(s.direita, size, false, cols.wR - padc * 2);
+    const h = Math.max(fl.h, fr.h);
+    placeFlow(b, fl, cols.xL + padc * .4, y + (h - fl.h) / 2, 'branco');
+    placeFlow(b, fr, cols.xR + padc, y + (h - fr.h) / 2, cor, 'center', cols.wR - padc * 2);
+    b.prims.push({ k: 'rule', x1: cols.xR, y1: y - cols.gap * .5, x2: cols.xR, y2: y + h + cols.gap * .5, color: 'branco', lw: 3 * f, a: .5 });
+    b.prims.push({ k: 'rule', x1: cols.xL, y1: y + h + cols.gap * .5, x2: cols.xL + cols.wL + cols.wR, y2: y + h + cols.gap * .5, color: 'branco', lw: 2 * f, a: .22 });
+    b.h = h; return b;
+  }
+  const fl = flow(s.esquerda, size, false, w * .64), fr = flow(s.direita, size, false, w * .32);
+  placeFlow(b, fl, x, y, 'branco'); placeFlow(b, fr, x + w * .68, y, cor, 'right', w * .32);
+  const x1 = x + fl.lines[0].w + 18 * f, x2 = x + w - fr.lines[0].w - 18 * f;
+  if (x2 - x1 > 30 * f) b.prims.push({ k: 'rule', x1, y1: y + size * .9, x2, y2: y + size * .9, color: 'branco', lw: 3 * f, a: .4, dash: [3 * f, 12 * f] });
+  b.h = Math.max(fl.h, fr.h); return b;
+}
+function bCard(i, s, x, y, w, f){
+  const b = newBlock(i), pad = 24 * f, cor = s.cor || 'azul';
+  const ft = flow(s.titulo, 40 * f, true, w - pad * 2), fx2 = flow(s.texto, 34 * f, false, w - pad * 2);
+  placeFlow(b, ft, x + pad, y + pad * .7, cor); placeFlow(b, fx2, x + pad, y + pad * .7 + ft.h + 4 * f, 'branco');
+  b.h = pad * 1.5 + ft.h + fx2.h + 4 * f;
+  b.box = { k: 'box', x, y, w, h: b.h, r: 16 * f, color: cor, lw: 4 * f }; b.prims.push(b.box);
+  return b;
+}
+function bPausa(i, s, x, yBottom, w, f){
+  const b = newBlock(i), pad = 28 * f, R = 44 * f, size = 40 * f, cor = s.cor || 'amarelo';
+  const fl = flow(s.texto, size, false, w - pad * 3 - R * 2);
+  const h = Math.max(fl.h, R * 2) + pad * 2, y = yBottom - h;
+  placeFlow(b, fl, x + pad, y + (h - fl.h) / 2 + 4 * f, 'branco');
+  b.prims.push({ k: 'box', x, y, w, h, r: 18 * f, color: cor, lw: 4 * f, dash: [18 * f, 12 * f] });
+  b.prims.push({ k: 'seal', str: 'PAUSA INTERATIVA', x: x + pad, y, size: 24 * f, color: cor });
+  b.ring = { cx: x + w - pad - R, cy: y + h / 2, r: R, color: cor, timer: Math.max(1, Number(s.timer) || 5) };
+  b.pausa = true; b.h = h; b.footH = h + 22 * f; return b;
+}
+
+/* Área livre: canto inferior direito reservado para a câmera ou outro sobreposto do vídeo.
+   Frações do quadro inteiro. meta.area_livre aceita {largura, altura}, um objeto por formato ou false. */
+const AREA_PADRAO = { '16:9': { largura: .28, altura: .34 }, '9:16': { largura: .42, altura: .2 } };
+function reserva(){
+  const m = app.lesson && app.lesson.meta ? app.lesson.meta.area_livre : undefined;
+  if (m === false) return null;
+  let r = AREA_PADRAO[app.format];
+  if (m && typeof m === 'object'){ const o = m[app.format] || m; if (o && (o.largura != null || o.altura != null)) r = { largura: o.largura ?? r.largura, altura: o.altura ?? r.altura }; }
+  const lw = clamp(Number(r.largura) || 0, 0, .6), lh = clamp(Number(r.altura) || 0, 0, .6);
+  if (!lw || !lh) return null;
+  return { x: SW * (1 - lw), y: SH * (1 - lh), w: SW * lw, h: SH * lh };
+}
+function redeSocial(){
+  const v = app.lesson && app.lesson.meta ? app.lesson.meta.rede_social : '';
+  return (Array.isArray(v) ? v.filter(Boolean).join('  ·  ') : String(v || '')).trim();
+}
+
+function layoutScene(scene){
+  const key = scene.id + '|' + app.format + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
+  const vert = app.format === '9:16';
+  const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
+  const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40);
+  const R = reserva();
+  const Wn = R ? Math.max(W * .3, R.x - 32 - x0) : W;           // largura útil ao lado da área livre
+  const naFaixa = (y, h) => R && y + h > R.y - 10;             // o bloco desce até a altura da área livre?
+  // cabeçalho: rede social à esquerda, disciplina e página à direita, título embaixo
+  const stat = newBlock(-1);
+  let ts = vert ? 62 : 58, tf;
+  for (;;){ tf = flow(scene.titulo, ts, true, W); if ((tf.lines.length <= 2 && !tf.over) || ts <= 32) break; ts -= 4; }
+  const n = app.lesson.cenas.length, disc = app.lesson.meta.disciplina || '';
+  const pag = scene.resumo ? 'RESUMO' : `${app.lesson.cenas.indexOf(scene) + 1}/${n}`;
+  const rs = redeSocial();
+  mctx.font = '600 30px "IBM Plex Sans", system-ui, sans-serif'; const rsW = rs ? mctx.measureText(rs).width + 40 : 0;
+  let tag = [disc, pag].filter(Boolean).join(' · '), tagSize = 24;
+  const tagW = sz => { mctx.font = `600 ${sz}px "IBM Plex Sans", system-ui, sans-serif`; return mctx.measureText(tag.toUpperCase()).width; };
+  while (tagW(tagSize) > W - rsW && tagSize > 16) tagSize -= 2;
+  if (tagW(tagSize) > W - rsW) tag = pag;
+  if (rs) stat.prims.push({ k: 'social', str: rs, x: x0, y: top + 22, size: 30 });
+  stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
+  const tagH = 40; placeFlow(stat, tf, x0, top + tagH, 'branco');
+  const uy = top + tagH + tf.h + 8;
+  stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 });
+  const cTop = uy + 34;
+
+  const build = (f, tabelaEstreita) => {
+    const gap = 24 * f, blocks = [], extra = []; let y = cTop, over = false, footH = 0, tabelaNaFaixa = false;
+    const steps = scene.passos;
+    steps.forEach((s, i) => { if (s.tipo === 'pausa_interativa'){ const b = bPausa(i, s, x0, bottom, R ? Wn : W, f); blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over; } });
+    let cols = null;
+    if (scene.layout === 'duas-colunas'){
+      const Wt = tabelaEstreita ? Wn : W;
+      const rights = steps.filter(s => s.tipo === 'linha').map(s => semChaves(s.direita).length);
+      const media = rights.length ? rights.reduce((a, b) => a + b, 0) / rights.length : 0;
+      const ratio = vert ? (media > 10 ? .5 : .62) : (media > 22 ? .5 : .62);
+      cols = { xL: x0, wL: Wt * ratio, xR: x0 + Wt * ratio, wR: Wt * (1 - ratio), gap };
+      if (scene.colunas && scene.colunas.length >= 2){
+        const hb = newBlock(-1), size = 38 * f;
+        const fa = flow(scene.colunas[0], size, true, cols.wL - 20), fb = flow(scene.colunas[1], size, true, cols.wR - 20);
+        placeFlow(hb, fa, cols.xL + 8 * f, y, 'azul'); placeFlow(hb, fb, cols.xR + 10, y, 'azul', 'center', cols.wR - 20);
+        const hh = Math.max(fa.h, fb.h);
+        hb.prims.push({ k: 'rule', x1: x0, y1: y + hh + gap * .3, x2: x0 + Wt, y2: y + hh + gap * .3, color: 'azul', lw: 3 * f, a: .8 });
+        extra.push(...hb.prims); over = over || hb.over; y += hh + gap * 1.1;
+      }
+    }
+    const make = (s, i, yy, w) => s.tipo === 'destaque' ? bDestaque(i, s, x0, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x0, yy, w, f)
+      : s.tipo === 'resumo' ? bResumo(i, s, x0, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x0, yy, w, f, cols) : bCard(i, s, x0, yy, w, f);
+    for (let i = 0; i < steps.length; i++){
+      const s = steps[i]; if (s.tipo === 'pausa_interativa') continue;
+      if (s.tipo === 'card' && scene.layout === 'cards'){
+        let j = i; while (j < steps.length && steps[j].tipo === 'card') j++;
+        const cnt = j - i, nc = vert ? 1 : (cnt <= 3 ? cnt : cnt === 4 ? 2 : 3), g = 22 * f;
+        for (let k = 0; k < cnt; k += nc){
+          const inRow = Math.min(nc, cnt - k);
+          const fazRow = Wr => {
+            const cw = (Wr - g * (nc - 1)) / nc, offX = (Wr - (cw * inRow + g * (inRow - 1))) / 2, row = [];
+            for (let q = 0; q < inRow; q++) row.push(bCard(i + k + q, steps[i + k + q], x0 + offX + q * (cw + g), y, cw, f));
+            const rh = Math.max(...row.map(b => b.h)); row.forEach(b => { b.box.h = rh; b.h = rh; }); return { row, rh };
+          };
+          let rr = fazRow(W); if (naFaixa(y, rr.rh)) rr = fazRow(Wn);
+          rr.row.forEach((b, q) => { blocks[i + k + q] = b; over = over || b.over; }); y += rr.rh + g;
+        }
+        y += gap - g; i = j - 1; continue;
+      }
+      let b;
+      if (s.tipo === 'linha' && cols){ b = make(s, i, y, W); if (naFaixa(y, b.h) && !tabelaEstreita) tabelaNaFaixa = true; }
+      else { b = make(s, i, y, W); if (naFaixa(y, b.h)) b = make(s, i, y, Wn); }
+      blocks[i] = b; over = over || b.over; y += b.h + gap;
+    }
+    return { blocks, extra, tabelaNaFaixa, fits: (y - gap) <= (bottom - footH) && !over };
+  };
+  const tenta = f => { const r = build(f, false); return r.tabelaNaFaixa ? build(f, true) : r; };
+  let lo = .42, hi = 1.3, res = tenta(hi);
+  if (!res.fits){
+    for (let k = 0; k < 11; k++){ const mid = (lo + hi) / 2; const r = tenta(mid); if (r.fits){ lo = mid; res = r; } else hi = mid; }
+    if (!res.fits) res = tenta(lo);
+  }
+  stat.prims.push(...res.extra);
+  const actions = [];
+  scene.passos.forEach((s, i) => { actions.push({ i, kind: 'r' }); for (let c = 0; c < res.blocks[i].nCloze; c++) actions.push({ i, kind: 'c', c }); });
+  const L = { stat, blocks: res.blocks, actions, fits: res.fits };
+  layouts.set(key, L); return L;
+}
+function drawReservaGuia(c){
+  const R = reserva(); if (!R || app.rec || Cam.on || Rec.ativo) return;
+  const x = R.x, y = R.y, w = SW - FRAME - x, h = SH - FRAME - y, col = resolveColor('branco');
+  c.save(); c.globalAlpha = .28; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([14, 10]); c.strokeRect(x, y, w, h); c.setLineDash([]);
+  c.globalAlpha = .4; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '600 24px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ÁREA LIVRE', x + w / 2, y + h / 2 - 16);
+  c.font = '400 20px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('câmera (W) · some ao gravar', x + w / 2, y + h / 2 + 16);
+  c.restore();
+}
+
+/* ============================== 8. Renderização da aula ============================== */
+function drawText(c, p){
+  const chalk = isChalk(), r = rng(p.seed);
+  const dy = (r() - .5) * p.size * (chalk ? .05 : .02), rot = chalk ? (r() - .5) * .014 : 0;
+  c.save(); c.translate(p.x, p.y + dy); if (rot) c.rotate(rot);
+  c.font = fontOf(p.size, p.bold); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = ink(p.color); c.fillText(p.str, 0, 0); c.restore();
+}
+function rrect(c, x, y, w, h, r){ c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function drawCloze(c, p, q){
+  const col = ink(p.color), bx = p.x, by = p.y - p.size * .9, bw = p.w, bh = p.size * 1.18, base = c.globalAlpha;
+  c.textBaseline = 'alphabetic'; c.textAlign = 'center';
+  if (q < 1){
+    c.save(); c.globalAlpha = base * (1 - q); c.strokeStyle = col; c.lineWidth = Math.max(2, p.size * .055);
+    c.setLineDash([p.size * .22, p.size * .16]); rrect(c, bx + 2, by, bw - 4, bh, p.size * .18); c.stroke(); c.setLineDash([]);
+    c.globalAlpha = base * (1 - q) * .8; c.font = fontOf(p.size * .8, true); c.fillStyle = col; c.fillText('?', bx + bw / 2, p.y - p.size * .04); c.restore();
+  }
+  if (q > 0){
+    c.save(); c.beginPath(); c.rect(bx - 4, by - 10, (bw + 8) * q, bh + 24); c.clip();
+    c.font = fontOf(p.size, true); c.fillStyle = col; c.fillText(p.str, bx + bw / 2, p.y);
+    c.strokeStyle = col; c.lineWidth = p.size * .06; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx + 5, p.y + p.size * .17); c.lineTo(bx + bw - 5, p.y + p.size * .2); c.stroke(); c.restore();
+  }
+  c.textAlign = 'left';
+}
+function drawCheck(c, x, y, s, color, cross){
+  c.strokeStyle = ink(color); c.lineWidth = s * .16; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  if (cross){ c.moveTo(x - s * .38, y - s * .38); c.lineTo(x + s * .38, y + s * .38); c.moveTo(x + s * .38, y - s * .38); c.lineTo(x - s * .38, y + s * .38); }
+  else { c.moveTo(x - s * .42, y + s * .02); c.lineTo(x - s * .12, y + s * .34); c.lineTo(x + s * .46, y - s * .4); }
+  c.stroke();
+}
+function drawDeco(c, p){
+  const base = c.globalAlpha;
+  switch (p.k){
+    case 'bar': c.fillStyle = ink(p.color); rrect(c, p.x, p.y, p.w, Math.max(p.w, p.h), p.w / 2); c.fill(); break;
+    case 'dot': c.fillStyle = ink(p.color); c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill(); break;
+    case 'check': drawCheck(c, p.x, p.y, p.s, p.color); break;
+    case 'rule': c.globalAlpha = base * (p.a ?? 1); c.strokeStyle = ink(p.color); c.lineWidth = p.lw; c.lineCap = 'round'; c.setLineDash(p.dash || []);
+      c.beginPath(); c.moveTo(p.x1, p.y1); c.lineTo(p.x2, p.y2); c.stroke(); c.setLineDash([]); c.globalAlpha = base; break;
+    case 'box': c.strokeStyle = ink(p.color); c.lineWidth = p.lw; c.setLineDash(p.dash || []); rrect(c, p.x, p.y, p.w, p.h, p.r); c.stroke(); c.setLineDash([]); break;
+    case 'seal': { c.font = fontOf(p.size, true); c.textAlign = 'left'; c.textBaseline = 'middle'; const w = c.measureText(p.str).width + p.size * 1.2;
+      c.fillStyle = THEMES[app.theme].bg; c.fillRect(p.x - 4, p.y - p.size * .7, w + 8, p.size * 1.4);
+      c.fillStyle = ink(p.color); rrect(c, p.x, p.y - p.size * .78, w, p.size * 1.56, p.size * .3); c.fill();
+      c.fillStyle = THEMES[app.theme].bg; c.fillText(p.str, p.x + p.size * .6, p.y + p.size * .06); c.textBaseline = 'alphabetic'; break; }
+    case 'social': c.font = `600 ${p.size}px "IBM Plex Sans", system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.fillStyle = resolveColor('amarelo'); c.fillText(p.str, p.x, p.y + 4); break;
+    case 'tag': c.globalAlpha = base * .6; c.font = `600 ${p.size}px "IBM Plex Sans", system-ui, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
+      c.fillStyle = resolveColor('branco'); c.fillText(p.str.toUpperCase(), p.x, p.y); c.textAlign = 'left'; c.globalAlpha = base; break;
+  }
+}
+function drawBlock(c, b, o){
+  c.save(); const decoA = clamp(o.pr * 3, 0, 1); let head = null;
+  for (const p of b.prims) if (p.k !== 'text' && p.k !== 'cloze'){ c.globalAlpha = o.alpha * decoA; drawDeco(c, p); }
+  c.globalAlpha = o.alpha;
+  if (o.pr < 1){
+    let rem = o.pr * b.lines.reduce((s, l) => s + l.w, 0); c.beginPath();
+    for (const l of b.lines){ if (rem <= 0) break; const w = Math.min(l.w, rem); c.rect(l.x, l.y, w, l.h); head = { x: l.x + w, y: l.y + l.h * .55 }; rem -= l.w; }
+    c.clip();
+  }
+  for (const p of b.prims){
+    if (p.k === 'text') drawText(c, p);
+    else if (p.k === 'cloze') drawCloze(c, p, (o.cq && o.cq.c === p.ci) ? o.cq.q : (p.ci < o.filled ? 1 : 0));
+  }
+  c.restore(); return head;
+}
+function drawRing(c, b, i, now, alpha, revealing){
+  const g = b.ring, t0 = app.timers[i]; let prog = revealing ? 0 : (t0 == null ? 1 : clamp((now - t0) / (g.timer * 1000), 0, 1));
+  c.save(); c.globalAlpha = alpha; c.lineCap = 'round'; c.lineWidth = g.r * .16; c.strokeStyle = ink(g.color);
+  c.globalAlpha = alpha * .22; c.beginPath(); c.arc(g.cx, g.cy, g.r * .86, 0, 6.2832); c.stroke();
+  c.globalAlpha = alpha;
+  if (prog < 1){
+    c.beginPath(); c.arc(g.cx, g.cy, g.r * .86, -Math.PI / 2, -Math.PI / 2 + 6.2832 * (1 - prog)); c.stroke();
+    c.font = fontOf(g.r * .9, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink(g.color);
+    c.fillText(String(Math.ceil(g.timer * (1 - prog)) || 1), g.cx, g.cy + g.r * .06);
+  } else drawCheck(c, g.cx, g.cy, g.r * .9, g.color);
+  c.restore(); return prog < 1;
+}
+function visibleState(L, sc){
+  const p = sc.resumo ? L.actions.length : Math.min(app.p, L.actions.length), vis = new Map();
+  for (let k = 0; k < p; k++){ const a = L.actions[k]; vis.set(a.i, a.kind === 'r' ? 0 : a.c + 1); }
+  return { p, vis };
+}
+function renderMain(now){
+  const c = cx.main, sc = curScene(), L = layoutScene(sc);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.main.width, cv.main.height); c.setTransform(SC, 0, 0, SC, 0, 0);
+  drawReservaGuia(c);
+  drawBlock(c, L.stat, { alpha: 1, pr: 1, filled: 99 });
+  const { p, vis } = visibleState(L, sc); let lastPausa = -1, busy = false; app.head = null;
+  for (const i of vis.keys()) if (L.blocks[i].pausa) lastPausa = Math.max(lastPausa, i);
+  const N = L.actions.length, ativo = p > 0 ? L.actions[p - 1].i : -1, pleno = !app.spot || sc.resumo || p >= N;
+  for (const [i, filled] of vis){
+    const b = L.blocks[i]; if (b.pausa && i !== lastPausa) continue;
+    const alvo = (pleno || i === ativo) ? 1 : .4;
+    let a = app.alphas[i] ?? 1; if (Math.abs(a - alvo) > .004){ a = lerp(a, alvo, REDUCED ? 1 : .16); busy = true; } else a = alvo; app.alphas[i] = a;
+    let pr = 1, cq = null; const an = app.anim;
+    if (an && an.i === i){ const u = clamp((now - an.t0) / an.dur, 0, 1); if (an.kind === 'r') pr = u; else cq = { c: an.c, q: u }; }
+    const head = drawBlock(c, b, { alpha: a, pr, filled, cq }); if (head && pr < 1) app.head = head;
+    if (b.pausa && drawRing(c, b, i, now, a * clamp(pr * 3, 0, 1), pr < 1)) busy = true;
+  }
+  return busy;
+}
+
+/* ============================== 9. Apresentador ============================== */
+function startAnim(a){
+  const b = layoutScene(curScene()).blocks[a.i];
+  const dur = REDUCED ? 1 : a.kind === 'r' ? clamp(380 + b.chars * 17, 450, 1600) : 480;
+  app.anim = { ...a, t0: performance.now(), dur, pausa: !!b.pausa }; app.alphas[a.i] = 1; dirtyMain = true;
+}
+function finishAnim(){
+  const an = app.anim; if (!an) return;
+  if (an.kind === 'r' && an.pausa) app.timers[an.i] = performance.now();
+  app.anim = null; dirtyMain = true;
+}
+function next(){
+  if (app.resumo) return toggleResumo();
+  const L = layoutScene(curScene()); finishAnim();
+  if (app.p < L.actions.length){ const a = L.actions[app.p]; app.p++; startAnim(a); }
+  else if (app.scene < app.lesson.cenas.length - 1) goScene(app.scene + 1, 0);
+  else toast('Fim da aula. A tecla S abre o resumo para o print.');
+  updateUI();
+}
+function prev(){
+  if (app.resumo) return toggleResumo();
+  finishAnim();
+  if (app.p > 0){ app.p--; const { vis } = visibleState(layoutScene(curScene()), curScene()); for (const k in app.timers) if (!vis.has(+k)) delete app.timers[k]; dirtyMain = true; }
+  else if (app.scene > 0) goScene(app.scene - 1, 'end');
+  updateUI();
+}
+function resetScene(){ if (app.resumo) return; finishAnim(); app.p = 0; app.timers = {}; app.alphas = []; dirtyMain = true; updateUI(); }
+function enterScene(){
+  app.anim = null; app.timers = {}; app.alphas = []; dirtyMain = true; dirtyStrokes = true;
+  const L = layoutScene(curScene());
+  if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true);
+}
+function goScene(idx, p){
+  transition(() => { app.resumo = false; app.scene = idx; app.p = p === 'end' ? layoutScene(app.lesson.cenas[idx]).actions.length : p; enterScene(); });
+  updateUI();
+}
+function toggleResumo(){ finishAnim(); transition(() => { app.resumo = !app.resumo; enterScene(); }); updateUI(); }
+
+/* ============================== 10. Transição de apagador ============================== */
+let tr = null;
+function transition(apply){
+  if (REDUCED){ apply(); return; }
+  const t = cx.trans;
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, cv.trans.width, cv.trans.height);
+  t.drawImage(cv.main, 0, 0); t.drawImage(cv.draw, 0, 0);
+  cv.trans.style.transition = 'none'; cv.trans.style.opacity = 1;
+  for (const k of ['main', 'draw']){ cv[k].style.transition = 'none'; cv[k].style.opacity = 0; }
+  apply();
+  tr = { t0: performance.now(), dur: 720, last: null }; Snd.eraser();
+}
+function eraserPos(u){
+  const rows = app.format === '9:16' ? 5 : 3, bh = (SH - 2 * FRAME) / rows;
+  const r = Math.min(rows - 1, Math.floor(u * rows)), v = u * rows - r, d = r % 2 ? 1 - v : v;
+  return { x: FRAME + lerp(-.06, 1.06, d) * (SW - 2 * FRAME), y: FRAME + bh * (r + .5) + Math.sin(u * 40) * 8, bh };
+}
+function stepTransition(now){
+  const u = clamp((now - tr.t0) / tr.dur, 0, 1), pos = eraserPos(u), t = cx.trans, a = tr.last || pos;
+  t.setTransform(SC, 0, 0, SC, 0, 0); t.lineCap = 'round'; t.lineWidth = pos.bh * 1.2;
+  t.globalCompositeOperation = 'destination-out'; t.strokeStyle = '#000'; t.beginPath(); t.moveTo(a.x, a.y); t.lineTo(pos.x, pos.y); t.stroke();
+  if (isChalk()){ t.globalCompositeOperation = 'source-over'; t.strokeStyle = 'rgba(255,255,255,.035)'; t.beginPath(); t.moveTo(a.x, a.y); t.lineTo(pos.x, pos.y); t.stroke(); }
+  tr.last = pos; tr.pos = pos;
+  if (u >= 1){
+    tr = null;
+    cv.trans.style.transition = 'opacity .4s'; cv.trans.style.opacity = 0;
+    for (const k of ['main', 'draw']){ cv[k].style.transition = 'opacity .25s'; cv[k].style.opacity = 1; }
+  }
+}
+function drawEraser(c, pos){
+  c.save(); c.translate(pos.x, pos.y); c.rotate(-.12);
+  const w = 170, h = 96;
+  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 18; c.shadowOffsetY = 8;
+  c.fillStyle = isChalk() ? '#8a5a2b' : '#2563eb'; rrect(c, -w / 2, -h / 2, w, h * .55, 10); c.fill();
+  c.shadowColor = 'transparent'; c.fillStyle = isChalk() ? '#3b3f42' : '#e2e8f0'; rrect(c, -w / 2, -h / 2 + h * .5, w, h * .5, 8); c.fill();
+  c.restore();
+}
+
+/* ============================== 11. Desenho livre, giz efêmero e carimbos ============================== */
+let active = null; const lasers = []; const particles = [];
+let lastPtr = { x: .5, y: .5 }, lastDrawMove = 0, cornerTimer = null;
+function toStage(e){ const r = cv.draw.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1), p: e.pointerType === 'pen' ? (e.pressure || .5) : .5 }; }
+function paintSeg(c, op, i){
+  const a = op.pts[Math.max(0, i - 1)], b = op.pts[i]; c.lineCap = 'round'; c.lineJoin = 'round';
+  if (op.tool === 'eraser'){ c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; c.fillStyle = '#000'; c.lineWidth = op.size * SW; }
+  else { c.globalCompositeOperation = 'source-over'; const k = ink(op.color); c.strokeStyle = k; c.fillStyle = k; c.lineWidth = op.size * SW * (.45 + 1.1 * (a.p + b.p) / 2); }
+  c.beginPath();
+  if (i === 0){ c.arc(b.x * SW, b.y * SH, c.lineWidth / 2, 0, 6.2832); c.fill(); }
+  else { c.moveTo(a.x * SW, a.y * SH); c.lineTo(b.x * SW, b.y * SH); c.stroke(); }
+  c.globalCompositeOperation = 'source-over';
+}
+function paintStamp(c, op){
+  const s = op.size * SW, x = op.x * SW, y = op.y * SH;
+  if (op.ch === 'ok' || op.ch === 'no') return drawCheck(c, x, y, s, op.color, op.ch === 'no');
+  c.font = fontOf(s, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink(op.color); c.fillText(op.ch, x, y); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+}
+function redrawStrokes(){
+  const c = cx.draw; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.draw.width, cv.draw.height); c.setTransform(SC, 0, 0, SC, 0, 0);
+  for (const op of strokes()){
+    if (op.tool === 'clear'){ c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.draw.width, cv.draw.height); c.setTransform(SC, 0, 0, SC, 0, 0); }
+    else if (op.tool === 'stamp') paintStamp(c, op);
+    else for (let i = 0; i < op.pts.length; i++) paintSeg(c, op, i);
+  }
+}
+function addPoint(pt){
+  if (active.laser){ active.laser.pts.push(pt); return; }
+  const op = active.op, l = op.pts[op.pts.length - 1];
+  if (l && Math.hypot((pt.x - l.x) * SW, (pt.y - l.y) * SH) < 1.4) return;
+  op.pts.push(pt); cx.draw.setTransform(SC, 0, 0, SC, 0, 0); paintSeg(cx.draw, op, op.pts.length - 1);
+}
+cv.draw.addEventListener('pointerdown', e => {
+  if (e.button > 0) return; Snd.init();
+  try { cv.draw.setPointerCapture(e.pointerId); } catch (_){}
+  const pt = toStage(e); lastPtr = pt;
+  if (app.rec && e.pointerType === 'touch'){ const r = cv.draw.getBoundingClientRect(); if (e.clientX - r.left < 70 && e.clientY - r.top < 70) cornerTimer = setTimeout(() => { if (active && active.op) { const s = strokes(); const k = s.indexOf(active.op); if (k >= 0) s.splice(k, 1); dirtyStrokes = true; } active = null; setRec(false); }, 900); }
+  if (app.tool.stamp){ const st = app.tool.stamp; app.tool.stamp = null; lastPtr = pt; stamp(st.ch, st.color); $('#toast').classList.remove('on'); updateUI(); return; }
+  if (e.shiftKey || app.tool.laser){ const lz = { pts: [pt], tEnd: null }; lasers.push(lz); active = { laser: lz }; return; }
+  const op = app.tool.eraser ? { tool: 'eraser', size: BORRACHA / SW, pts: [] } : { tool: 'pen', color: CORES_RAPIDAS[app.tool.color], size: ESPESSURAS[app.tool.size] / SW, pts: [] };
+  strokes().push(op); active = { op }; addPoint(pt);
+});
+cv.draw.addEventListener('pointermove', e => {
+  lastPtr = toStage(e); if (!active) return;
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; for (const ev of (evs.length ? evs : [e])) addPoint(toStage(ev));
+  lastDrawMove = performance.now();
+  if (cornerTimer && (lastPtr.x * SW > 120 || lastPtr.y * SH > 120)){ clearTimeout(cornerTimer); cornerTimer = null; }
+});
+const endStroke = () => { clearTimeout(cornerTimer); cornerTimer = null; if (active && active.laser) active.laser.tEnd = performance.now(); active = null; };
+cv.draw.addEventListener('pointerup', endStroke); cv.draw.addEventListener('pointercancel', endStroke);
+function undo(){ const s = strokes(); if (s.length){ s.pop(); dirtyStrokes = true; } }
+function clearStrokes(){ const s = strokes(); if (s.length && s[s.length - 1].tool !== 'clear'){ s.push({ tool: 'clear' }); dirtyStrokes = true; } }
+function stamp(ch, color){ strokes().push({ tool: 'stamp', ch, color, x: lastPtr.x, y: lastPtr.y, size: 96 / SW }); dirtyStrokes = true; }
+
+function renderFx(now){
+  const c = cx.fx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.fx.width, cv.fx.height); c.setTransform(SC, 0, 0, SC, 0, 0);
+  if (app.head && app.anim && isChalk() && !REDUCED) for (let k = 0; k < 2; k++) particles.push({ x: app.head.x + (Math.random() - .5) * 10, y: app.head.y + (Math.random() - .5) * 16, vx: (Math.random() - .3) * 40, vy: 20 + Math.random() * 70, t0: now, life: 420 + Math.random() * 380 });
+  c.fillStyle = resolveColor('branco');
+  for (let i = particles.length - 1; i >= 0; i--){
+    const p = particles[i], u = (now - p.t0) / p.life; if (u >= 1){ particles.splice(i, 1); continue; }
+    const dt = (now - p.t0) / 1000; c.globalAlpha = (1 - u) * .5; c.fillRect(p.x + p.vx * dt, p.y + p.vy * dt + 60 * dt * dt, 2.2, 2.2);
+  }
+  c.globalAlpha = 1;
+  for (let i = lasers.length - 1; i >= 0; i--){
+    const l = lasers[i], a = l.tEnd == null ? 1 : 1 - (now - l.tEnd) / 1500; if (a <= 0){ lasers.splice(i, 1); continue; }
+    c.save(); c.globalAlpha = a; c.strokeStyle = THEMES[app.theme].laser; c.shadowColor = THEMES[app.theme].laser; c.shadowBlur = 22 * SC; c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); l.pts.forEach((p, k) => k ? c.lineTo(p.x * SW, p.y * SH) : c.moveTo(p.x * SW, p.y * SH)); if (l.pts.length === 1) c.lineTo(l.pts[0].x * SW + .1, l.pts[0].y * SH); c.stroke(); c.restore();
+  }
+  if (tr && tr.pos) drawEraser(c, tr.pos);
+  return particles.length || lasers.length || tr;
+}
+
+/* ============================== 12. Áudio procedural ============================== */
+const Snd = {
+  ac: null,
+  init(){
+    if (this.ac){ if (this.ac.state === 'suspended') this.ac.resume().catch(() => {}); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = this.ac = new AC(), len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.buf = buf; this.master = ac.createGain(); this.master.gain.value = app.muted ? 0 : 1; this.master.connect(ac.destination); this.recDest = ac.createMediaStreamDestination(); this.master.connect(this.recDest);
+      const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      this.bp = ac.createBiquadFilter(); this.bp.type = 'bandpass'; this.wg = ac.createGain(); this.wg.gain.value = 0;
+      src.connect(this.bp); this.bp.connect(this.wg); this.wg.connect(this.master); src.start(); this.tune();
+    } catch (_){ this.ac = null; }
+  },
+  tune(){ if (!this.bp) return; this.bp.frequency.value = isChalk() ? 3400 : 1100; this.bp.Q.value = isChalk() ? .9 : 1.6; },
+  write(on){ if (!this.wg) return; const g = on ? (isChalk() ? .034 : .016) * (.3 + Math.random() * .9) : 0; this.wg.gain.setTargetAtTime(g, this.ac.currentTime, on ? .02 : .05); },
+  eraser(){
+    if (!this.ac || app.muted) return;
+    try { const ac = this.ac, t = ac.currentTime, src = ac.createBufferSource(); src.buffer = this.buf;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = isChalk() ? 650 : 900; const g = ac.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .08); g.gain.setValueAtTime(.05, t + .3); g.gain.linearRampToValueAtTime(.07, t + .42); g.gain.linearRampToValueAtTime(0, t + .78);
+      src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t, Math.random()); src.stop(t + .85); } catch (_){}
+  },
+  mute(m){ if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ac.currentTime, .02); }
+};
+
+
+/* ============================== 13b. Câmera e gravação ============================== */
+const temMidia = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function explicaErroMidia(err, oque){
+  const n = err && err.name;
+  if (!temMidia() || !window.isSecureContext) return `${oque} indisponível aqui. Abra o arquivo .html direto no navegador (ou por um endereço https), fora do claude.ai.`;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return `Sem permissão para ${oque.toLowerCase()}. Libere no cadeado da barra de endereço. Dentro do claude.ai isso é bloqueado: use o arquivo .html.`;
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return `Nenhum dispositivo de ${oque.toLowerCase()} encontrado.`;
+  if (n === 'NotReadableError') return `${oque} em uso por outro programa. Feche-o e tente de novo.`;
+  return `Não foi possível usar ${oque.toLowerCase()}: ${(err && err.message) || n || 'erro desconhecido'}.`;
+}
+const Cam = {
+  on: false, mirror: true, stream: null, video: null, devices: [], idx: -1,
+  async ligar(deviceId){
+    if (!temMidia()){ toast(explicaErroMidia(null, 'Câmera'), true); return; }
+    try {
+      const video = deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } };
+      const st = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+      this.parar(true);
+      this.stream = st;
+      const v = this.video || (this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true }));
+      v.setAttribute('playsinline', ''); v.srcObject = st; await v.play().catch(() => {});
+      this.on = true; dirtyMain = true;
+      try { this.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (_){ this.devices = []; }
+      const atual = st.getVideoTracks()[0] && st.getVideoTracks()[0].getSettings().deviceId;
+      this.idx = Math.max(0, this.devices.findIndex(d => d.deviceId === atual));
+      st.getVideoTracks()[0].addEventListener('ended', () => { this.parar(); toast('A câmera foi desconectada.', true); });
+    } catch (err){ toast(explicaErroMidia(err, 'Câmera'), true); }
+    updateUI();
+  },
+  parar(trocando){
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stream = null;
+    if (!trocando){ this.on = false; const c = cx.cam; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height); dirtyMain = true; updateUI(); }
+  },
+  alternar(){ this.on ? this.parar() : this.ligar(); },
+  trocar(){ if (this.devices.length < 2){ toast('Só há uma câmera disponível.'); return; } this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId); },
+  rect(){
+    const R = reserva() || { x: SW * .72, y: SH * .66 }, m = 16;
+    return { x: R.x + m, y: R.y + m, w: SW - FRAME - R.x - 2 * m, h: SH - FRAME - R.y - 2 * m };
+  },
+  draw(){
+    const v = this.video, c = cx.cam;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height);
+    if (!v || v.readyState < 2 || !v.videoWidth) return;
+    c.setTransform(SC, 0, 0, SC, 0, 0);
+    const r = this.rect(); if (r.w < 20 || r.h < 20) return;
+    const vw = v.videoWidth, vh = v.videoHeight, esc = Math.max(r.w / vw, r.h / vh), sw = r.w / esc, sh = r.h / esc;
+    const sx = (vw - sw) / 2, sy = (vh - sh) / 2, rad = 18;
+    c.save(); rrect(c, r.x, r.y, r.w, r.h, rad); c.clip();
+    if (this.mirror){ c.translate(r.x * 2 + r.w, 0); c.scale(-1, 1); }
+    c.drawImage(v, sx, sy, sw, sh, r.x, r.y, r.w, r.h); c.restore();
+    c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
+  }
+};
+const Rec = {
+  ativo: false, pausado: false, mr: null, chunks: [], canvas: null, ctx: null, mic: null, micNode: null, t0: 0, acum: 0, tick: null, wake: null, mime: '',
+  escolheMime(){
+    const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.640028,opus', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  },
+  async iniciar(){
+    if (this.ativo) return;
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizados.', true); return; }
+    Snd.init();
+    let mic = null;
+    if (temMidia()){
+      try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+      catch (err){ toast(explicaErroMidia(err, 'Microfone') + ' A gravação segue sem a sua voz.', true); }
+    } else toast('Microfone indisponível aqui. A gravação segue sem a sua voz.', true);
+    this.mic = mic;
+    // contagem regressiva fora do vídeo
+    const cont = $('#contagem'); cont.classList.add('on');
+    for (const n of ['3', '2', '1']){ cont.textContent = n; await new Promise(r => setTimeout(r, 800)); }
+    cont.classList.remove('on');
+    const [W, H] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
+    const c = this.canvas = document.createElement('canvas'); c.width = W; c.height = H; this.ctx = c.getContext('2d');
+    this.frame(performance.now());
+    const vtrack = c.captureStream(30).getVideoTracks()[0];
+    const tracks = [vtrack];
+    if (Snd.ac && Snd.recDest){
+      if (mic){ this.micNode = Snd.ac.createMediaStreamSource(mic); this.micNode.connect(Snd.recDest); }
+      const a = Snd.recDest.stream.getAudioTracks()[0]; if (a) tracks.push(a);
+    } else if (mic) tracks.push(mic.getAudioTracks()[0]);
+    this.mime = this.escolheMime();
+    try { this.mr = new MediaRecorder(new MediaStream(tracks), this.mime ? { mimeType: this.mime, videoBitsPerSecond: app.format === '9:16' ? 6e6 : 6e6, audioBitsPerSecond: 128000 } : undefined); }
+    catch (err){ this.limpar(); toast('Não foi possível iniciar a gravação: ' + err.message, true); return; }
+    this.chunks = [];
+    this.mr.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data); };
+    this.mr.onstop = () => this.salvar();
+    this.mr.start(1000);
+    this.ativo = true; this.pausado = false; this.acum = 0; this.t0 = performance.now();
+    document.body.classList.add('gravando'); dirtyMain = true;
+    this.tick = setInterval(() => this.relogio(), 500); this.relogio();
+    try { if (navigator.wakeLock) this.wake = await navigator.wakeLock.request('screen'); } catch (_){}
+    updateUI();
+  },
+  frame(){
+    const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
+    c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    for (const k of ['bg', 'main', 'draw', 'cam', 'trans', 'fx']){
+      const el = cv[k], a = k === 'bg' || k === 'cam' || k === 'fx' ? 1 : parseFloat(getComputedStyle(el).opacity);
+      if (a > 0.003 && el.width){ c.globalAlpha = a; c.drawImage(el, 0, 0, W, H); }
+    }
+    c.globalAlpha = 1;
+  },
+  tempo(){ return this.acum + (this.pausado ? 0 : performance.now() - this.t0); },
+  relogio(){
+    const t = Math.floor(this.tempo() / 1000), txt = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    $('#recTempo').textContent = (this.pausado ? 'pausado · ' : '') + txt; $('#bGravar').textContent = '■ ' + txt;
+  },
+  pausar(){
+    if (!this.ativo || !this.mr) return;
+    if (!this.pausado){ this.mr.pause(); this.acum += performance.now() - this.t0; this.pausado = true; }
+    else { this.mr.resume(); this.t0 = performance.now(); this.pausado = false; }
+    this.relogio(); updateUI();
+  },
+  parar(){ if (!this.ativo || !this.mr) return; try { this.mr.stop(); } catch (_){ this.salvar(); } },
+  limpar(){
+    clearInterval(this.tick);
+    if (this.micNode){ try { this.micNode.disconnect(); } catch (_){} this.micNode = null; }
+    if (this.mic){ this.mic.getTracks().forEach(t => t.stop()); this.mic = null; }
+    if (this.wake){ this.wake.release().catch(() => {}); this.wake = null; }
+    this.ativo = false; this.pausado = false; this.mr = null;
+    document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; dirtyMain = true; updateUI();
+  },
+  salvar(){
+    const tipo = (this.mime || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(this.chunks, { type: tipo }); this.chunks = [];
+    this.limpar();
+    if (!blob.size){ toast('A gravação ficou vazia.', true); return; }
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const base = (app.lesson.meta.titulo || 'aula').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'aula';
+    const nome = `${base}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+    const baixar = () => { try { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); toast(`Vídeo salvo: ${nome} (${(blob.size / 1048576).toFixed(0)} MB).`); } catch (_){ toast('O navegador bloqueou o download do vídeo.', true); } };
+    if (dlNs) dlNs.save({ filename: nome, data: blob }).then(() => toast('Vídeo salvo.'), baixar); else baixar();
+  }
+};
+window.addEventListener('beforeunload', e => { if (Rec.ativo){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ============================== 13. Laço principal ============================== */
+let fxLive = false;
+function frame(now){
+  try {
+    if (app.anim && now - app.anim.t0 >= app.anim.dur){ renderMain(now); finishAnim(); }
+    if (tr) stepTransition(now);
+    if (dirtyMain || app.anim){ dirtyMain = false; if (renderMain(now)) dirtyMain = true; }
+    if (dirtyStrokes){ dirtyStrokes = false; redrawStrokes(); }
+    const needFx = particles.length || lasers.length || tr || (app.anim && app.head);
+    if (needFx || fxLive) fxLive = !!renderFx(now);
+    Snd.write(!!app.anim || (active && now - lastDrawMove < 90));
+    if (Cam.on) Cam.draw();
+    if (Rec.ativo) Rec.frame(now);
+  } catch (err){ console.error(err); }
+  requestAnimationFrame(frame);
+}
+
+/* ============================== 14. Interface ============================== */
+let toastT = null;
+function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classList.toggle('erro', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), erro ? 5200 : 2600); }
+function updateUI(){
+  const sc = curScene(), L = layoutScene(sc);
+  $('#status').textContent = app.resumo ? 'Resumo da aula' : `Cena ${app.scene + 1}/${app.lesson.cenas.length} · passo ${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
+  $('#bTheme').textContent = THEMES[app.theme].nome; $('#bFormat').textContent = app.format;
+  $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
+  $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
+  document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
+  $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
+  $('#bEspelhar').hidden = !Cam.on; $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
+  document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
+  document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
+}
+function save(){ try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format })); } catch (_){} }
+function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
+function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
+function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast('Tela limpa. H ou Esc para sair.'); }
+function loadLesson(json, quiet){
+  const L = normalize(json);
+  app.lesson = L; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
+  app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
+  if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
+  if (L.meta.formato === '16:9' || L.meta.formato === '9:16') app.format = L.meta.formato;
+  Snd.tune(); fit(); enterScene(); updateUI(); save();
+  if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
+}
+function readFile(file){
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => { try { loadLesson(JSON.parse(fr.result)); } catch (err){ toast('Não foi possível carregar: ' + err.message, true); } };
+  fr.onerror = () => toast('Não foi possível ler o arquivo.', true);
+  fr.readAsText(file);
+}
+const lessonJson = () => JSON.stringify({ meta: { ...app.lesson.meta, formato: app.format, tema: app.theme }, cenas: app.lesson.cenas }, null, 2);
+const modalOpen = () => document.querySelector('.modal.on');
+function openModal(id){ closeModals(); $(id).classList.add('on'); }
+function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); }
+
+let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora dele vale o link de download comum
+const acts = {
+  cam: () => Cam.alternar(),
+  espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
+  trocarCam: () => Cam.trocar(),
+  gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
+  pausarGrav: () => Rec.pausar(),
+  prev, next, reset: resetScene, resumo: toggleResumo,
+  theme: () => setTheme(isChalk() ? 'quadro-branco' : 'quadro-negro'),
+  format: () => setFormat(app.format === '16:9' ? '9:16' : '16:9'),
+  spot: () => { app.spot = !app.spot; dirtyMain = true; updateUI(); },
+  eraser: () => { app.tool.eraser = !app.tool.eraser; if (app.tool.eraser) app.tool.laser = false; app.tool.stamp = null; updateUI(); },
+  laser: () => { app.tool.laser = !app.tool.laser; if (app.tool.laser) app.tool.eraser = false; app.tool.stamp = null; updateUI(); },
+  undo, clear: clearStrokes,
+  mute: () => { app.muted = !app.muted; Snd.mute(app.muted); updateUI(); },
+  load: () => $('#file').click(),
+  export: () => { $('#taJson').value = lessonJson(); openModal('#mJson'); },
+  rec: () => setRec(!app.rec),
+  full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
+  help: () => openModal('#mHelp'), close: closeModals,
+  jsonApply: () => { try { loadLesson(JSON.parse($('#taJson').value)); closeModals(); } catch (err){ toast('JSON inválido: ' + err.message, true); } },
+  jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb(); },
+  jsonDownload: () => {
+    if (dlNs){ dlNs.save({ filename: 'aula.json', data: $('#taJson').value }).then(() => toast('Arquivo salvo.'), () => toast('Download não concluído. Use Copiar.', true)); return; }
+    try { const url = URL.createObjectURL(new Blob([$('#taJson').value], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'aula.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Se o download não começar, use Copiar.'); } catch (_){ toast('Download bloqueado. Use Copiar.', true); } },
+  jsonDefault: () => { loadLesson(JSON.parse(JSON.stringify(AULA_MODELO))); $('#taJson').value = lessonJson(); }
+};
+
+// barra
+const gC = $('#gCores');
+CORES_RAPIDAS.forEach((k, i) => { const b = document.createElement('button'); b.className = 'sw'; b.title = `Cor ${i + 1}: ${k} (${i + 1})`; b.setAttribute('aria-label', `Cor ${k}`); b.addEventListener('click', () => { app.tool.color = i; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); }); gC.appendChild(b); });
+const CARIMBOS = { V: { ch: 'V', color: 'verde' }, F: { ch: 'F', color: 'coral' }, ok: { ch: 'ok', color: 'verde' }, no: { ch: 'no', color: 'coral' } };
+document.querySelectorAll('[data-stamp]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.stamp; app.tool.stamp = app.tool.stamp && app.tool.stamp.key === k ? null : { ...CARIMBOS[k], key: k };
+  if (app.tool.stamp) toast('Toque no quadro onde vai o carimbo.'); updateUI();
+}));
+document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { app.tool.size = +b.dataset.size; updateUI(); }));
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; Snd.init(); const f = acts[b.dataset.act]; if (f) f(); if (b.blur && !b.closest('.modal')) b.blur(); });
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
+$('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
+
+// arrastar e soltar
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $('#drop').classList.add('on'); });
+window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop').classList.remove('on'); });
+window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('on'); readFile(e.dataTransfer.files[0]); });
+
+// teclado
+window.addEventListener('keydown', e => {
+  if (modalOpen()){ if (e.key === 'Escape') closeModals(); return; }
+  Snd.init();
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if ((e.ctrlKey || e.metaKey)){ if (k === 'z'){ e.preventDefault(); undo(); } return; }
+  if (e.altKey) return;
+  let hit = true;
+  switch (k){
+    case ' ': case 'ArrowRight': case 'PageDown': next(); break;
+    case 'ArrowLeft': case 'PageUp': prev(); break;
+    case 'r': resetScene(); break;
+    case 's': toggleResumo(); break;
+    case 't': acts.theme(); break;
+    case 'a': acts.format(); break;
+    case 'l': acts.spot(); break;
+    case 'e': acts.eraser(); break;
+    case 'z': undo(); break;
+    case 'c': clearStrokes(); break;
+    case 'v': stamp('V', 'verde'); break;
+    case 'x': stamp('F', 'coral'); break;
+    case 'k': stamp('ok', 'verde'); break;
+    case 'n': stamp('no', 'coral'); break;
+    case 'm': acts.mute(); break;
+    case 'h': acts.rec(); break;
+    case 'w': acts.cam(); break;
+    case 'g': acts.gravar(); break;
+    case 'p': acts.pausarGrav(); break;
+    case 'f': acts.full(); break;
+    case '?': acts.help(); break;
+    case '[': app.tool.size = Math.max(0, app.tool.size - 1); updateUI(); break;
+    case ']': app.tool.size = Math.min(2, app.tool.size + 1); updateUI(); break;
+    case 'Escape': if (app.rec) setRec(false); break;
+    default:
+      if (k >= '1' && k <= '5'){ app.tool.color = +k - 1; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); } else hit = false;
+  }
+  if (hit) e.preventDefault();
+});
+
+/* ============================== 15. Início ============================== */
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(n => { dlNs = n; }).catch(() => {}); } catch (_){}
+let boot = null;
+try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
+try {
+  if (boot && boot.lesson){ loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; fit(); updateUI(); }
+  else loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true);
+} catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
+if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
+if (document.fonts && document.fonts.load){
+  Promise.all([document.fonts.load('400 40px Kalam'), document.fonts.load('700 40px Kalam')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
