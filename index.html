@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quadro de Aulas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1113">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quadro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -1345,6 +1352,12 @@ if (document.fonts && document.fonts.load){
   Promise.all([document.fonts.load('400 40px Kalam'), document.fonts.load('700 40px Kalam')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
 }
 requestAnimationFrame(frame);
+
+// App instalável: registra o service worker quando o site é servido por https (ou localhost).
+// Aberto como arquivo local, não há service worker e o quadro funciona como antes.
+if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker não registrado:', err)));
+}
 })();
 </script>
 </body>
