@@ -76,6 +76,11 @@ body.cartao #stage{background:#14181a}
 body.cartao #stage canvas{z-index:1}
 body.cartao #stage #cCam{z-index:0} /* dois ids: precisa vencer a regra de cima */
 body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
+/* Alça para arrastar o quadro na vertical: só na tela, some durante a gravação */
+#alcaCartao{display:none;position:absolute;left:50%;width:76px;height:28px;margin-left:-38px;z-index:3;touch-action:none;cursor:ns-resize;align-items:center;justify-content:center;border-radius:14px;background:rgba(14,17,19,.72);border:1px solid rgba(255,255,255,.25)}
+#alcaCartao i{display:block;width:36px;height:5px;border-radius:3px;background:#e6e9eb}
+body.cartao #alcaCartao{display:flex}
+body.gravando #alcaCartao{display:none}
 #bGravar.on{background:#b91c1c;border-color:#ef4444;color:#fff}
 #recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
 #recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
@@ -106,6 +111,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <canvas id="cCam"></canvas>
     <canvas id="cTrans"></canvas>
     <canvas id="cFx"></canvas>
+    <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
 </div>
 
@@ -197,7 +203,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>S</kbd><span>Print do resumo</span></div>
       <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
       <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
-      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); o botão Quadro põe o cartão no alto, no meio ou embaixo</span></div>
+      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); arraste a alça acima do cartão para subir ou descer, ou use o botão Quadro (alto, meio, baixo)</span></div>
       <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
       <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
@@ -300,10 +306,21 @@ const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, raio: 14 };
 // recebe o nome e a legenda por cima do vídeo: com o cartão embaixo, a última linha pode ficar coberta.
 const CARTAO_MARGEM = .03, CARTAO_ALT = CARTAO.w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0] / 1920;
 const CARTAO_POS = { alto: CARTAO_MARGEM, meio: .36, baixo: 1 - CARTAO_MARGEM - CARTAO_ALT };
-let cartaoPos = (() => { try { const v = localStorage.getItem('quadro-aulas:cartaoPos'); return CARTAO_POS[v] ? v : 'meio'; } catch (_){ return 'meio'; } })();
+// Topo do cartão, em fração da altura do vídeo. Vem da alça (arrastar) ou do botão (alto, meio, baixo).
+const CARTAO_MIN = CARTAO_MARGEM, CARTAO_MAX = 1 - CARTAO_MARGEM - CARTAO_ALT;
+let cartaoY = (() => {
+  try {
+    const y = parseFloat(localStorage.getItem('quadro-aulas:cartaoY'));
+    if (Number.isFinite(y)) return Math.max(CARTAO_MIN, Math.min(CARTAO_MAX, y));
+    const v = localStorage.getItem('quadro-aulas:cartaoPos'); // posição guardada antes da alça existir
+    return CARTAO_POS[v] ?? CARTAO_POS.meio;
+  } catch (_){ return CARTAO_POS.meio; }
+})();
+const nomeCartao = () => Object.keys(CARTAO_POS).find(k => Math.abs(CARTAO_POS[k] - cartaoY) < .005) || 'ajustado';
+function guardarCartao(){ try { localStorage.setItem('quadro-aulas:cartaoY', String(cartaoY)); } catch (_){} }
 const emCartao = () => app.cartao && app.format === '9:16';
 const quadroVert = () => SH > SW;
-function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * CARTAO_POS[cartaoPos], w, h }; }
+function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * cartaoY, w, h }; }
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
 const layouts = new Map();
@@ -371,8 +388,16 @@ function fit(){
     if (k === 'bg') W = w;
   }
   SC = W / SW;
+  posicionarCartao();
   Cam.vazia();
   renderBg(); dirtyMain = true; dirtyStrokes = true;
+}
+// Só a altura do cartão e da alça, sem redimensionar nada: é o que roda enquanto se arrasta.
+function posicionarCartao(){
+  if (!emCartao()) return;
+  const e = $('#stage').clientHeight / OH, K = cartaoRect();
+  for (const k in cv) if (k !== 'cam') cv[k].style.top = K.y * e + 'px';
+  $('#alcaCartao').style.top = K.y * e - 14 + 'px';
 }
 function noiseTile(alphaMax){
   const n = 160, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); const im = x.createImageData(n, n);
@@ -1538,7 +1563,7 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = emCartao() ? 'Quadro: ' + cartaoPos : 'Câmera ' + camTam[app.format]; $('#bCamTam').title = emCartao() ? 'Posição do quadro no vídeo: alto, meio ou baixo' : 'Tamanho da câmera: pequeno, médio ou grande'; $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = emCartao() ? 'Quadro: ' + nomeCartao() : 'Câmera ' + camTam[app.format]; $('#bCamTam').title = emCartao() ? 'Posição do quadro no vídeo: alto, meio ou baixo' : 'Tamanho da câmera: pequeno, médio ou grande'; $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -1581,9 +1606,10 @@ const acts = {
   camTam: () => {
     if (emCartao()){ // no modo câmera cheia, o mesmo botão escolhe a posição do cartão
       if (Rec.ativo){ toast('Termine a gravação antes de mudar a posição do quadro.', true); return; }
-      const ordem = Object.keys(CARTAO_POS); cartaoPos = ordem[(ordem.indexOf(cartaoPos) + 1) % ordem.length];
-      try { localStorage.setItem('quadro-aulas:cartaoPos', cartaoPos); } catch (_){}
-      fit(); updateUI(); toast(`Quadro ${cartaoPos === 'meio' ? 'no meio' : cartaoPos === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`); return;
+      const ordem = Object.keys(CARTAO_POS), atual = nomeCartao();
+      const prox = atual !== 'ajustado' ? ordem[(ordem.indexOf(atual) + 1) % ordem.length] : (ordem.find(k => CARTAO_POS[k] > cartaoY) || ordem[0]);
+      cartaoY = CARTAO_POS[prox]; guardarCartao();
+      fit(); updateUI(); toast(`Quadro ${prox === 'meio' ? 'no meio' : prox === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`); return;
     }
     if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
     const ordem = ['P', 'M', 'G'], f = app.format; camTam[f] = ordem[(ordem.indexOf(camTam[f]) + 1) % 3];
@@ -1635,6 +1661,17 @@ document.querySelectorAll('[data-stamp]').forEach(b => b.addEventListener('click
   if (app.tool.stamp) toast('Toque no quadro onde vai o carimbo.'); updateUI();
 }));
 document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { app.tool.size = +b.dataset.size; updateUI(); }));
+// alça do quadro no modo câmera cheia: arrastar na vertical, entre as margens
+{
+  const alca = $('#alcaCartao'); let arrasto = null;
+  alca.addEventListener('pointerdown', e => { if (Rec.ativo) return; e.preventDefault(); try { alca.setPointerCapture(e.pointerId); } catch (_){} arrasto = { y0: e.clientY, c0: cartaoY }; });
+  alca.addEventListener('pointermove', e => {
+    if (!arrasto) return;
+    cartaoY = clamp(arrasto.c0 + (e.clientY - arrasto.y0) / $('#stage').clientHeight, CARTAO_MIN, CARTAO_MAX); posicionarCartao();
+  });
+  const solta = () => { if (!arrasto) return; arrasto = null; guardarCartao(); updateUI(); };
+  alca.addEventListener('pointerup', solta); alca.addEventListener('pointercancel', solta);
+}
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; Snd.init(); const f = acts[b.dataset.act]; if (f) f(); if (b.blur && !b.closest('.modal')) b.blur(); });
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
 $('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
