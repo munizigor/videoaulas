@@ -71,6 +71,11 @@ button[aria-pressed="true"]{border-color:var(--acento);color:var(--acento)}
 #toast.erro{border-color:#e5604d}
 body.rec #toast{bottom:20px}
 #cCam{pointer-events:none}
+/* Modo cartão: a câmera ocupa o palco inteiro, atrás; o quadro fica num cartão por cima dela */
+body.cartao #stage{background:#14181a}
+body.cartao #stage canvas{z-index:1}
+body.cartao #cCam{z-index:0}
+body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #bGravar.on{background:#b91c1c;border-color:#ef4444;color:#fff}
 #recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
 #recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
@@ -146,6 +151,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
     <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
     <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
+    <button data-act="cartao" id="bCartao" title="Você em tela cheia e o quadro num cartão no meio do vídeo, no formato 9:16 (D)">Câmera cheia</button>
     <button data-act="camTam" id="bCamTam" title="Tamanho da câmera: pequeno, médio ou grande">Câmera M</button>
     <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
   </div>
@@ -191,6 +197,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>S</kbd><span>Print do resumo</span></div>
       <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
       <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
+      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16)</span></div>
       <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
       <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
@@ -279,11 +286,18 @@ const FRAME = 26;
 
 const app = {
   lesson: null, theme: 'quadro-negro', format: '16:9',
-  scene: 0, p: 0, resumo: false, spot: true, rec: false, muted: false,
+  scene: 0, p: 0, cartao: false, resumo: false, spot: true, rec: false, muted: false,
   tool: { color: 0, size: 1, eraser: false, laser: false, stamp: null },
   anim: null, alphas: [], timers: {}, head: null
 };
-let SW = 1920, SH = 1080, SC = 1;
+let SW = 1920, SH = 1080, SC = 1, OW = 1920, OH = 1080; // SW×SH: quadro; OW×OH: vídeo inteiro
+/* Modo cartão (só no 9:16): a câmera ocupa o vídeo inteiro e o quadro vira um cartão no meio,
+   abaixo do rosto, dentro da área que o Instagram e o TikTok deixam livre da legenda e dos botões.
+   O quadro tem tamanho próprio (CARTAO_QUADRO) e é desenhado como um quadro horizontal. */
+const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, y: .36, raio: 14 };
+const emCartao = () => app.cartao && app.format === '9:16';
+const quadroVert = () => SH > SW;
+function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * CARTAO.y, w, h }; }
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
 const layouts = new Map();
@@ -333,14 +347,25 @@ const ink = key => isChalk() ? chalkPattern(resolveColor(key)) : resolveColor(ke
 function fit(){
   const wrap = $('#wrap'); const m = app.rec ? 0 : 12;
   const aw = Math.max(50, wrap.clientWidth - m * 2), ah = Math.max(50, wrap.clientHeight - m * 2);
-  [SW, SH] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
-  const cssW = Math.min(aw, ah * SW / SH), cssH = cssW * SH / SW;
+  [OW, OH] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
+  const card = emCartao(); [SW, SH] = card ? CARTAO_QUADRO : [OW, OH];
+  document.body.classList.toggle('cartao', card);
+  const cssW = Math.min(aw, ah * OW / OH), cssH = cssW * OH / OW;
   const st = $('#stage'); st.style.width = cssW + 'px'; st.style.height = cssH + 'px';
   let dpr = window.devicePixelRatio || 1;
   const maxPx = 3840 * 2160 * 1.1; if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
-  const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
-  for (const k in cv){ if (cv[k].width !== W || cv[k].height !== H){ cv[k].width = W; cv[k].height = H; } }
+  const K = card ? cartaoRect() : { x: 0, y: 0, w: OW, h: OH }, e = cssW / OW;
+  let W = 0;
+  for (const k in cv){
+    const el = cv[k], todo = k === 'cam' || !card;
+    const w = Math.round((todo ? cssW : K.w * e) * dpr), h = Math.round((todo ? cssH : K.h * e) * dpr);
+    if (el.width !== w || el.height !== h){ el.width = w; el.height = h; }
+    Object.assign(el.style, todo ? { left: '', top: '', width: '', height: '', borderRadius: '' }
+      : { left: K.x * e + 'px', top: K.y * e + 'px', width: K.w * e + 'px', height: K.h * e + 'px', borderRadius: CARTAO.raio * e + 'px' });
+    if (k === 'bg') W = w;
+  }
   SC = W / SW;
+  Cam.vazia();
   renderBg(); dirtyMain = true; dirtyStrokes = true;
 }
 function noiseTile(alphaMax){
@@ -421,7 +446,7 @@ function resumoScene(){
 }
 let resumoCache = null;
 const curScene = () => app.resumo ? (resumoCache || (resumoCache = resumoScene())) : app.lesson.cenas[app.scene];
-const strokeKey = () => curScene().id + '|' + app.format;
+const strokeKey = () => curScene().id + '|' + app.format + (emCartao() ? '|cartao' : '');
 const strokes = () => strokeStore[strokeKey()] || (strokeStore[strokeKey()] = []);
 
 /* ============================== 7. Layout automático ============================== */
@@ -527,6 +552,7 @@ const AREA_PADRAO = { '16:9': { largura: .28, altura: .34 }, '9:16': { largura: 
 const CAM_TAMANHOS = { P: .7, M: 1, G: 1.4 };
 const camTam = (() => { const pad = { '16:9': 'M', '9:16': 'M' }; try { const v = JSON.parse(localStorage.getItem('quadro-aulas:camTam')); if (v && typeof v === 'object') for (const k in pad) if (CAM_TAMANHOS[v[k]]) pad[k] = v[k]; } catch (_){} return pad; })();
 function reserva(){
+  if (emCartao()) return null; // a câmera já é o fundo do vídeo inteiro
   const m = app.lesson && app.lesson.meta ? app.lesson.meta.area_livre : undefined;
   if (m === false) return null;
   let r = AREA_PADRAO[app.format];
@@ -545,8 +571,8 @@ function redeSocial(){
 }
 
 function layoutScene(scene){
-  const key = scene.id + '|' + app.format + '|' + camTam[app.format] + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
-  const vert = app.format === '9:16';
+  const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
+  const vert = quadroVert();
   const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40);
   const R = reserva();
@@ -794,7 +820,7 @@ function transition(apply){
   tr = { t0: performance.now(), dur: 720, last: null }; Snd.eraser();
 }
 function eraserPos(u){
-  const rows = app.format === '9:16' ? 5 : 3, bh = (SH - 2 * FRAME) / rows;
+  const rows = quadroVert() ? 5 : 3, bh = (SH - 2 * FRAME) / rows;
   const r = Math.min(rows - 1, Math.floor(u * rows)), v = u * rows - r, d = r % 2 ? 1 - v : v;
   return { x: FRAME + lerp(-.06, 1.06, d) * (SW - 2 * FRAME), y: FRAME + bh * (r + .5) + Math.sin(u * 40) * 8, bh };
 }
@@ -948,7 +974,9 @@ const Cam = {
   async ligar(deviceId){
     if (!temMidia()){ toast(explicaErroMidia(null, 'Câmera'), true); return; }
     try {
-      const video = deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } };
+      // Em tela cheia a imagem é ampliada bem mais: pede resolução maior.
+      const res = emCartao() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
+      const video = deviceId ? { deviceId: { exact: deviceId }, ...res } : { facingMode: 'user', ...res };
       const st = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       this.parar(true);
       this.stream = st;
@@ -966,7 +994,17 @@ const Cam = {
   parar(trocando){
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     this.stream = null;
-    if (!trocando){ this.on = false; const c = cx.cam; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height); dirtyMain = true; updateUI(); }
+    if (!trocando){ this.on = false; const c = cx.cam; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height); this.vazia(); dirtyMain = true; updateUI(); }
+  },
+  // No modo cartão com a câmera desligada, o lugar dela mostra só um aviso (que não entra na gravação).
+  vazia(){
+    if (this.on) return;
+    const c = cx.cam; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height);
+    if (!emCartao()) return;
+    const S = cv.cam.width / OW, K = cartaoRect(); c.setTransform(S, 0, 0, S, 0, 0);
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '600 40px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('Sua câmera aparece aqui', OW / 2, K.y / 2 - 26);
+    c.font = '400 30px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ligue com o botão Câmera ou a tecla W', OW / 2, K.y / 2 + 26);
   },
   alternar(){ this.on ? this.parar() : this.ligar(); },
   trocar(){ if (this.devices.length < 2){ toast('Só há uma câmera disponível.'); return; } this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId); },
@@ -978,6 +1016,7 @@ const Cam = {
     const v = this.video, c = cx.cam;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height);
     if (!v || v.readyState < 2 || !v.videoWidth) return;
+    if (emCartao()) return this.drawCheia(v, c);
     c.setTransform(SC, 0, 0, SC, 0, 0);
     const r = this.rect(); if (r.w < 20 || r.h < 20) return;
     const vw = v.videoWidth, vh = v.videoHeight, A = r.w / r.h, rad = 18;
@@ -1021,6 +1060,17 @@ const Cam = {
     }
     c.drawImage(v, qx, qy, qw, qh, d.x, d.y, d.w, d.h); c.restore();
     c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
+  },
+  // Modo cartão: o vídeo cobre o palco inteiro. Se a câmera estiver deitada, sobra só uma faixa em pé,
+  // que acompanha o rosto na horizontal para a pessoa não sair do quadro.
+  drawCheia(v, c){
+    const vw = v.videoWidth, vh = v.videoHeight, A = OW / OH, S = cv.cam.width / OW;
+    const qw = Math.min(vw, vh * A), qh = qw / A; let qx = (vw - qw) / 2; const qy = (vh - qh) / 2;
+    if (qw < vw - 1) qx = clamp(Rosto.janela(v, vh).cx - qw / 2, 0, vw - qw);
+    c.setTransform(S, 0, 0, S, 0, 0);
+    if (this.mirror){ c.translate(OW, 0); c.scale(-1, 1); }
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(v, qx, qy, qw, qh, 0, 0, OW, OH);
   }
 };
 // Remoção do fundo da câmera: modelo de recorte de pessoa do MediaPipe, rodando no próprio navegador.
@@ -1374,6 +1424,18 @@ const Rec = {
   frame(){
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    if (emCartao()){
+      if (Cam.on) c.drawImage(cv.cam, 0, 0, W, H);
+      const K = cartaoRect(), s = W / OW, x = K.x * s, y = K.y * s, w = K.w * s, h = K.h * s, raio = CARTAO.raio * s;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 24 * s; c.shadowOffsetY = 6 * s; c.fillStyle = THEMES[app.theme].bg; rrect(c, x, y, w, h, raio); c.fill(); c.restore();
+      c.save(); rrect(c, x, y, w, h, raio); c.clip();
+      for (const k of ['bg', 'main', 'draw', 'trans', 'fx']){
+        if (k === 'fx' && !fxLive) continue;
+        const el = cv[k], a = k === 'bg' || k === 'fx' ? 1 : opacidade(el);
+        if (a > 0.003 && el.width){ c.globalAlpha = a; c.drawImage(el, x, y, w, h); }
+      }
+      c.restore(); c.globalAlpha = 1; return;
+    }
     for (const k of ['bg', 'main', 'draw', 'cam', 'trans', 'fx']){
       if ((k === 'cam' && !Cam.on) || (k === 'fx' && !fxLive)) continue;
       const el = cv[k], a = k === 'bg' || k === 'cam' || k === 'fx' ? 1 : opacidade(el);
@@ -1459,7 +1521,7 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = 'Câmera ' + camTam[app.format]; $('#bFundo').hidden = !Cam.on; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = 'Câmera ' + camTam[app.format]; $('#bCamTam').hidden = emCartao(); $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -1468,7 +1530,7 @@ const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
 function painelMais(on){ document.body.classList.toggle('mais', on); updateUI(); }
 mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); updateUI(); });
-function save(){ try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format })); } catch (_){} }
+function save(){ try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
 function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast('Tela limpa. H ou Esc para sair.'); }
@@ -1512,6 +1574,15 @@ const acts = {
   prev, next, reset: resetScene, resumo: toggleResumo,
   theme: () => setTheme(isChalk() ? 'quadro-branco' : 'quadro-negro'),
   format: () => setFormat(app.format === '16:9' ? '9:16' : '16:9'),
+  cartao: () => {
+    if (Rec.ativo){ toast('Termine a gravação antes de trocar o modo da câmera.', true); return; }
+    const liga = !emCartao(); app.cartao = liga;
+    if (liga && app.format !== '9:16') setFormat('9:16'); else { active = null; fit(); updateUI(); save(); }
+    if (Cam.on) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); // resolução muda entre os modos
+    const cabe = layoutScene(curScene()).fits;
+    if (!liga) toast('Câmera no canto do quadro.');
+    else toast(!cabe ? 'Câmera em tela cheia. Esta cena não cabe inteira no cartão: divida em duas cenas.' : Cam.on ? 'Câmera em tela cheia, com o quadro num cartão.' : 'Câmera em tela cheia. Ligue a câmera com o botão Câmera ou a tecla W.', !cabe);
+  },
   spot: () => { app.spot = !app.spot; dirtyMain = true; updateUI(); },
   eraser: () => { app.tool.eraser = !app.tool.eraser; if (app.tool.eraser) app.tool.laser = false; app.tool.stamp = null; updateUI(); },
   laser: () => { app.tool.laser = !app.tool.laser; if (app.tool.laser) app.tool.eraser = false; app.tool.stamp = null; updateUI(); },
@@ -1568,6 +1639,7 @@ window.addEventListener('keydown', e => {
     case 's': toggleResumo(); break;
     case 't': acts.theme(); break;
     case 'a': acts.format(); break;
+    case 'd': acts.cartao(); break;
     case 'l': acts.spot(); break;
     case 'e': acts.eraser(); break;
     case 'z': undo(); break;
@@ -1598,7 +1670,7 @@ try { if (window.claude && window.claude.use) window.claude.use('downloads').the
 let boot = null;
 try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
 try {
-  if (boot && boot.lesson){ loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; fit(); updateUI(); }
+  if (boot && boot.lesson){ loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
   else loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true);
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
