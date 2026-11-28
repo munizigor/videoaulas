@@ -113,6 +113,23 @@ Conceitos propostos pelo Piloto, uma frase cada, sem julgamento nesta lista:
 
 ### Forma proposta
 
-Uma página HTML só, descartável, fora do app (`prototipos/autoria.html`), no visual do quadro: primeiro a escolha do modelo e os campos, depois o quadro com a aula montada, onde se toca para editar. Não grava vídeo nem salva nada; existe só para observar o professor usando. Tempo limitado: uma sessão de trabalho do Piloto. [Aguardando o ok do Navegador sobre a forma, o tempo e os modelos.]
+Uma página HTML só, descartável, fora do app (`prototipos/autoria.html`), no visual do quadro: primeiro a escolha do modelo e os campos, depois o quadro com a aula montada, onde se toca para editar. Não grava vídeo nem salva nada; existe só para observar o professor usando. Tempo limitado: uma sessão de trabalho do Piloto. Forma, tempo e os três modelos (certo ou errado, múltipla escolha, conceito em três passos) aprovados pelo Navegador em 28/11/2026.
 
-**Gate:** protótipo pronto e roteiro de teste.
+Protótipo pronto em 28/11/2026. Depois do merge, abre em `<endereço do site>/prototipos/autoria.html`, inclusive no celular.
+
+### Roteiro de teste
+
+Com cada professor, de preferência no celular dele, sem explicar como a página funciona. Diga só que é um protótipo e que você vai observar, não ajudar. Anote o tempo de cada tarefa, onde ele parou, o que disse em voz alta e o que esperava que acontecesse.
+
+1. **Montar do zero (modelo).** "Monte a aula de um vídeo curto sobre um assunto seu, do jeito que você postaria." Sem IA e sem o botão de exemplo. Pare de contar quando ele chegar ao quadro satisfeito. Hipótese: até 10 minutos, sem ajuda.
+2. **Retoques (edição no quadro).** Com a aula do exemplo da múltipla escolha aberta no quadro, peça uma tarefa de cada vez:
+   - "Mude o enunciado para outro texto."
+   - "Deixe a alternativa certa em verde."
+   - "Tire a alternativa E do vídeo, sem apagar."
+   - "Coloque a alternativa C antes da B."
+   Hipótese: as quatro em até 5 minutos, sem ajuda.
+3. **Perguntas ao fim.** O que foi mais fácil? O que foi mais confuso? Faltou algum modelo para os vídeos que você faz? Usaria isso no lugar do que faz hoje?
+
+O que observar: se ele descobre sozinho que dá para tocar no texto do quadro (essa é a maior aposta do conceito 2); se os nomes dos campos fazem sentido sem explicação; se ele sente falta de algo que o modelo não deixa fazer.
+
+**Gate:** protótipo pronto e roteiro de teste. [Aguardando o Navegador.]
