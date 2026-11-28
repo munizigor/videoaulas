@@ -296,8 +296,10 @@ let SW = 1920, SH = 1080, SC = 1, OW = 1920, OH = 1080; // SW×SH: quadro; OW×O
    O quadro tem tamanho próprio (CARTAO_QUADRO) e é desenhado como um quadro horizontal. */
 const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, raio: 14 };
 // Altura do topo do cartão, escolhida no botão (alto, meio, baixo) conforme o enquadramento do rosto.
-// No baixo, o cartão termina em 80% da altura, antes da faixa da legenda do Instagram.
-const CARTAO_POS = { alto: .2, meio: .36, baixo: .52 };
+// Nos extremos o cartão fica a 3% da borda, para liberar o rosto (#19). No Reels, a faixa de baixo
+// recebe o nome e a legenda por cima do vídeo: com o cartão embaixo, a última linha pode ficar coberta.
+const CARTAO_MARGEM = .03, CARTAO_ALT = CARTAO.w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0] / 1920;
+const CARTAO_POS = { alto: CARTAO_MARGEM, meio: .36, baixo: 1 - CARTAO_MARGEM - CARTAO_ALT };
 let cartaoPos = (() => { try { const v = localStorage.getItem('quadro-aulas:cartaoPos'); return CARTAO_POS[v] ? v : 'meio'; } catch (_){ return 'meio'; } })();
 const emCartao = () => app.cartao && app.format === '9:16';
 const quadroVert = () => SH > SW;

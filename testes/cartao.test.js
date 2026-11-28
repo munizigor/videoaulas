@@ -67,8 +67,9 @@ test('modo cartão: a tela mostra o cartão por cima da câmera', async () => {
   } finally { await app.fechar(); }
 });
 
-// #15: o botão escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a gravação,
-// para o desenho e para a próxima abertura do app. Baixo: o cartão vai de 998 a 1532 no vídeo.
+// #15 e #19: o botão escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a
+// gravação, para o desenho e para a próxima abertura do app. Nos extremos o cartão fica a 3% da
+// borda: baixo vai de 1328 a 1862 no vídeo; alto vai de 58 a 592.
 test('modo cartão: o cartão muda de posição pelo botão e a escolha fica guardada', async () => {
   const app = await abrir(srv.url);
   try {
@@ -84,10 +85,19 @@ test('modo cartão: o cartão muda de posição pelo botão e a escolha fica gua
     await p.mouse.move(r.x + r.width * .25, r.y + r.height * .75); await p.mouse.down();
     await p.mouse.move(r.x + r.width * .75, r.y + r.height * .75, { steps: 12 }); await p.mouse.up();
     const { bytes } = await gravar(p, 2);
-    const f = await quadroDoVideo(p, bytes, 1, [820, 1250, 1388]);
-    assert.ok(verde(f.faixas[0].media), `com o cartão baixo, y=820 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
-    assert.ok(quadroNegro(f.faixas[1].media), `com o cartão baixo, y=1250 deveria ser o quadro: ${JSON.stringify(f.faixas[1])}`);
-    assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1398: ${JSON.stringify(f.faixas[2])}`);
+    const f = await quadroDoVideo(p, bytes, 1, [1230, 1500, 1716, 1880]);
+    assert.ok(verde(f.faixas[0].media), `com o cartão baixo, y=1230 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
+    assert.ok(quadroNegro(f.faixas[1].media), `com o cartão baixo, y=1500 deveria ser o quadro: ${JSON.stringify(f.faixas[1])}`);
+    assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1729: ${JSON.stringify(f.faixas[2])}`);
+    assert.ok(verde(f.faixas[3].media), `abaixo do cartão baixo sobra uma margem de câmera: ${JSON.stringify(f.faixas[3])}`);
+    // alto, conferido na tela: o cartão ocupa de 3% a 31% da altura do palco
+    await botao.click(); assert.match(await botao.textContent(), /alto/i);
+    await p.waitForTimeout(800);
+    const st = await p.locator('#stage').boundingBox(), faixa = y => corDaTela(p, st.x + st.width * .4, st.y + st.height * y, st.width * .2, st.height * .015);
+    assert.ok(verde(await faixa(.005)), 'acima do cartão alto sobra uma margem de câmera');
+    assert.ok(quadroNegro(await faixa(.2)), `com o cartão alto, 20% da altura deveria ser o quadro: ${await faixa(.2)}`);
+    assert.ok(verde(await faixa(.33)), `com o cartão alto, 33% da altura deveria ser câmera: ${await faixa(.33)}`);
+    await botao.click(); await botao.click(); assert.match(await botao.textContent(), /baixo/i);
     await p.reload(); await p.waitForTimeout(1000);
     await p.evaluate(() => document.body.classList.add('mais'));
     assert.match(await p.locator('#bCamTam').textContent(), /baixo/i, 'a posição deveria continuar depois de abrir o app de novo');
