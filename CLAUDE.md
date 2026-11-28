@@ -1,0 +1,55 @@
+@.claude/metodo.md
+
+# Quadro de Aulas
+
+<!--
+Modelo SOFTWARE do my_claude. A linha de cima importa o método (.claude/metodo.md), que chega
+e se atualiza por PR do workflow "Método"; este arquivo guarda só o que é deste projeto.
+Os [colchetes] se preenchem quando a informação existir, nunca inventada: o contexto e a ficha
+no passo "Problema", a bateria e os comandos na trava do plano do primeiro cartão. Apagar este
+comentário quando não houver mais colchetes. Passou de umas 120 linhas, mover o detalhe para
+docs/ e deixar só o ponteiro. Nunca criar outro CLAUDE.md (nem pelo /init).
+-->
+
+Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON. Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
+
+## Ficha do método
+
+As skills (`/demanda`, `/desenvolver`, `/descoberta`, `/processo`) leem daqui o que é deste projeto.
+
+- **Navegador:** munizigor. Faz o merge na `main`, pelo GitHub.
+- **Documento de negócio:** `docs/negocio.md`.
+- **Resultados que toda funcionalidade serve:** praticidade para o professor (tempo da gravação à postagem) e engajamento do aluno (alcance e interação dos vídeos).
+- **Fases do quadro:** [ex.: `fase-0` a `fase-2`; ou "sem fases"].
+- **Dados de uso para medir:** ainda não há registro de uso; o app roda todo no navegador, sem servidor.
+- **Bateria de testes:** [ainda não existe; definida na trava do plano do primeiro cartão].
+- **Escritas que esperam o ok:** nenhuma por enquanto; o app não tem banco nem serviço externo próprio.
+- **Conferências antes do PR:** conferir no navegador os dois formatos (16:9 e 9:16), os dois temas e os dois modos de câmera; a gravação precisa sair com a duração certa no cabeçalho do MP4.
+- **Publicação:** GitHub Pages, a cada push na `main`. O app instalado busca a página nova pela rede ao abrir (`sw.js`).
+
+## Stack
+
+Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o MediaPipe (recorte de fundo e detector de rosto) carrega quando a opção é ligada. Desvio daqui para frente é decisão do Navegador.
+
+## Comandos
+
+- [A bateria, igual à do CI, quando existir.]
+- `python3 -m http.server`: serve a pasta para abrir no navegador (câmera e microfone exigem `localhost` ou https).
+
+## Arquitetura
+
+Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JSON com `meta` e `cenas`) passa pelo layout automático, que mede o texto e encaixa os blocos na área do quadro. O palco tem seis canvas empilhados: fundo, conteúdo, rabiscos, câmera, transição e efeitos. A gravação compõe esses canvas num canvas de 1080x1920 ou 1920x1080, junta o microfone e os sons do quadro e grava com o `MediaRecorder`. Ao parar, `Mp4Fix` remonta o MP4 fragmentado como MP4 comum antes de salvar. No 9:16 há dois modos: câmera no canto do quadro, ou câmera em tela cheia com o quadro num cartão (`emCartao`).
+
+## Convenções do projeto
+
+- Nomes de variáveis, funções e comentários em português.
+- O app não depende de servidor: tudo roda no navegador do professor, e nada da aula sai do aparelho.
+- O que a gravação mostra é só o quadro, a câmera e o som; a barra de botões nunca entra no vídeo.
+
+## O que nunca fazer
+
+- Não gravar o MP4 do `MediaRecorder` sem passar pelo `Mp4Fix`: o arquivo fragmentado tem duração zero no cabeçalho, e a galeria do celular, o Instagram e o WhatsApp cortam o vídeo em 3 ou 4 segundos.
+
+## Lições aprendidas
+
+- O MediaRecorder do Chrome grava MP4 fragmentado. O vídeo toca inteiro no player, mas quem lê só o cabeçalho (o índice de mídia do Android) acha duração zero. Conferir com `ffprobe` e olhar o `mvhd`, não só tocar o arquivo.
