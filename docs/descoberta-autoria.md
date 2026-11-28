@@ -2,7 +2,7 @@
 
 Descoberta da H4 do documento de negócio: outros professores querem usar o quadro e conseguem sozinhos, incluindo criar a aula. Hoje a aula é um arquivo JSON com `meta` e `cenas`, e cada cena tem passos de seis tipos (`item`, `destaque`, `linha`, `card`, `pausa_interativa` e o `resumo` gerado), com cores por nome e lacunas marcadas com `{{ }}`. O app só lê esse arquivo; não há como montar a aula dentro dele.
 
-Estado: **Etapa 2, Definir**, aberta em 28/11/2026. Etapa 1 concluída no mesmo dia.
+Estado: **Etapa 3, Idear**, aberta em 28/11/2026. Etapas 1 e 2 concluídas no mesmo dia.
 
 ## Etapa 1: Empatizar
 
@@ -75,14 +75,33 @@ Para cada pessoa: perfil (disciplina, onde publica, frequência), as ferramentas
 
 ### Ponto de vista
 
-**O professor que não programa** precisa **deixar a aula que a IA gerou do jeito dele, com retoques pequenos (um texto, uma cor, um passo a menos), sozinho e sem medo de estragar** porque **o rascunho já chega quase pronto, e o que hoje o trava não é o conteúdo, e sim a estrutura de dados que ele precisa entender inteira para mexer em qualquer detalhe.**
+**O professor que não programa** precisa **montar a aula e fazer os retoques que quiser (um texto, uma cor, um passo a menos), sozinho e sem medo de estragar, começando do zero ou de um rascunho, feito por IA ou não,** porque **o que o trava hoje não é o conteúdo, e sim a estrutura de dados, que ele precisa entender inteira para mexer em qualquer detalhe.**
+
+Princípio do Navegador, 28/11/2026: a IA ajuda muito, mas a plataforma não depende dela. Quem quiser montar a aula do zero, sem IA, precisa conseguir.
 
 ### Persona `[baseada em dois casos: Rodrigo, observado, e o relato do Navegador]`
 
-**Professor de concurso que publica nas redes.** Domina o conteúdo e sabe o que quer mostrar. Já usa IA e aceita bem o rascunho dela. Não programa: chaves, aspas e vírgulas não significam nada para ele, e um erro sem explicação o faz desistir ou pedir ajuda. O que ele quer decidir é o texto, a ordem, a ênfase (cor e destaque) e o que entra ou não no vídeo. Formato e layout ele aceita prontos.
+**Professor de concurso que publica nas redes.** Domina o conteúdo e sabe o que quer mostrar. Pode usar IA para o rascunho ou não. Não programa: chaves, aspas e vírgulas não significam nada para ele, e um erro sem explicação o faz desistir ou pedir ajuda. O que ele quer decidir é o texto, a ordem, a ênfase (cor e destaque) e o que entra ou não no vídeo. Formato e layout ele aceita prontos.
 
 ### Como poderíamos
 
-Como poderíamos fazer o professor levar a aula do rascunho da IA até a gravação, com os retoques que ele quiser, sem nunca precisar ver ou entender a estrutura de dados por trás dela?
+Como poderíamos fazer o professor montar e ajustar a aula até a gravação, do zero ou a partir de um rascunho, sem nunca precisar ver ou entender a estrutura de dados por trás dela?
 
-**Gate:** ponto de vista e "Como poderíamos" aprovados por escrito.
+**Gate:** aprovado pelo Navegador em 28/11/2026, com o ajuste de que a IA é ajuda e não dependência.
+
+## Etapa 3: Idear
+
+Conceitos propostos pelo Piloto, uma frase cada, sem julgamento nesta lista:
+
+1. **Editor guiado (conservador).** Uma tela no estilo do site com a lista de cenas e, dentro de cada uma, os passos como cartões com campos de texto, tipo e cor; o arquivo por trás é gerado sozinho.
+2. **Editar no próprio quadro.** Tocar num texto do quadro para mudá-lo, numa bolinha de cor para trocar a cor, num olho para esconder o passo, e arrastar para mudar a ordem; o que se vê é o que vai para o vídeo.
+3. **Roteiro em texto simples.** O professor escreve a aula como escreveria um roteiro, com marcas fáceis (uma linha com `#` abre cena, `-` é item, `!` é destaque, `?` é pausa), e o app transforma; um erro de marca vira texto comum, nunca quebra.
+4. **Modelos por tipo de vídeo.** "Questão comentada", "certo ou errado", "pegadinha", "conceito em 3 passos": o professor escolhe o modelo e só preenche os campos dele (enunciado, alternativas, gabarito, explicação).
+5. **Colar o material e o app estrutura.** O professor cola o texto de uma questão, slide ou PDF, e o app separa sozinho, por regras e sem IA, enunciado, alternativas e gabarito em passos, para depois ajustar.
+6. **Ajuste por pedido em português (radical).** Uma caixa onde o professor escreve "deixa o segundo item em verde e tira a pausa", e uma IA aplica a mudança na aula, mostrando o antes e o depois; opcional, para quem quiser.
+7. **Sem tecnologia nova.** Manter o JSON, mas com um guia de uma página, aulas prontas para copiar e uma mensagem de erro em português que aponta a linha e diz o que consertar.
+8. **Planilha.** Cada linha é um passo (cena, tipo, texto, cor), editada no Google Planilhas ou no Excel, e o app importa.
+
+[O Navegador acrescenta os dele; depois avaliamos impacto na dor, esforço e risco, e ele escolhe um ou dois para prototipar.]
+
+**Gate:** conceitos escolhidos.
