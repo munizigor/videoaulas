@@ -2,7 +2,7 @@
 
 Descoberta da H4 do documento de negócio: outros professores querem usar o quadro e conseguem sozinhos, incluindo criar a aula. Hoje a aula é um arquivo JSON com `meta` e `cenas`, e cada cena tem passos de seis tipos (`item`, `destaque`, `linha`, `card`, `pausa_interativa` e o `resumo` gerado), com cores por nome e lacunas marcadas com `{{ }}`. O app só lê esse arquivo; não há como montar a aula dentro dele.
 
-Estado: **Etapa 3, Idear**, aberta em 28/11/2026. Etapas 1 e 2 concluídas no mesmo dia.
+Estado: **Etapa 4, Prototipar**, aberta em 28/11/2026. Etapas 1 a 3 concluídas no mesmo dia.
 
 ## Etapa 1: Empatizar
 
@@ -102,6 +102,17 @@ Conceitos propostos pelo Piloto, uma frase cada, sem julgamento nesta lista:
 7. **Sem tecnologia nova.** Manter o JSON, mas com um guia de uma página, aulas prontas para copiar e uma mensagem de erro em português que aponta a linha e diz o que consertar.
 8. **Planilha.** Cada linha é um passo (cena, tipo, texto, cor), editada no Google Planilhas ou no Excel, e o app importa.
 
-[O Navegador acrescenta os dele; depois avaliamos impacto na dor, esforço e risco, e ele escolhe um ou dois para prototipar.]
+**Gate:** o Navegador escolheu os conceitos 2 e 4 em 28/11/2026. O 4 resolve começar do zero sem IA e combina com o vídeo curto do feed; o 2 resolve os retoques em que o Rodrigo travou, sem sair do quadro. O 1 (editor guiado) ficou de fora por obrigar o professor a pensar em cenas e passos, a estrutura que queremos esconder; os demais, por exigir IA (6), manter a estrutura à vista (3, 7, 8) ou depender de regras frágeis de leitura (5).
 
-**Gate:** conceitos escolhidos.
+## Etapa 4: Prototipar
+
+### O que cada protótipo testa
+
+- **Modelos (conceito 4).** Um professor que não programa monta sozinho, sem IA, a aula de um vídeo curto em até 10 minutos, só escolhendo um modelo e preenchendo os campos dele.
+- **Edição no quadro (conceito 2).** Diante de uma aula pronta, o professor faz sozinho, em até 5 minutos e sem pedir ajuda, os retoques que travaram o Rodrigo: trocar um texto, trocar uma cor, esconder um passo e mudar a ordem.
+
+### Forma proposta
+
+Uma página HTML só, descartável, fora do app (`prototipos/autoria.html`), no visual do quadro: primeiro a escolha do modelo e os campos, depois o quadro com a aula montada, onde se toca para editar. Não grava vídeo nem salva nada; existe só para observar o professor usando. Tempo limitado: uma sessão de trabalho do Piloto. [Aguardando o ok do Navegador sobre a forma, o tempo e os modelos.]
+
+**Gate:** protótipo pronto e roteiro de teste.
