@@ -48,6 +48,20 @@ async function gravar(pagina, segundos){
   return { nome: d.suggestedFilename(), bytes: fs.readFileSync(await d.path()) };
 }
 
+// Cor média de um retângulo da tela (coordenadas da página), lida de uma captura de tela.
+// Serve para conferir o que o professor vê, que pode diferir do que a gravação compõe.
+async function corDaTela(pagina, x, y, w, h){
+  const png = await pagina.screenshot({ clip: { x, y, width: w, height: h } });
+  return pagina.evaluate(async b64 => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, m = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k];
+    return m.map(v => Math.round(v / (d.length / 4)));
+  }, png.toString('base64'));
+}
+
 // Caixas de topo de um MP4 e a duração do mvhd, em segundos.
 function caixasMp4(buf){
   const out = [];
@@ -67,4 +81,4 @@ function duracaoMvhd(buf){
   return dur / escala;
 }
 
-module.exports = { servir, abrir, gravar, caixasMp4, duracaoMvhd };
+module.exports = { servir, abrir, gravar, corDaTela, caixasMp4, duracaoMvhd };

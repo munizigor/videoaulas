@@ -74,7 +74,7 @@ body.rec #toast{bottom:20px}
 /* Modo cartão: a câmera ocupa o palco inteiro, atrás; o quadro fica num cartão por cima dela */
 body.cartao #stage{background:#14181a}
 body.cartao #stage canvas{z-index:1}
-body.cartao #cCam{z-index:0}
+body.cartao #stage #cCam{z-index:0} /* dois ids: precisa vencer a regra de cima */
 body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #bGravar.on{background:#b91c1c;border-color:#ef4444;color:#fff}
 #recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
@@ -197,7 +197,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>S</kbd><span>Print do resumo</span></div>
       <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
       <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
-      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16)</span></div>
+      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); o botão Quadro põe o cartão no alto, no meio ou embaixo</span></div>
       <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
       <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
@@ -294,10 +294,14 @@ let SW = 1920, SH = 1080, SC = 1, OW = 1920, OH = 1080; // SW×SH: quadro; OW×O
 /* Modo cartão (só no 9:16): a câmera ocupa o vídeo inteiro e o quadro vira um cartão no meio,
    abaixo do rosto, dentro da área que o Instagram e o TikTok deixam livre da legenda e dos botões.
    O quadro tem tamanho próprio (CARTAO_QUADRO) e é desenhado como um quadro horizontal. */
-const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, y: .36, raio: 14 };
+const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, raio: 14 };
+// Altura do topo do cartão, escolhida no botão (alto, meio, baixo) conforme o enquadramento do rosto.
+// No baixo, o cartão termina em 80% da altura, antes da faixa da legenda do Instagram.
+const CARTAO_POS = { alto: .2, meio: .36, baixo: .52 };
+let cartaoPos = (() => { try { const v = localStorage.getItem('quadro-aulas:cartaoPos'); return CARTAO_POS[v] ? v : 'meio'; } catch (_){ return 'meio'; } })();
 const emCartao = () => app.cartao && app.format === '9:16';
 const quadroVert = () => SH > SW;
-function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * CARTAO.y, w, h }; }
+function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * CARTAO_POS[cartaoPos], w, h }; }
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
 const layouts = new Map();
@@ -1521,7 +1525,7 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = 'Câmera ' + camTam[app.format]; $('#bCamTam').hidden = emCartao(); $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = emCartao() ? 'Quadro: ' + cartaoPos : 'Câmera ' + camTam[app.format]; $('#bCamTam').title = emCartao() ? 'Posição do quadro no vídeo: alto, meio ou baixo' : 'Tamanho da câmera: pequeno, médio ou grande'; $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -1562,6 +1566,12 @@ const acts = {
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
   camTam: () => {
+    if (emCartao()){ // no modo câmera cheia, o mesmo botão escolhe a posição do cartão
+      if (Rec.ativo){ toast('Termine a gravação antes de mudar a posição do quadro.', true); return; }
+      const ordem = Object.keys(CARTAO_POS); cartaoPos = ordem[(ordem.indexOf(cartaoPos) + 1) % ordem.length];
+      try { localStorage.setItem('quadro-aulas:cartaoPos', cartaoPos); } catch (_){}
+      fit(); updateUI(); toast(`Quadro ${cartaoPos === 'meio' ? 'no meio' : cartaoPos === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`); return;
+    }
     if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
     const ordem = ['P', 'M', 'G'], f = app.format; camTam[f] = ordem[(ordem.indexOf(camTam[f]) + 1) % 3];
     try { localStorage.setItem('quadro-aulas:camTam', JSON.stringify(camTam)); } catch (_){}

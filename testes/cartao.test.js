@@ -3,14 +3,14 @@
 // cartão aparece no vídeo. A câmera simulada do Chromium mostra uma tela verde.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir, gravar } = require('./apoio');
+const { servir, abrir, gravar, corDaTela } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
 // Abre o vídeo no navegador e devolve uma função que lê a cor (média e máximo) de um retângulo
 // de um quadro, em coordenadas do vídeo.
-async function quadroDoVideo(pagina, bytes, segundo){
-  return pagina.evaluate(async ({ b64, segundo }) => {
+async function quadroDoVideo(pagina, bytes, segundo, faixas = []){
+  return pagina.evaluate(async ({ b64, segundo, faixas }) => {
     const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([u], { type: 'video/mp4' }));
     await new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = () => erro(new Error('vídeo não abriu')); });
@@ -20,8 +20,9 @@ async function quadroDoVideo(pagina, bytes, segundo){
     const ler = (x0, y0, w, h) => { const d = x.getImageData(x0, y0, w, h).data, m = [0, 0, 0], mx = [0, 0, 0];
       for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++){ m[k] += d[i + k]; mx[k] = Math.max(mx[k], d[i + k]); }
       const n = d.length / 4; return { media: m.map(s => Math.round(s / n)), max: mx }; };
-    return { w: v.videoWidth, h: v.videoHeight, topo: ler(440, 60, 200, 80), cartao: ler(440, 940, 200, 40), traco: ler(480, 1080, 120, 26), baixo: ler(440, 1700, 200, 80) };
-  }, { b64: Buffer.from(bytes).toString('base64'), segundo });
+    return { w: v.videoWidth, h: v.videoHeight, topo: ler(440, 60, 200, 80), cartao: ler(440, 940, 200, 40), traco: ler(480, 1080, 120, 26), baixo: ler(440, 1700, 200, 80),
+      faixas: faixas.map(y => ler(440, y, 200, 30)) };
+  }, { b64: Buffer.from(bytes).toString('base64'), segundo, faixas });
 }
 
 test('modo cartão: câmera no fundo, quadro no cartão e o traço no vídeo', async () => {
@@ -43,6 +44,53 @@ test('modo cartão: câmera no fundo, quadro no cartão e o traço no vídeo', a
     assert.ok(verde(f.baixo), `abaixo do cartão deveria aparecer a câmera: ${JSON.stringify(f.baixo)}`);
     assert.ok(f.cartao.media.every(v => v < 80), `no meio do cartão deveria estar o quadro-negro: ${JSON.stringify(f.cartao)}`);
     assert.ok(f.traco.max.every(v => v > 170), `o traço de giz deveria aparecer no vídeo: ${JSON.stringify(f.traco)}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+const verde = c => c[1] > 90 && c[1] > c[0] + 40 && c[1] > c[2] + 40;
+const quadroNegro = c => c.every(v => v < 80);
+
+// #15: na tela, com a câmera ligada, o professor vê o cartão por cima da câmera.
+test('modo cartão: a tela mostra o cartão por cima da câmera', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await p.keyboard.press('d'); await p.waitForTimeout(1500);
+    const st = await p.locator('#stage').boundingBox(), r = await p.locator('#cBg').boundingBox();
+    const meio = await corDaTela(p, r.x + r.width * .4, r.y + r.height * .5, r.width * .2, r.height * .1);
+    const acima = await corDaTela(p, st.x + st.width * .4, st.y + st.height * .05, st.width * .2, st.height * .04);
+    assert.ok(verde(acima), `acima do cartão a tela deveria mostrar a câmera: ${acima}`);
+    assert.ok(quadroNegro(meio), `o meio do cartão deveria mostrar o quadro-negro na tela: ${meio}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+// #15: o botão escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a gravação,
+// para o desenho e para a próxima abertura do app. Baixo: o cartão vai de 998 a 1532 no vídeo.
+test('modo cartão: o cartão muda de posição pelo botão e a escolha fica guardada', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await p.keyboard.press('d'); await p.waitForTimeout(800);
+    const botao = p.locator('#bCamTam');
+    await p.evaluate(() => document.body.classList.add('mais')); // no celular o botão fica no painel "Mais"
+    assert.match(await botao.textContent(), /meio/i);
+    await botao.click(); assert.match(await botao.textContent(), /baixo/i);
+    await p.waitForTimeout(800);
+    const r = await p.locator('#cDraw').boundingBox();
+    await p.mouse.move(r.x + r.width * .25, r.y + r.height * .75); await p.mouse.down();
+    await p.mouse.move(r.x + r.width * .75, r.y + r.height * .75, { steps: 12 }); await p.mouse.up();
+    const { bytes } = await gravar(p, 2);
+    const f = await quadroDoVideo(p, bytes, 1, [820, 1250, 1388]);
+    assert.ok(verde(f.faixas[0].media), `com o cartão baixo, y=820 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
+    assert.ok(quadroNegro(f.faixas[1].media), `com o cartão baixo, y=1250 deveria ser o quadro: ${JSON.stringify(f.faixas[1])}`);
+    assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1398: ${JSON.stringify(f.faixas[2])}`);
+    await p.reload(); await p.waitForTimeout(1000);
+    await p.evaluate(() => document.body.classList.add('mais'));
+    assert.match(await p.locator('#bCamTam').textContent(), /baixo/i, 'a posição deveria continuar depois de abrir o app de novo');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
