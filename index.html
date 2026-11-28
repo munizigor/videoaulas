@@ -139,6 +139,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
     <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
     <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
+    <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
   </div>
   <div class="grp" id="gMisc">
     <button data-act="mute" id="bMute" title="Som (M)">Som</button>
@@ -195,6 +196,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
       <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+      <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
       <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
@@ -934,6 +936,7 @@ const Cam = {
       const v = this.video || (this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true }));
       v.setAttribute('playsinline', ''); v.srcObject = st; await v.play().catch(() => {});
       this.on = true; dirtyMain = true;
+      if (Fundo.quer) Fundo.carregar().catch(err => Fundo.falhou(err));
       try { this.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (_){ this.devices = []; }
       const atual = st.getVideoTracks()[0] && st.getVideoTracks()[0].getSettings().deviceId;
       this.idx = Math.max(0, this.devices.findIndex(d => d.deviceId === atual));
@@ -960,12 +963,107 @@ const Cam = {
     const r = this.rect(); if (r.w < 20 || r.h < 20) return;
     const vw = v.videoWidth, vh = v.videoHeight, esc = Math.max(r.w / vw, r.h / vh), sw = r.w / esc, sh = r.h / esc;
     const sx = (vw - sw) / 2, sy = (vh - sh) / 2, rad = 18;
+    const mask = Fundo.mascara(v);
+    if (mask){ // só a pessoa, sem moldura: recorta o vídeo pela máscara num canvas auxiliar
+      const pw = Math.round(r.w * SC), ph = Math.round(r.h * SC);
+      const pc = this.aux || (this.aux = document.createElement('canvas')); if (pc.width !== pw || pc.height !== ph){ pc.width = pw; pc.height = ph; }
+      const p = pc.getContext('2d'), k = mask.width / vw;
+      p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, pw, ph);
+      if (this.mirror){ p.translate(pw, 0); p.scale(-1, 1); }
+      p.drawImage(v, sx, sy, sw, sh, 0, 0, pw, ph);
+      p.globalCompositeOperation = 'destination-in'; p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
+      p.filter = `blur(${Math.max(1, pw / 220).toFixed(1)}px)`; // suaviza a borda da máscara (onde houver suporte)
+      p.drawImage(mask, sx * k, sy * k, sw * k, sh * k, 0, 0, pw, ph); p.filter = 'none';
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pc, Math.round(r.x * SC), Math.round(r.y * SC));
+      return;
+    }
     c.save(); rrect(c, r.x, r.y, r.w, r.h, rad); c.clip();
     if (this.mirror){ c.translate(r.x * 2 + r.w, 0); c.scale(-1, 1); }
     c.drawImage(v, sx, sy, sw, sh, r.x, r.y, r.w, r.h); c.restore();
     c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
   }
 };
+// Remoção do fundo da câmera: modelo de recorte de pessoa do MediaPipe, rodando no próprio navegador.
+// Carrega só quando a opção é ligada pela primeira vez (cerca de 10 MB, depois fica no cache).
+const MP_VER = '0.10.21', MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const Fundo = {
+  quer: (() => { try { return localStorage.getItem('quadro-aulas:semFundo') === '1'; } catch (_){ return false; } })(),
+  seg: null, carregando: null, canvas: null, ctx: null, img: null, ultimo: -1, ts: 0,
+  V: null, arquivos: null, delegado: '', custo: 0, amostras: [], medidas: {}, trocando: false,
+  ativo(){ return this.quer && !!this.seg; },
+  carregar(){
+    if (this.seg) return Promise.resolve(this.seg);
+    if (!this.carregando){
+      this.carregando = (async () => {
+        this.V = await import(`${MP_BASE}/vision_bundle.mjs`);
+        this.arquivos = await this.V.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+        try { this.seg = await this.criar('GPU'); this.delegado = 'GPU'; }
+        catch (_){ this.seg = await this.criar('CPU'); this.delegado = 'CPU'; this.medidas.GPU = Infinity; }
+        dirtyMain = true; updateUI(); return this.seg;
+      })();
+      this.carregando.catch(() => { this.carregando = null; });
+    }
+    return this.carregando;
+  },
+  criar(d){ return this.V.ImageSegmenter.createFromOptions(this.arquivos, { baseOptions: { modelAssetPath: MP_MODELO, delegate: d }, runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true }); },
+  // Mede o tempo de cada recorte. Depois de 12 medidas, se o modo atual (placa de vídeo ou processador)
+  // estiver lento, experimenta o outro e fica com o mais rápido.
+  medir(ms){
+    if (this.trocando) return;
+    this.amostras.push(ms);
+    if (this.amostras.length > 3) this.custo = this.custo ? this.custo * .9 + ms * .1 : ms; // as 3 primeiras são aquecimento
+    if (this.amostras.length < 14) return;
+    const med = this.amostras.slice(4).sort((a, b) => a - b)[5]; this.amostras = [];
+    if (this.medidas[this.delegado] != null) return;
+    this.medidas[this.delegado] = med;
+    const outro = this.delegado === 'GPU' ? 'CPU' : 'GPU';
+    if (this.medidas[outro] == null){
+      if (med <= 12) return; // já está rápido
+      this.trocando = true;
+      this.criar(outro).then(novo => { this.antigo = this.seg; this.seg = novo; this.delegado = outro; this.custo = 0; this.amostras = []; })
+        .catch(() => { this.medidas[outro] = Infinity; }).finally(() => { this.trocando = false; });
+    } else if (this.medidas[outro] < med && this.antigo){ // o anterior era melhor: volta para ele
+      const pior = this.seg; this.seg = this.antigo; this.delegado = outro; this.custo = this.medidas[outro]; this.antigo = null; try { pior.close(); } catch (_){}
+    } else if (this.antigo){ try { this.antigo.close(); } catch (_){} this.antigo = null; }
+  },
+  falhou(err){ this.quer = false; this.guardar(); updateUI(); toast('Não foi possível carregar a remoção de fundo' + (navigator.onLine === false ? ': sem internet.' : '. Verifique a conexão e tente de novo.'), true); console.error(err); },
+  guardar(){ try { localStorage.setItem('quadro-aulas:semFundo', this.quer ? '1' : '0'); } catch (_){} },
+  alternar(){
+    this.quer = !this.quer; this.guardar(); updateUI();
+    if (this.quer && !this.seg){ toast('Preparando a remoção de fundo…'); this.carregar().then(() => toast('Fundo removido.'), err => this.falhou(err)); }
+  },
+  // Devolve um canvas cujo alfa é a máscara da pessoa (no tamanho do modelo), ou null.
+  mascara(v){
+    if (!this.ativo()) return null;
+    // Atualiza a máscara no máximo ~20 vezes por segundo e, em aparelho lento, ocupa no máximo
+    // um terço do tempo com o recorte: o contorno quase não muda entre quadros e a gravação
+    // precisa de folga de processamento para não perder áudio.
+    const agora = performance.now();
+    if (!this.canvas || (v.currentTime !== this.ultimo && agora - this.ts >= Math.max(45, this.custo * 3))){
+      this.ultimo = v.currentTime;
+      const ts = Math.max(agora, this.ts + 1); this.ts = ts;
+      try {
+        const t0 = performance.now();
+        this.seg.segmentForVideo(v, ts, res => {
+          const m = res.confidenceMasks && res.confidenceMasks[0]; if (!m) return;
+          const w = m.width, h = m.height, f = m.getAsFloat32Array();
+          if (!this.canvas || this.canvas.width !== w || this.canvas.height !== h){
+            this.canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+            this.ctx = this.canvas.getContext('2d'); this.img = this.ctx.createImageData(w, h);
+          }
+          // Limiar acima de 0,5: recorta um pouco para dentro, para a parede não vazar na borda suavizada.
+          const d = this.img.data;
+          for (let i = 0, j = 3; i < f.length; i++, j += 4){ const a = (f[i] - .5) * 2.8; d[j] = a <= 0 ? 0 : a >= 1 ? 255 : a * 255; }
+          this.ctx.putImageData(this.img, 0, 0);
+        });
+        this.medir(performance.now() - t0);
+      } catch (err){ console.error(err); return null; }
+    }
+    return this.canvas;
+  }
+};
+
 // Opacidade das camadas: só consulta o estilo calculado enquanto há transição CSS rodando,
 // para não forçar recálculo de estilo em todo quadro da gravação.
 const emTransicao = new Set();
@@ -1108,7 +1206,7 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bEspelhar').hidden = !Cam.on; $('#bFundo').hidden = !Cam.on; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -1147,6 +1245,7 @@ const acts = {
   cam: () => Cam.alternar(),
   espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
   trocarCam: () => Cam.trocar(),
+  semFundo: () => Fundo.alternar(),
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
   prev, next, reset: resetScene, resumo: toggleResumo,
@@ -1219,6 +1318,7 @@ window.addEventListener('keydown', e => {
     case 'm': acts.mute(); break;
     case 'h': acts.rec(); break;
     case 'w': acts.cam(); break;
+    case 'b': if (Cam.on) Fundo.alternar(); break;
     case 'g': acts.gravar(); break;
     case 'p': acts.pausarGrav(); break;
     case 'f': acts.full(); break;
