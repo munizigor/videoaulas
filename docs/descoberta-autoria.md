@@ -2,7 +2,7 @@
 
 Descoberta da H4 do documento de negócio: outros professores querem usar o quadro e conseguem sozinhos, incluindo criar a aula. Hoje a aula é um arquivo JSON com `meta` e `cenas`, e cada cena tem passos de seis tipos (`item`, `destaque`, `linha`, `card`, `pausa_interativa` e o `resumo` gerado), com cores por nome e lacunas marcadas com `{{ }}`. O app só lê esse arquivo; não há como montar a aula dentro dele.
 
-Estado: **Etapa 1, Empatizar**, aberta em 28/11/2026.
+Estado: **Etapa 2, Definir**, aberta em 28/11/2026. Etapa 1 concluída no mesmo dia.
 
 ## Etapa 1: Empatizar
 
@@ -47,24 +47,42 @@ Para cada pessoa: perfil (disciplina, onde publica, frequência), as ferramentas
 
 **Navegador, 28/11/2026 (entrevista 1).** Cria o JSON com IA: passa o template para ela, descreve mais ou menos o que quer, recebe o JSON e ajusta no editor de JSON do próprio site. Tem facilidade porque conhece programação e estrutura de dados. Sobre o sócio, Rodrigo: "para ele é muito confuso editar aquilo", "às vezes pode apagar uma chave sem querer, aí quebra tudo e ele não entende por que quebra". O que acharia bom: "um editor enxuto, que nem o site aqui, mas que consiga guiar o usuário a configurar o conteúdo dele de forma legal".
 
+**Rodrigo, sócio, sessão conduzida pelo Navegador (entrevista 2, relato do Navegador em 28/11/2026).** Entendeu o caminho da IA, e ela devolveu uma aula boa a partir do conteúdo que ele tinha. Queria fazer pequenos ajustes: mudar a cor, mudar um texto, esconder um passo, trocar um texto por outro. Ao abrir o arquivo, se perdeu: levou muito tempo para entender a estrutura de dados e pediu ajuda ao Navegador nas coisas mais simples, como editar um texto ou pôr uma cor diferente.
+
 ### Consolidação
 
 **Fatos.**
 
 - O caminho de hoje tem quatro passos: template, pedido à IA, JSON de volta, ajuste à mão no editor de JSON do site.
 - A IA já faz o trabalho pesado de escrever a aula; o professor não monta cenas e passos do zero.
-- Para quem não programa, o ajuste à mão é o ponto que trava: um caractere apagado quebra a aula inteira, e a mensagem de erro não diz o que fazer (relato indireto sobre o Rodrigo; falta ouvi-lo).
+- Para quem não programa, o ajuste à mão é o ponto que trava: um caractere apagado quebra a aula inteira, e a mensagem de erro não diz o que fazer. Na sessão com o Rodrigo, ele gerou a aula com a IA sem dificuldade, mas precisou de ajuda para editar um texto, trocar uma cor e esconder um passo.
 
 **Interpretação.**
 
 - A dor não está em criar o conteúdo, e sim em revisar e ajustar o que a IA devolveu: trocar uma palavra, mudar a ordem, tirar um passo, mudar uma cor. O formato JSON transforma um ajuste pequeno num risco de quebrar tudo.
-- O professor também depende de ter o template à mão e de saber pedir à IA; para quem não é o Navegador, esse passo ainda é desconhecido.
+- Pedir a aula à IA não foi obstáculo para o Rodrigo; o template ainda precisou vir do Navegador.
 - O que o Navegador descreve (um editor enxuto, que guia) é um conceito de solução, e entra na Etapa 3 junto com os outros.
 
 **Hipóteses ajustadas.**
 
 - A primeira hipótese de partida (o conteúdo já existe antes) fica em aberto para os outros professores; no caso do Navegador, o conteúdo nasce da conversa com a IA.
 - A terceira (o professor aceita que a IA monte o rascunho) tem um caso a favor: é o que o Navegador já faz.
-- Nova: o professor que não programa consegue gerar o rascunho com a IA, mas não consegue ajustá-lo sozinho no JSON. `[hipótese, a observar com o Rodrigo]`
+- Nova: o professor que não programa consegue gerar o rascunho com a IA, mas não consegue ajustá-lo sozinho no JSON. Um caso observado (Rodrigo); falta um professor de fora da empresa.
 
-**Gate:** o Navegador confirma que as dores refletem a realidade.
+**Gate:** aprovado pelo Navegador em 28/11/2026 ("a situação dele bate").
+
+## Etapa 2: Definir
+
+### Ponto de vista
+
+**O professor que não programa** precisa **deixar a aula que a IA gerou do jeito dele, com retoques pequenos (um texto, uma cor, um passo a menos), sozinho e sem medo de estragar** porque **o rascunho já chega quase pronto, e o que hoje o trava não é o conteúdo, e sim a estrutura de dados que ele precisa entender inteira para mexer em qualquer detalhe.**
+
+### Persona `[baseada em dois casos: Rodrigo, observado, e o relato do Navegador]`
+
+**Professor de concurso que publica nas redes.** Domina o conteúdo e sabe o que quer mostrar. Já usa IA e aceita bem o rascunho dela. Não programa: chaves, aspas e vírgulas não significam nada para ele, e um erro sem explicação o faz desistir ou pedir ajuda. O que ele quer decidir é o texto, a ordem, a ênfase (cor e destaque) e o que entra ou não no vídeo. Formato e layout ele aceita prontos.
+
+### Como poderíamos
+
+Como poderíamos fazer o professor levar a aula do rascunho da IA até a gravação, com os retoques que ele quiser, sem nunca precisar ver ou entender a estrutura de dados por trás dela?
+
+**Gate:** ponto de vista e "Como poderíamos" aprovados por escrito.
