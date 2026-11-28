@@ -104,3 +104,46 @@ test('modo cartão: o cartão muda de posição pelo botão e a escolha fica gua
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
+
+// #21: a alça acima do quadro arrasta o quadro na vertical, entre as margens de 3%. A alça só
+// aparece na tela, fora da gravação; riscar dentro do quadro não o move; a posição fica guardada.
+test('modo cartão: a alça arrasta o quadro, na tela e no vídeo', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await p.keyboard.press('d'); await p.waitForTimeout(800);
+    const alca = p.locator('#alcaCartao');
+    assert.ok(await alca.isVisible(), 'a alça deveria aparecer no modo cartão');
+    const st = await p.locator('#stage').boundingBox(), topo = async () => ((await p.locator('#cBg').boundingBox()).y - st.y) / st.height;
+    const arrastar = async dy => { const a = await alca.boundingBox(); await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + dy, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(300); };
+    // do meio (36%) para 61% da altura
+    await arrastar(st.height * .25);
+    assert.ok(Math.abs(await topo() - .61) < .01, `o quadro deveria ir para 61% da altura: ${await topo()}`);
+    // riscar dentro do quadro não o move
+    const r = await p.locator('#cDraw').boundingBox();
+    await p.mouse.move(r.x + r.width * .3, r.y + r.height * .5); await p.mouse.down();
+    await p.mouse.move(r.x + r.width * .3, r.y + r.height * .9, { steps: 8 }); await p.mouse.up();
+    assert.ok(Math.abs(await topo() - .61) < .01, `riscar não deveria mover o quadro: ${await topo()}`);
+    // durante a gravação a alça some; o vídeo mostra o quadro na posição arrastada, sem a alça
+    await p.keyboard.press('g');
+    await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
+    assert.ok(!(await alca.isVisible()), 'a alça não deveria aparecer durante a gravação');
+    await p.waitForTimeout(2000);
+    const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g');
+    const bytes = require('node:fs').readFileSync(await (await baixou).path());
+    const f = await quadroDoVideo(p, bytes, 1, [960, 1440, 1166]);
+    assert.ok(verde(f.faixas[0].media), `acima do quadro arrastado, y=960 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
+    assert.ok(quadroNegro(f.faixas[1].media), `y=1440 deveria ser o quadro arrastado: ${JSON.stringify(f.faixas[1])}`);
+    assert.ok(!f.faixas[2].media.every(v => v > 170), `a alça não deveria aparecer no vídeo: ${JSON.stringify(f.faixas[2])}`);
+    assert.ok(await alca.isVisible(), 'a alça deveria voltar depois da gravação');
+    // não passa das margens
+    await arrastar(-st.height);
+    assert.ok(Math.abs(await topo() - .03) < .01, `o quadro deveria parar a 3% do topo: ${await topo()}`);
+    await arrastar(st.height * .3);
+    const guardado = await topo();
+    await p.reload(); await p.waitForTimeout(1000);
+    assert.ok(Math.abs(await topo() - guardado) < .01, `a posição deveria continuar depois de reabrir: ${await topo()} em vez de ${guardado}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
