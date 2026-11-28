@@ -45,10 +45,26 @@ Para cada pessoa: perfil (disciplina, onde publica, frequência), as ferramentas
 
 ### Notas das conversas
 
-[O Navegador traz aqui, bruto.]
+**Navegador, 28/11/2026 (entrevista 1).** Cria o JSON com IA: passa o template para ela, descreve mais ou menos o que quer, recebe o JSON e ajusta no editor de JSON do próprio site. Tem facilidade porque conhece programação e estrutura de dados. Sobre o sócio, Rodrigo: "para ele é muito confuso editar aquilo", "às vezes pode apagar uma chave sem querer, aí quebra tudo e ele não entende por que quebra". O que acharia bom: "um editor enxuto, que nem o site aqui, mas que consiga guiar o usuário a configurar o conteúdo dele de forma legal".
 
 ### Consolidação
 
-[Dores, ganhos e citações, separando fato de interpretação, depois das conversas.]
+**Fatos.**
+
+- O caminho de hoje tem quatro passos: template, pedido à IA, JSON de volta, ajuste à mão no editor de JSON do site.
+- A IA já faz o trabalho pesado de escrever a aula; o professor não monta cenas e passos do zero.
+- Para quem não programa, o ajuste à mão é o ponto que trava: um caractere apagado quebra a aula inteira, e a mensagem de erro não diz o que fazer (relato indireto sobre o Rodrigo; falta ouvi-lo).
+
+**Interpretação.**
+
+- A dor não está em criar o conteúdo, e sim em revisar e ajustar o que a IA devolveu: trocar uma palavra, mudar a ordem, tirar um passo, mudar uma cor. O formato JSON transforma um ajuste pequeno num risco de quebrar tudo.
+- O professor também depende de ter o template à mão e de saber pedir à IA; para quem não é o Navegador, esse passo ainda é desconhecido.
+- O que o Navegador descreve (um editor enxuto, que guia) é um conceito de solução, e entra na Etapa 3 junto com os outros.
+
+**Hipóteses ajustadas.**
+
+- A primeira hipótese de partida (o conteúdo já existe antes) fica em aberto para os outros professores; no caso do Navegador, o conteúdo nasce da conversa com a IA.
+- A terceira (o professor aceita que a IA monte o rascunho) tem um caso a favor: é o que o Navegador já faz.
+- Nova: o professor que não programa consegue gerar o rascunho com a IA, mas não consegue ajustá-lo sozinho no JSON. `[hipótese, a observar com o Rodrigo]`
 
 **Gate:** o Navegador confirma que as dores refletem a realidade.
