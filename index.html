@@ -146,6 +146,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
     <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
     <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
+    <button data-act="camTam" id="bCamTam" title="Tamanho da câmera: pequeno, médio ou grande">Câmera M</button>
     <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
   </div>
   <div class="grp" id="gMisc">
@@ -210,7 +211,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>F</kbd><span>Tela cheia</span></div>
       <div><kbd>?</kbd><span>Esta lista</span></div>
     </div>
-    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON, e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
+    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo botão Câmera P / M / G da barra (70%, 100% ou 140%, guardado por formato), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
     <div class="row"><button data-act="close">Fechar</button></div>
   </div>
 </div>
@@ -522,12 +523,16 @@ function bPausa(i, s, x, yBottom, w, f){
 /* Área livre: canto inferior direito reservado para a câmera ou outro sobreposto do vídeo.
    Frações do quadro inteiro. meta.area_livre aceita {largura, altura}, um objeto por formato ou false. */
 const AREA_PADRAO = { '16:9': { largura: .28, altura: .34 }, '9:16': { largura: .42, altura: .2 } };
+// Tamanho da câmera escolhido na barra (P, M ou G), guardado por formato. Multiplica a área livre do JSON.
+const CAM_TAMANHOS = { P: .7, M: 1, G: 1.4 };
+const camTam = (() => { const pad = { '16:9': 'M', '9:16': 'M' }; try { const v = JSON.parse(localStorage.getItem('quadro-aulas:camTam')); if (v && typeof v === 'object') for (const k in pad) if (CAM_TAMANHOS[v[k]]) pad[k] = v[k]; } catch (_){} return pad; })();
 function reserva(){
   const m = app.lesson && app.lesson.meta ? app.lesson.meta.area_livre : undefined;
   if (m === false) return null;
   let r = AREA_PADRAO[app.format];
   if (m && typeof m === 'object'){ const o = m[app.format] || m; if (o && (o.largura != null || o.altura != null)) r = { largura: o.largura ?? r.largura, altura: o.altura ?? r.altura }; }
-  const lw = clamp(Number(r.largura) || 0, 0, .6), lh = clamp(Number(r.altura) || 0, 0, .6);
+  const e = CAM_TAMANHOS[camTam[app.format]] || 1;
+  const lw = clamp((Number(r.largura) || 0) * e, 0, .6), lh = clamp((Number(r.altura) || 0) * e, 0, .6);
   if (!lw || !lh) return null;
   return { x: SW * (1 - lw), y: SH * (1 - lh), w: SW * lw, h: SH * lh };
 }
@@ -537,13 +542,17 @@ function redeSocial(){
 }
 
 function layoutScene(scene){
-  const key = scene.id + '|' + app.format + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
+  const key = scene.id + '|' + app.format + '|' + camTam[app.format] + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
   const vert = app.format === '9:16';
   const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40);
   const R = reserva();
-  const Wn = R ? Math.max(W * .3, R.x - 32 - x0) : W;           // largura útil ao lado da área livre
-  const naFaixa = (y, h) => R && y + h > R.y - 10;             // o bloco desce até a altura da área livre?
+  // Ao lado da área livre sobra pouco espaço quando ela é larga (câmera grande no 9:16, por exemplo).
+  // Nesse caso o conteúdo não desce até ela: termina acima, usando a largura inteira.
+  const faixaLarga = !!R && R.x - 32 - x0 < W * .45;
+  const Wn = R && !faixaLarga ? Math.max(W * .3, R.x - 32 - x0) : W; // largura útil ao lado da área livre
+  const naFaixa = (y, h) => R && !faixaLarga && y + h > R.y - 10; // o bloco desce até a altura da área livre?
+  const fundo = faixaLarga ? Math.min(bottom, R.y - 24) : bottom;
   // cabeçalho: rede social à esquerda, disciplina e página à direita, título embaixo
   const stat = newBlock(-1);
   let ts = vert ? 62 : 58, tf;
@@ -566,7 +575,7 @@ function layoutScene(scene){
   const build = (f, tabelaEstreita) => {
     const gap = 24 * f, blocks = [], extra = []; let y = cTop, over = false, footH = 0, tabelaNaFaixa = false;
     const steps = scene.passos;
-    steps.forEach((s, i) => { if (s.tipo === 'pausa_interativa'){ const b = bPausa(i, s, x0, bottom, R ? Wn : W, f); blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over; } });
+    steps.forEach((s, i) => { if (s.tipo === 'pausa_interativa'){ const b = bPausa(i, s, x0, fundo, Wn, f); blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over; } });
     let cols = null;
     if (scene.layout === 'duas-colunas'){
       const Wt = tabelaEstreita ? Wn : W;
@@ -607,7 +616,7 @@ function layoutScene(scene){
       else { b = make(s, i, y, W); if (naFaixa(y, b.h)) b = make(s, i, y, Wn); }
       blocks[i] = b; over = over || b.over; y += b.h + gap;
     }
-    return { blocks, extra, tabelaNaFaixa, fits: (y - gap) <= (bottom - footH) && !over };
+    return { blocks, extra, tabelaNaFaixa, fits: (y - gap) <= (fundo - footH) && !over };
   };
   const tenta = f => { const r = build(f, false); return r.tabelaNaFaixa ? build(f, true) : r; };
   let lo = .42, hi = 1.3, res = tenta(hi);
@@ -1213,7 +1222,7 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bFundo').hidden = !Cam.on; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
+  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = 'Câmera ' + camTam[app.format]; $('#bFundo').hidden = !Cam.on; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -1253,6 +1262,14 @@ const acts = {
   espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
+  camTam: () => {
+    if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
+    const ordem = ['P', 'M', 'G'], f = app.format; camTam[f] = ordem[(ordem.indexOf(camTam[f]) + 1) % 3];
+    try { localStorage.setItem('quadro-aulas:camTam', JSON.stringify(camTam)); } catch (_){}
+    dirtyMain = true; dirtyStrokes = true; updateUI();
+    const nome = { P: 'pequena', M: 'média', G: 'grande' }[camTam[f]];
+    toast(layoutScene(curScene()).fits ? `Câmera ${nome} no formato ${f}.` : `Câmera ${nome}. Esta cena não cabe mais inteira: divida em duas ou use um tamanho menor.`, !layoutScene(curScene()).fits);
+  },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
   prev, next, reset: resetScene, resumo: toggleResumo,
