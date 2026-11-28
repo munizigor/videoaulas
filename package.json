@@ -1,0 +1,11 @@
+{
+  "name": "quadro-de-aulas",
+  "private": true,
+  "description": "Bateria de testes do Quadro de Aulas. O app em si não tem build nem dependências.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"testes/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
