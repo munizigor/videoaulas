@@ -53,3 +53,4 @@ Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JS
 ## Lições aprendidas
 
 - O MediaRecorder do Chrome grava MP4 fragmentado. O vídeo toca inteiro no player, mas quem lê só o cabeçalho (o índice de mídia do Android) acha duração zero. Conferir com `ffprobe` e olhar o `mvhd`, não só tocar o arquivo.
+- A tela e a gravação compõem as camadas por caminhos diferentes (CSS na tela, `Rec.frame` no vídeo). Um defeito pode aparecer só em um dos dois: testar os dois (`corDaTela` e o quadro do vídeo nos testes).
