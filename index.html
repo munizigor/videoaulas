@@ -70,6 +70,10 @@ button[aria-pressed="true"]{border-color:var(--acento);color:var(--acento)}
 #toast.on{opacity:1}
 #toast.erro{border-color:#e5604d}
 body.rec #toast{bottom:20px}
+#bCompartilhar{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:46;font-size:15px;font-weight:600;min-height:44px;padding:10px 20px;border-radius:22px;background:var(--acento);border-color:var(--acento);color:#16130e;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+#bCompartilhar:hover{background:var(--acento);filter:brightness(1.08)}
+body.rec #bCompartilhar{bottom:70px}
+body.gravando #bCompartilhar{display:none}
 #cCam{pointer-events:none}
 /* Modo cartão: a câmera ocupa o palco inteiro, atrás; o quadro fica num cartão por cima dela */
 body.cartao #stage{background:#14181a}
@@ -174,6 +178,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <div id="toast" role="status"></div>
+<button id="bCompartilhar" data-act="compartilhar" title="Mandar o vídeo para o Instagram, o TikTok ou o WhatsApp" hidden>Compartilhar vídeo</button>
 <div id="recDot" aria-live="polite"><i></i><span id="recTempo">00:00</span></div>
 <div id="contagem"></div>
 <div id="drop"><div>Solte o arquivo .json para carregar a aula</div></div>
@@ -218,7 +223,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
-      <div><kbd>G</kbd><span>Começa ou termina a gravação</span></div>
+      <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
       <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
       <div><kbd>F</kbd><span>Tela cheia</span></div>
@@ -1458,7 +1463,7 @@ const Rec = {
     this.mr.start(1000);
     this.ativo = true; this.pausado = false; this.acum = 0; this.t0 = performance.now();
     this.audT0 = Snd.ac ? Snd.ac.currentTime : null; this.audP0 = this.t0; this.audAviso = false;
-    document.body.classList.add('gravando'); dirtyMain = true;
+    document.body.classList.add('gravando'); dirtyMain = true; this.semCompartilhar();
     this.tick = setInterval(() => this.relogio(), 500); this.relogio();
     try { if (navigator.wakeLock) this.wake = await navigator.wakeLock.request('screen'); } catch (_){}
     updateUI();
@@ -1529,6 +1534,22 @@ const Rec = {
     const nome = `${base}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
     const baixar = () => { try { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); toast(`Vídeo salvo: ${nome} (${(blob.size / 1048576).toFixed(0)} MB).`); } catch (_){ toast('O navegador bloqueou o download do vídeo.', true); } };
     if (dlNs) dlNs.save({ filename: nome, data: blob }).then(() => toast('Vídeo salvo.'), baixar); else baixar();
+    this.oferecerCompartilhar(blob, nome, tipo);
+  },
+  // No celular, o vídeo salvo também pode ir direto para o Instagram, o TikTok ou o WhatsApp pela
+  // folha de compartilhamento do sistema. Ela só abre logo depois de um toque, e o Mp4Fix já consumiu
+  // esse prazo; por isso o compartilhamento fica num botão, que espera o professor tocar.
+  compartilhavel: null,
+  oferecerCompartilhar(blob, nome, tipo){
+    let arq;
+    try { arq = new File([blob], nome, { type: tipo }); if (!navigator.canShare || !navigator.canShare({ files: [arq] })) return; } catch (_){ return; }
+    this.compartilhavel = arq; $('#bCompartilhar').hidden = false;
+  },
+  semCompartilhar(){ this.compartilhavel = null; $('#bCompartilhar').hidden = true; },
+  async compartilhar(){
+    const arq = this.compartilhavel; if (!arq) return;
+    try { await navigator.share({ files: [arq] }); this.semCompartilhar(); }
+    catch (err){ if (err && err.name === 'AbortError') return; toast('Não foi possível compartilhar. O vídeo continua salvo no aparelho.', true); } // fechar a folha sem escolher destino não é erro
   }
 };
 window.addEventListener('beforeunload', e => { if (Rec.ativo){ e.preventDefault(); e.returnValue = ''; } });
@@ -1620,6 +1641,7 @@ const acts = {
   },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
+  compartilhar: () => Rec.compartilhar(),
   prev, next, reset: resetScene, resumo: toggleResumo,
   theme: () => setTheme(isChalk() ? 'quadro-branco' : 'quadro-negro'),
   format: () => setFormat(app.format === '16:9' ? '9:16' : '16:9'),
