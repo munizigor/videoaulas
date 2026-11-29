@@ -23,7 +23,7 @@ function servir(){
 // console.error; falha ao baixar recurso externo (fontes, CDN) não conta, porque depende da rede,
 // e nem o aviso "INFO:" que o MediaPipe (detector de rosto) escreve pelo console.error ao carregar.
 const NAO_E_ERRO = [/Failed to load resource/, /^INFO: /];
-async function abrir(url, { largura = 1000, altura = 1100, antes = null } = {}){
+async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null } = {}){
   const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, permissions: ['camera', 'microphone'], acceptDownloads: true });
   const pagina = await contexto.newPage();
@@ -33,6 +33,7 @@ async function abrir(url, { largura = 1000, altura = 1100, antes = null } = {}){
   // sem o service worker, para cada teste ver o index.html do disco
   await pagina.route('**/sw.js', r => r.fulfill({ status: 404, body: '' }));
   if (antes) await pagina.addInitScript(antes); // roda antes do app, para simular o aparelho
+  if (preparar) await preparar(pagina); // rotas e escutas que precisam valer desde o primeiro pedido
   await pagina.goto(url);
   await pagina.waitForFunction(() => document.querySelector('#status') && document.querySelector('#status').textContent.length > 0);
   return { navegador, pagina, erros, fechar: () => navegador.close() };

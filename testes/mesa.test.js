@@ -1,0 +1,138 @@
+// Critérios do #25: um segundo aparelho vira mesa digitalizadora do quadro, por WebRTC direto na rede
+// local e pareamento por QR code. Duas páginas fazem os dois aparelhos. A câmera simulada do Chromium
+// não mostra QR, então o leitor (jsQR, que o app pede ao CDN) é trocado por um que devolve o código
+// que o teste leu da tela da mesa. O gerador de QR é o de verdade, servido do node_modules.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+const { servir, abrir, gravar, corDaTela, duracaoMvhd } = require('./apoio');
+
+let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
+
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const LEITOR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+// Antes do app: guarda a configuração de cada conexão WebRTC criada e tira o leitor de QR nativo,
+// para o app usar o jsQR (trocado nos testes).
+const ESPIAO = `(() => {
+  window.__pcs = []; const Orig = window.RTCPeerConnection;
+  window.RTCPeerConnection = function(cfg){ window.__pcs.push(JSON.parse(JSON.stringify(cfg || {}))); return new Orig(cfg); };
+  window.RTCPeerConnection.prototype = Orig.prototype;
+  delete window.BarcodeDetector;
+})();`;
+async function rotas(pagina, pedidos){
+  // expressão regular: o padrão em texto (glob) não casou com estes endereços
+  await pagina.context().route(/cdn\.jsdelivr\.net\/npm\/qrcode-generator@1\.4\.4\/qrcode\.js$/, r => r.fulfill({ path: path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'qrcode.js'), contentType: 'text/javascript' }));
+  await pagina.context().route(/cdn\.jsdelivr\.net\/npm\/jsqr@1\.4\.0\/dist\/jsQR\.js$/, r => r.fulfill({ body: 'window.jsQR = () => window.__qrFalso ? { data: window.__qrFalso } : null;', contentType: 'text/javascript' }));
+  if (pedidos) pagina.on('request', q => pedidos.push(q.url()));
+}
+
+// Pareia como o professor: toca em Mesa no quadro, abre na mesa o link do QR e mostra à câmera do
+// quadro o QR que a mesa exibe. Devolve as duas páginas conectadas.
+async function parear(opcoes = {}){
+  const pedidos = [];
+  const quadro = await abrir(srv.url, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos) });
+  await quadro.pagina.click('#bMesa');
+  await quadro.pagina.waitForSelector('#mesaQR[data-codigo]', { timeout: 15000 });
+  const link = await quadro.pagina.getAttribute('#mesaQR', 'data-codigo');
+  assert.match(link, /index\.html#mesa=/);
+  const mesa = await abrir(link, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos), ...opcoes });
+  await mesa.pagina.waitForSelector('#mesaQR[data-codigo^="mesa:"]', { timeout: 15000 });
+  const resposta = await mesa.pagina.getAttribute('#mesaQR', 'data-codigo');
+  await quadro.pagina.evaluate(r => { window.__qrFalso = r; }, resposta);
+  await quadro.pagina.waitForFunction(() => document.querySelector('#bMesa').getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+  await mesa.pagina.waitForFunction(() => /^Mesa · \d+ ms/.test(document.querySelector('#status').textContent), null, { timeout: 15000 });
+  return { quadro, mesa, pedidos, fechar: async () => { await mesa.fechar().catch(() => {}); await quadro.fechar(); } };
+}
+
+// Traço horizontal no meio do quadro, de 30% a 70% da largura, na página dada.
+async function riscar(pagina){
+  const r = await pagina.locator('#cDraw').boundingBox();
+  await pagina.mouse.move(r.x + r.width * .3, r.y + r.height * .5); await pagina.mouse.down();
+  await pagina.mouse.move(r.x + r.width * .7, r.y + r.height * .5, { steps: 16 }); await pagina.mouse.up();
+}
+const amarelo = c => c[0] > 150 && c[1] > 120 && c[2] < c[0] - 50;
+
+test('sem tocar em Mesa, nada muda: nenhuma conexão WebRTC e nada pedido ao CDN do QR', async () => {
+  const pedidos = [];
+  const app = await abrir(srv.url, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos) });
+  try {
+    await app.pagina.keyboard.press('ArrowRight'); await app.pagina.waitForTimeout(800);
+    assert.deepStrictEqual(await app.pagina.evaluate(() => window.__pcs), []);
+    assert.deepStrictEqual(pedidos.filter(u => u.startsWith('https://cdn.jsdelivr.net/npm/qrcode') || u.startsWith('https://cdn.jsdelivr.net/npm/jsqr')), []);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('os dois QR codes conectam os aparelhos pela rede local, sem servidor de fora', async () => {
+  const par = await parear();
+  try {
+    for (const lado of [par.quadro, par.mesa]){
+      const cfgs = await lado.pagina.evaluate(() => window.__pcs);
+      assert.ok(cfgs.length >= 1);
+      assert.ok(cfgs.every(c => Array.isArray(c.iceServers) && c.iceServers.length === 0), `iceServers precisa ser vazio: ${JSON.stringify(cfgs)}`);
+    }
+    const fora = par.pedidos.filter(u => !/^https?:\/\/127\.0\.0\.1[:/]/.test(u) && u !== QR_LIB && u !== LEITOR && !/fonts\.(googleapis|gstatic)\.com/.test(u));
+    assert.deepStrictEqual(fora, [], 'nenhum pedido pode sair da rede local além das bibliotecas do QR');
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+test('o traço feito na mesa aparece no quadro, com a cor escolhida, e entra na gravação', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    await m.keyboard.press('2'); // amarelo
+    await riscar(m);
+    await q.waitForTimeout(500);
+    const r = await q.locator('#cDraw').boundingBox();
+    const tela = await corDaTela(q, r.x + r.width * .45, r.y + r.height * .5 - 2, r.width * .1, 4);
+    assert.ok(amarelo(tela), `o traço amarelo da mesa deveria aparecer no quadro: ${tela}`);
+    const { bytes } = await gravar(q, 2);
+    const cor = await q.evaluate(async b64 => {
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([u], { type: 'video/mp4' }));
+      await new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = () => erro(new Error('vídeo não abriu')); });
+      v.currentTime = 1; await new Promise(ok => { v.onseeked = ok; });
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d'); x.drawImage(v, 0, 0);
+      const d = x.getImageData(c.width * .45, c.height * .5 - 6, c.width * .1, 12).data, mx = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) mx[k] = Math.max(mx[k], d[i + k]);
+      return mx;
+    }, Buffer.from(bytes).toString('base64'));
+    assert.ok(amarelo(cor), `o traço da mesa deveria entrar no vídeo: ${cor}`);
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+test('a mesa mostra o mesmo passo do quadro e a latência, que fica fora do vídeo', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    await q.keyboard.press('ArrowRight'); await q.keyboard.press('ArrowRight');
+    const doQuadro = (await q.textContent('#status')).match(/passo \d+\/\d+/)[0];
+    await m.waitForFunction(p => document.querySelector('#status').textContent.includes(p), doQuadro, { timeout: 5000 });
+    assert.match(await m.textContent('#status'), /^Mesa · \d+ ms · Cena 1\/\d+ · passo 2\//);
+    assert.strictEqual(await m.evaluate(() => !!document.querySelector('#stage #status')), false, 'a latência fica na barra, fora do palco');
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+test('se a mesa sair no meio da gravação, o quadro avisa, segue gravando e aceita a própria caneta', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina;
+    await q.keyboard.press('g');
+    await q.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
+    await q.waitForTimeout(1000);
+    await par.mesa.fechar();
+    await q.waitForFunction(() => /mesa saiu/i.test(document.querySelector('#toast').textContent), null, { timeout: 20000 });
+    assert.strictEqual(await q.evaluate(() => document.body.classList.contains('gravando')), true, 'a gravação continua');
+    await q.keyboard.press('2'); await riscar(q); await q.waitForTimeout(300);
+    const r = await q.locator('#cDraw').boundingBox();
+    assert.ok(amarelo(await corDaTela(q, r.x + r.width * .45, r.y + r.height * .5 - 2, r.width * .1, 4)), 'a caneta do quadro continua');
+    const baixou = q.waitForEvent('download', { timeout: 30000 });
+    await q.keyboard.press('g');
+    const d = await baixou, bytes = require('node:fs').readFileSync(await d.path());
+    assert.ok(duracaoMvhd(bytes) >= 1.5, `o vídeo sai inteiro: ${duracaoMvhd(bytes)} s`);
+    assert.deepStrictEqual(par.quadro.erros, []);
+  } finally { await par.fechar(); }
+});

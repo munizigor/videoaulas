@@ -30,6 +30,12 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 .st{min-width:34px;padding:0 8px;font-weight:700;font-size:16px}
 .st.v{color:#86efac}.st.f{color:#fca5a5}
 #cTrans,#cFx{pointer-events:none}
+/* Mesa digitalizadora: o painel de pareamento e o aparelho que serve de mesa */
+.mesa-qr{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+#mesaQR{background:#fff;border-radius:8px;max-width:min(320px,80vw);height:auto;image-rendering:pixelated}
+#mesaVideo{width:200px;border-radius:8px;background:#000;transform:scaleX(-1)}
+#mesaVideo[hidden]{display:none}
+body.mesa #gRec,body.mesa #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
 /* Faixas que o Instagram e o TikTok cobrem no 9:16: só na tela, fora dos canvas que a gravação junta */
 #zonaRedes{position:absolute;inset:0;pointer-events:none;z-index:2}
 #zonaRedes i{position:absolute;background:repeating-linear-gradient(135deg,rgba(229,72,77,.38) 0 10px,rgba(229,72,77,.16) 10px 20px)}
@@ -152,7 +158,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="spot" id="bSpot" title="Holofote (L)">Holofote</button>
   </div>
   <div class="grp" id="gCores"></div>
-  <div class="grp">
+  <div class="grp grpTraco">
     <button class="sz" data-size="0" title="Traço fino ([)"><i style="width:4px;height:4px"></i></button>
     <button class="sz" data-size="1" title="Traço médio"><i style="width:8px;height:8px"></i></button>
     <button class="sz" data-size="2" title="Traço grosso (])"><i style="width:13px;height:13px"></i></button>
@@ -179,6 +185,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="mute" id="bMute" title="Som (M)">Som</button>
     <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
     <button data-act="export" title="Ver, copiar, editar ou baixar o JSON da aula">Baixar JSON</button>
+    <button data-act="mesa" id="bMesa" title="Usar outro aparelho (celular ou tablet) como mesa digitalizadora">Mesa</button>
     <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
     <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
     <button data-act="help" title="Atalhos (?)">?</button>
@@ -205,6 +212,15 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <button data-act="jsonDefault">Restaurar aula modelo</button>
       <button data-act="close">Fechar</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="mMesa">
+  <div class="card">
+    <h2>Mesa digitalizadora</h2>
+    <p id="mesaTexto"></p>
+    <div class="mesa-qr"><canvas id="mesaQR" width="1" height="1"></canvas><video id="mesaVideo" muted playsinline hidden></video></div>
+    <div class="row"><button data-act="close">Fechar</button></div>
   </div>
 </div>
 
@@ -236,6 +252,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
+      <div><span>Mesa</span><span>No painel Mais: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo)</span></div>
       <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
       <div><kbd>F</kbd><span>Tela cheia</span></div>
       <div><kbd>?</kbd><span>Esta lista</span></div>
@@ -347,6 +364,7 @@ let zonaRedes = (() => { try { return localStorage.getItem(ZONA_CHAVE) === '1'; 
 function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * cartaoY, w, h }; }
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
+let aulaVer = 0; // muda a cada aula carregada: a mesa recebe a aula nova
 const layouts = new Map();
 
 const cv = { bg: $('#cBg'), main: $('#cMain'), draw: $('#cDraw'), cam: $('#cCam'), trans: $('#cTrans'), fx: $('#cFx') };
@@ -932,6 +950,7 @@ function addPoint(pt){
   const op = active.op, l = op.pts[op.pts.length - 1];
   if (l && Math.hypot((pt.x - l.x) * SW, (pt.y - l.y) * SH) < 1.4) return;
   op.pts.push(pt); cx.draw.setTransform(SC, 0, 0, SC, 0, 0); paintSeg(cx.draw, op, op.pts.length - 1);
+  Mesa.enviarPonto(op, pt);
 }
 // Botão lateral da caneta (S Pen e similares): o navegador informa como botão 2 (barril)
 // ou 5/32 (ponta borracha). Enquanto estiver apertado, a caneta apaga.
@@ -961,7 +980,7 @@ cv.draw.addEventListener('pointermove', e => {
   lastDrawMove = performance.now();
   if (cornerTimer && (lastPtr.x * SW > 120 || lastPtr.y * SH > 120)){ clearTimeout(cornerTimer); cornerTimer = null; }
 });
-const endStroke = () => { clearTimeout(cornerTimer); cornerTimer = null; if (active && active.laser) active.laser.tEnd = performance.now(); active = null; };
+const endStroke = () => { clearTimeout(cornerTimer); cornerTimer = null; if (active && active.laser) active.laser.tEnd = performance.now(); if (active && active.op) Mesa.enviar({ t: 'fim' }); active = null; };
 cv.draw.addEventListener('pointerup', endStroke); cv.draw.addEventListener('pointercancel', endStroke);
 function undo(){ const s = strokes(); if (s.length){ s.pop(); dirtyStrokes = true; } }
 function clearStrokes(){ const s = strokes(); if (s.length && s[s.length - 1].tool !== 'clear'){ s.push({ tool: 'clear' }); dirtyStrokes = true; } }
@@ -1590,6 +1609,207 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+/* ============================== 13b. Mesa digitalizadora ============================== */
+/* Outro aparelho (celular ou tablet) vira mesa: escreve nele e o traço aparece no quadro, e entra na
+   gravação pelo caminho de sempre. Conexão WebRTC direta na rede local, sem servidor: iceServers vazio,
+   só candidatos da própria rede. O pareamento troca dois códigos curtos por QR code: o quadro mostra um
+   link com a oferta (a câmera do celular abre o link no modo mesa), e a mesa mostra a resposta, que a
+   câmera do quadro lê. Nada carrega sem o professor tocar em Mesa (#25). */
+const MESA_LIBS = { qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', leitor: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js' };
+const scriptsCarregados = {};
+function carregarScript(url){
+  return scriptsCarregados[url] || (scriptsCarregados[url] = new Promise((ok, erro) => {
+    const el = document.createElement('script'); el.src = url; el.onload = ok;
+    el.onerror = () => { delete scriptsCarregados[url]; erro(new Error('sem internet para carregar ' + url)); }; document.head.appendChild(el);
+  }));
+}
+// Código curto de conexão: papel no DTLS, usuário e senha do ICE, impressão digital do certificado e os
+// candidatos (endereço:porta). O resto do bloco de conexão (SDP) é fixo para um canal de dados e é
+// remontado do outro lado. Fica com uns 90 caracteres, o que deixa o QR pequeno e fácil de ler.
+const CodigoMesa = {
+  b64: u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  de64: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+  codificar(sdp){
+    const g = re => (sdp.match(re) || [])[1];
+    const papel = { actpass: 'x', active: 'a', passive: 'p' }[g(/a=setup:(\S+)/)];
+    const uf = g(/a=ice-ufrag:(\S+)/), pw = g(/a=ice-pwd:(\S+)/), fp = g(/a=fingerprint:sha-256 (\S+)/);
+    const cands = [...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m => m[1] + ':' + m[2]);
+    if (!papel || !uf || !pw || !fp) throw new Error('conexão incompleta');
+    return [papel, uf, pw, this.b64(Uint8Array.from(fp.split(':').map(h => parseInt(h, 16)))), ...cands].join('~');
+  },
+  decodificar(cod, tipo){
+    const [s, uf, pw, fpb, ...cands] = String(cod).split('~'), setup = { x: 'actpass', a: 'active', p: 'passive' }[s];
+    if (!setup || !uf || !pw || !fpb) throw new Error('código de conexão inválido');
+    const fp = [...this.de64(fpb)].map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
+    const L = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
+      'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0'];
+    cands.forEach((c, i) => { const k = c.lastIndexOf(':'); L.push(`a=candidate:${i + 1} 1 udp 2122260223 ${c.slice(0, k)} ${c.slice(k + 1)} typ host generation 0`); });
+    L.push('a=end-of-candidates', `a=ice-ufrag:${uf}`, `a=ice-pwd:${pw}`, `a=fingerprint:sha-256 ${fp}`, `a=setup:${setup}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144');
+    return { type: tipo, sdp: L.join('\r\n') + '\r\n' };
+  },
+  // espera os candidatos da rede local (rápido: não há servidor externo a consultar)
+  coleta: pc => new Promise(ok => {
+    if (pc.iceGatheringState === 'complete') return ok();
+    const t = setTimeout(ok, 3000);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } });
+  })
+};
+const Mesa = {
+  papel: null, pc: null, dc: null, remoto: null, lat: null, ping: null, leitura: null, enviado: { estado: '', passo: '' },
+  ehMesa(){ return this.papel === 'mesa'; },
+  conectada(){ return !!(this.dc && this.dc.readyState === 'open'); },
+  texto(t){ $('#mesaTexto').textContent = t; },
+  async desenharQR(str){
+    await carregarScript(MESA_LIBS.qr);
+    const q = window.qrcode(0, 'L'); q.addData(str); q.make();
+    const n = q.getModuleCount(), m = 4, cel = Math.max(4, Math.floor(320 / (n + 2 * m))), c = $('#mesaQR'), x = c.getContext('2d');
+    c.width = c.height = (n + 2 * m) * cel; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + m) * cel, (r + m) * cel, cel, cel);
+    c.dataset.codigo = str;
+  },
+  nova(){
+    this.fechar();
+    const pc = this.pc = new RTCPeerConnection({ iceServers: [] });
+    pc.addEventListener('connectionstatechange', () => { if (['failed', 'closed'].includes(pc.connectionState)) this.caiu(); });
+    return pc;
+  },
+  ligar(dc){
+    this.dc = dc;
+    dc.onopen = () => {
+      dc.abriu = true; closeModals(); this.enviado = { estado: '', passo: '' };
+      if (this.ehMesa()){ toast('Conectado ao quadro. Escreva aqui e o traço aparece lá.'); this.ping = setInterval(() => this.enviar({ t: 'ping', t0: performance.now() }), 1000); }
+      else toast('Mesa conectada. O que você escrever nela aparece aqui e entra na gravação.');
+      updateUI();
+    };
+    dc.onmessage = e => { try { this.receber(JSON.parse(e.data)); } catch (err){ console.warn('[mesa] mensagem ignorada:', err); } };
+    dc.onclose = () => this.caiu();
+  },
+  enviar(m){ if (this.conectada()) try { this.dc.send(JSON.stringify(m)); } catch (_){} },
+  // traço local: o primeiro ponto de cada traço leva a ferramenta, a cor e a espessura
+  enviarPonto(op, pt){
+    if (!this.conectada()) return;
+    if (op.pts.length === 1) this.enviar({ t: 'ini', tool: op.tool, color: op.color, size: op.size });
+    this.enviar({ t: 'pt', x: pt.x, y: pt.y, p: pt.p });
+  },
+  receber(m){
+    if (m.t === 'ini'){ const op = { tool: m.tool === 'eraser' ? 'eraser' : 'pen', color: m.color, size: +m.size || .004, pts: [] }; strokes().push(op); this.remoto = op; this.remotoChave = strokeKey(); }
+    else if (m.t === 'pt' && this.remoto){
+      const op = this.remoto; op.pts.push({ x: clamp(+m.x, 0, 1), y: clamp(+m.y, 0, 1), p: +m.p || .5 });
+      // se a cena mudou no meio do traço, o resto fica na cena dele e não é pintado sobre a nova
+      if (this.remotoChave === strokeKey()){ cx.draw.setTransform(SC, 0, 0, SC, 0, 0); paintSeg(cx.draw, op, op.pts.length - 1); lastDrawMove = performance.now(); }
+    }
+    else if (m.t === 'fim') this.remoto = null;
+    else if (m.t === 'ping') this.enviar({ t: 'pong', t0: m.t0 });
+    else if (m.t === 'pong'){ this.lat = Math.round((performance.now() - m.t0) / 2); this.mostrarLatencia(); }
+    else if (m.t === 'estado' && this.ehMesa()) this.aplicarEstado(m);
+    else if (m.t === 'passo' && this.ehMesa()) this.aplicarPasso(m);
+  },
+  // quadro: manda à mesa o que ela precisa para desenhar o mesmo quadro, só quando muda
+  aoMudar(){
+    if (this.ehMesa()){ this.mostrarLatencia(); return; }
+    if (!this.conectada() || !app.lesson) return;
+    const est = [aulaVer, app.theme, app.format, app.cartao, cartaoY.toFixed(3)].join('|');
+    if (est !== this.enviado.estado){
+      this.enviado.estado = est; this.enviado.passo = [app.scene, app.p, app.resumo].join('|');
+      this.enviar({ t: 'estado', aula: app.lesson, tema: app.theme, formato: app.format, cartao: app.cartao, cartaoY, cena: app.scene, p: app.p, resumo: app.resumo, tracos: strokeStore });
+      return;
+    }
+    const ps = [app.scene, app.p, app.resumo].join('|');
+    if (ps !== this.enviado.passo){ this.enviado.passo = ps; this.enviar({ t: 'passo', cena: app.scene, p: app.p, resumo: app.resumo }); }
+  },
+  aplicarEstado(m){
+    loadLesson(m.aula, true);
+    if (THEMES[m.tema]) app.theme = m.tema; app.format = m.formato === '9:16' ? '9:16' : '16:9'; app.cartao = !!m.cartao;
+    if (Number.isFinite(+m.cartaoY)) cartaoY = clamp(+m.cartaoY, CARTAO_MIN, CARTAO_MAX);
+    for (const k in strokeStore) delete strokeStore[k]; Object.assign(strokeStore, m.tracos || {});
+    app.scene = clamp(m.cena | 0, 0, app.lesson.cenas.length - 1); app.p = m.p | 0; app.resumo = !!m.resumo;
+    Snd.tune(); fit(); enterScene(); updateUI();
+  },
+  aplicarPasso(m){
+    const mesmaCena = m.cena === app.scene && !!m.resumo === app.resumo;
+    if (mesmaCena && m.p === app.p + 1) next(); // um passo adiante: com a mesma animação do quadro
+    else if (mesmaCena){ finishAnim(); app.p = m.p; app.timers = {}; dirtyMain = true; updateUI(); }
+    else { finishAnim(); transition(() => { app.resumo = !!m.resumo; app.scene = clamp(m.cena | 0, 0, app.lesson.cenas.length - 1); app.p = m.p | 0; enterScene(); }); updateUI(); }
+  },
+  mostrarLatencia(){
+    if (!this.ehMesa()) return;
+    const L = layoutScene(curScene()), passo = `Cena ${app.scene + 1}/${app.lesson.cenas.length} · passo ${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
+    $('#status').textContent = this.conectada() ? `Mesa · ${this.lat == null ? '…' : this.lat + ' ms'} · ${passo}` : 'Mesa sem conexão';
+  },
+  // No quadro: gera o link da oferta e lê, pela câmera, a resposta que a mesa mostrar
+  async abrirNoQuadro(){
+    if (this.conectada()){ toast('A mesa já está conectada.'); return; }
+    this.papel = 'quadro'; openModal('#mMesa'); $('#mesaQR').hidden = true; this.texto('Preparando o código…');
+    try {
+      const pc = this.nova(); this.ligar(pc.createDataChannel('mesa', { ordered: true }));
+      const aberto = () => { if ($('#mMesa').classList.contains('on') && this.pc === pc) return true; if (this.pc === pc) this.fechar(); return false; }; // fechou o painel no meio: desfaz
+      await pc.setLocalDescription(await pc.createOffer()); await CodigoMesa.coleta(pc); if (!aberto()) return;
+      await this.desenharQR(location.origin + location.pathname + '#mesa=' + CodigoMesa.codificar(pc.localDescription.sdp));
+      if (!aberto()) return;
+      $('#mesaQR').hidden = false;
+      this.texto('1. No celular ou tablet, no mesmo Wi-Fi, aponte a câmera para este código e abra o link. 2. Mostre para a câmera deste aparelho o código que aparecer lá.');
+      await this.lerResposta();
+    } catch (err){ console.warn('[mesa]', err); this.texto('Não foi possível preparar a mesa: ' + err.message); }
+  },
+  async lerResposta(){
+    const v = $('#mesaVideo'), st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } } });
+    if (!$('#mMesa').classList.contains('on')){ st.getTracks().forEach(t => t.stop()); if (!this.conectada()) this.fechar(); return; }
+    v.srcObject = st; v.hidden = false; await v.play().catch(() => {});
+    let ler;
+    if ('BarcodeDetector' in window){ const d = new BarcodeDetector({ formats: ['qr_code'] }); ler = async () => { const r = await d.detect(v); return r[0] && r[0].rawValue; }; }
+    else {
+      await carregarScript(MESA_LIBS.leitor);
+      const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+      ler = async () => { if (!v.videoWidth) return null; c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0); const r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); return r && r.data; };
+    }
+    const leitura = this.leitura = { st, ativo: true };
+    const passo = async () => {
+      if (!leitura.ativo) return;
+      let txt = null; try { txt = await ler(); } catch (_){}
+      if (txt && /^mesa:/.test(txt)){
+        this.pararLeitura(false); this.texto('Conectando…');
+        try { await this.pc.setRemoteDescription(CodigoMesa.decodificar(txt.slice(5), 'answer')); }
+        catch (err){ this.texto('Código não reconhecido. Feche e toque em Mesa de novo. (' + err.message + ')'); }
+        return;
+      }
+      setTimeout(passo, 250);
+    };
+    passo();
+  },
+  // fecharSolta: fechar o painel antes de conectar desfaz a conexão pendente
+  pararLeitura(fecharSolta = true){
+    const l = this.leitura; if (!l) return; l.ativo = false; this.leitura = null;
+    l.st.getTracks().forEach(t => t.stop()); $('#mesaVideo').srcObject = null; $('#mesaVideo').hidden = true;
+    if (fecharSolta && this.papel === 'quadro' && !this.conectada()) this.fechar();
+  },
+  // Na mesa: o link aberto pela câmera traz a oferta; a resposta vira o QR que o quadro lê
+  async iniciarMesa(cod){
+    this.papel = 'mesa'; document.body.classList.add('mesa');
+    try { history.replaceState(null, '', location.pathname); } catch (_){}
+    openModal('#mMesa'); $('#mesaQR').hidden = true; this.texto('Preparando a conexão com o quadro…'); this.mostrarLatencia();
+    try {
+      const pc = this.nova(); pc.ondatachannel = e => this.ligar(e.channel);
+      await pc.setRemoteDescription(CodigoMesa.decodificar(decodeURIComponent(cod), 'offer'));
+      await pc.setLocalDescription(await pc.createAnswer()); await CodigoMesa.coleta(pc);
+      await this.desenharQR('mesa:' + CodigoMesa.codificar(pc.localDescription.sdp));
+      $('#mesaQR').hidden = false; this.texto('Mostre este código para a câmera do quadro.');
+    } catch (err){ console.warn('[mesa]', err); this.texto('Não foi possível conectar: ' + err.message + '. No quadro, toque em Mesa de novo e leia o código novo.'); }
+  },
+  caiu(){
+    clearInterval(this.ping); this.ping = null; this.remoto = null; this.lat = null;
+    const dc = this.dc; if (!dc || dc.avisou || !dc.abriu) return; dc.avisou = true;
+    if (this.ehMesa()) toast('A conexão com o quadro caiu. No quadro, toque em Mesa para parear de novo.', true);
+    else toast('A mesa saiu. O quadro continua com a caneta deste aparelho.', true);
+    updateUI();
+  },
+  fechar(){
+    if (this.dc){ this.dc.avisou = true; try { this.dc.close(); } catch (_){} }
+    if (this.pc) try { this.pc.close(); } catch (_){}
+    this.pc = null; this.dc = null; clearInterval(this.ping); this.ping = null; this.remoto = null;
+  }
+};
+window.addEventListener('pagehide', () => { if (Mesa.pc) Mesa.fechar(); });
+
 /* ============================== 14. Interface ============================== */
 let toastT = null;
 // O que da cena atual cai na base ou nas laterais cobertas pelas redes, em coordenadas do vídeo.
@@ -1619,7 +1839,7 @@ function invasaoRedes(){
 let zonaVista = '', zonaT = null, zonaMsg = '';
 function avisarZona(){
   clearTimeout(zonaT); zonaT = null;
-  if (Rec.ativo || !app.lesson) return;
+  if (Rec.ativo || !app.lesson || Mesa.ehMesa()) return;
   const inv = invasaoRedes(), t = $('#toast');
   const chave = inv ? [curScene().id, app.format, emCartao(), emCartao() ? cartaoY.toFixed(2) : '', inv.faixas, inv.oque].join('|') : '';
   if (!inv){ zonaVista = ''; if (zonaMsg && t.textContent === zonaMsg) t.classList.remove('on'); return; }
@@ -1648,18 +1868,20 @@ function updateUI(){
   $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
   $('#zonaRedes').hidden = !(zonaRedes && app.format === '9:16');
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
+  $('#bMesa').setAttribute('aria-pressed', Mesa.conectada());
+  Mesa.aoMudar();
 }
 const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
 function painelMais(on){ document.body.classList.toggle('mais', on); updateUI(); }
 mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); updateUI(); });
-function save(){ try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
+function save(){ if (Mesa.ehMesa()) return; try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
 function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast('Tela limpa. H ou Esc para sair.'); }
 function loadLesson(json, quiet){
   const L = normalize(json);
-  app.lesson = L; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
+  app.lesson = L; aulaVer++; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
   app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
   if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
   if (L.meta.formato === '16:9' || L.meta.formato === '9:16') app.format = L.meta.formato;
@@ -1676,7 +1898,7 @@ function readFile(file){
 const lessonJson = () => JSON.stringify({ meta: { ...app.lesson.meta, formato: app.format, tema: app.theme }, cenas: app.lesson.cenas }, null, 2);
 const modalOpen = () => document.querySelector('.modal.on');
 function openModal(id){ closeModals(); $(id).classList.add('on'); }
-function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); }
+function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); Mesa.pararLeitura(); }
 
 let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora dele vale o link de download comum
 const acts = {
@@ -1723,6 +1945,7 @@ const acts = {
   eraser: () => { app.tool.eraser = !app.tool.eraser; if (app.tool.eraser) app.tool.laser = false; app.tool.stamp = null; updateUI(); },
   laser: () => { app.tool.laser = !app.tool.laser; if (app.tool.laser) app.tool.eraser = false; app.tool.stamp = null; updateUI(); },
   undo, clear: clearStrokes,
+  mesa: () => Mesa.abrirNoQuadro(),
   mute: () => { app.muted = !app.muted; Snd.mute(app.muted); updateUI(); },
   load: () => $('#file').click(),
   export: () => { $('#taJson').value = lessonJson(); openModal('#mJson'); },
@@ -1778,6 +2001,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((e.ctrlKey || e.metaKey)){ if (k === 'z'){ e.preventDefault(); undo(); } return; }
   if (e.altKey) return;
+  if (Mesa.ehMesa() && [' ', 'ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', 'r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c'].includes(k)) return; // a mesa só escreve: o quadro conduz
   let hit = true;
   switch (k){
     case ' ': case 'ArrowRight': case 'PageDown': next(); break;
@@ -1825,6 +2049,7 @@ if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); 
 if (document.fonts && document.fonts.load){
   Promise.all([document.fonts.load('400 40px Kalam'), document.fonts.load('700 40px Kalam')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
 }
+if (/^#mesa=/.test(location.hash)) Mesa.iniciarMesa(location.hash.slice(6));
 requestAnimationFrame(frame);
 
 // App instalável: registra o service worker quando o site é servido por https (ou localhost).
