@@ -35,7 +35,9 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #mesaQR{background:#fff;border-radius:8px;max-width:min(320px,80vw);height:auto;image-rendering:pixelated}
 #mesaVideo{width:200px;border-radius:8px;background:#000;transform:scaleX(-1)}
 #mesaVideo[hidden]{display:none}
-body.mesa #gRec,body.mesa #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
+/* mesa conectada: ◀ e ▶ viram controle remoto dos passos do quadro, grandes para o polegar (#26) */
+body.mesa.mesa-on #gNav .nav{min-width:64px;min-height:48px;font-size:20px}
+body.mesa #gRec,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
 /* Faixas que o Instagram e o TikTok cobrem no 9:16: só na tela, fora dos canvas que a gravação junta */
 #zonaRedes{position:absolute;inset:0;pointer-events:none;z-index:2}
 #zonaRedes i{position:absolute;background:repeating-linear-gradient(135deg,rgba(229,72,77,.38) 0 10px,rgba(229,72,77,.16) 10px 20px)}
@@ -252,7 +254,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
-      <div><span>Mesa</span><span>No painel Mais: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo)</span></div>
+      <div><span>Mesa</span><span>No painel Mais: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro</span></div>
       <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
       <div><kbd>F</kbd><span>Tela cheia</span></div>
       <div><kbd>?</kbd><span>Esta lista</span></div>
@@ -1676,7 +1678,7 @@ const Mesa = {
   ligar(dc){
     this.dc = dc;
     dc.onopen = () => {
-      dc.abriu = true; closeModals(); this.enviado = { estado: '', passo: '' };
+      dc.abriu = true; closeModals(); document.body.classList.toggle('mesa-on', this.ehMesa()); this.enviado = { estado: '', passo: '' };
       if (this.ehMesa()){ toast('Conectado ao quadro. Escreva aqui e o traço aparece lá.'); this.ping = setInterval(() => this.enviar({ t: 'ping', t0: performance.now() }), 1000); }
       else toast('Mesa conectada. O que você escrever nela aparece aqui e entra na gravação.');
       updateUI();
@@ -1700,6 +1702,7 @@ const Mesa = {
     }
     else if (m.t === 'fim') this.remoto = null;
     else if (m.t === 'ping') this.enviar({ t: 'pong', t0: m.t0 });
+    else if (m.t === 'cmd' && !this.ehMesa()){ if (m.c === 'next') next(); else if (m.c === 'prev') prev(); }
     else if (m.t === 'pong'){ this.lat = Math.round((performance.now() - m.t0) / 2); this.mostrarLatencia(); }
     else if (m.t === 'estado' && this.ehMesa()) this.aplicarEstado(m);
     else if (m.t === 'passo' && this.ehMesa()) this.aplicarPasso(m);
@@ -1733,8 +1736,9 @@ const Mesa = {
   },
   mostrarLatencia(){
     if (!this.ehMesa()) return;
-    const L = layoutScene(curScene()), passo = `Cena ${app.scene + 1}/${app.lesson.cenas.length} · passo ${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
-    $('#status').textContent = this.conectada() ? `Mesa · ${this.lat == null ? '…' : this.lat + ' ms'} · ${passo}` : 'Mesa sem conexão';
+    const L = layoutScene(curScene()), cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`, ms = this.lat == null ? '…' : this.lat + ' ms';
+    // no celular em pé a barra é estreita: a forma curta mantém o passo à vista
+    $('#status').textContent = !this.conectada() ? 'Mesa sem conexão' : compacto() ? `${ms} · Cena ${cena} · ${passo}` : `Mesa · ${ms} · Cena ${cena} · passo ${passo}`;
   },
   // No quadro: gera o link da oferta e lê, pela câmera, a resposta que a mesa mostrar
   async abrirNoQuadro(){
@@ -1796,6 +1800,7 @@ const Mesa = {
     } catch (err){ console.warn('[mesa]', err); this.texto('Não foi possível conectar: ' + err.message + '. No quadro, toque em Mesa de novo e leia o código novo.'); }
   },
   caiu(){
+    document.body.classList.remove('mesa-on');
     clearInterval(this.ping); this.ping = null; this.remoto = null; this.lat = null;
     const dc = this.dc; if (!dc || dc.avisou || !dc.abriu) return; dc.avisou = true;
     if (this.ehMesa()) toast('A conexão com o quadro caiu. No quadro, toque em Mesa para parear de novo.', true);
@@ -1803,6 +1808,7 @@ const Mesa = {
     updateUI();
   },
   fechar(){
+    document.body.classList.remove('mesa-on');
     if (this.dc){ this.dc.avisou = true; try { this.dc.close(); } catch (_){} }
     if (this.pc) try { this.pc.close(); } catch (_){}
     this.pc = null; this.dc = null; clearInterval(this.ping); this.ping = null; this.remoto = null;
@@ -1982,7 +1988,9 @@ document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => 
   const solta = () => { if (!arrasto) return; arrasto = null; guardarCartao(); updateUI(); };
   alca.addEventListener('pointerup', solta); alca.addEventListener('pointercancel', solta);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; Snd.init(); const f = acts[b.dataset.act]; if (f) f(); if (b.blur && !b.closest('.modal')) b.blur(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; Snd.init();
+  if (Mesa.ehMesa() && (b.dataset.act === 'next' || b.dataset.act === 'prev')){ Mesa.enviar({ t: 'cmd', c: b.dataset.act }); b.blur(); return; } // controle remoto: quem anda é o quadro
+  const f = acts[b.dataset.act]; if (f) f(); if (b.blur && !b.closest('.modal')) b.blur(); });
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
 $('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
 
@@ -2001,7 +2009,9 @@ window.addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((e.ctrlKey || e.metaKey)){ if (k === 'z'){ e.preventDefault(); undo(); } return; }
   if (e.altKey) return;
-  if (Mesa.ehMesa() && [' ', 'ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', 'r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c'].includes(k)) return; // a mesa só escreve: o quadro conduz
+  if (Mesa.ehMesa() && [' ', 'ArrowRight', 'PageDown'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'next' }); return; }
+  if (Mesa.ehMesa() && ['ArrowLeft', 'PageUp'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'prev' }); return; }
+  if (Mesa.ehMesa() && ['r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c'].includes(k)) return; // a mesa só escreve: o quadro conduz
   let hit = true;
   switch (k){
     case ' ': case 'ArrowRight': case 'PageDown': next(); break;
