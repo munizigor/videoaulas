@@ -22,14 +22,14 @@ As skills (`/demanda`, `/desenvolver`, `/descoberta`, `/processo`) leem daqui o 
 - **Resultados que toda funcionalidade serve:** praticidade para o professor (tempo da gravação à postagem) e engajamento do aluno (alcance e interação dos vídeos).
 - **Fases do quadro:** [ex.: `fase-0` a `fase-2`; ou "sem fases"].
 - **Dados de uso para medir:** ainda não há registro de uso; o app roda todo no navegador, sem servidor.
-- **Bateria de testes:** `npm test`, em cerca de 30 segundos; testes novos em `testes/`, com `node:test` e Playwright, usando o app pelo teclado e pelo mouse como o professor usa.
+- **Bateria de testes:** `npm test`, em cerca de 2 minutos; testes novos em `testes/`, com `node:test` e Playwright, usando o app pelo teclado e pelo mouse como o professor usa.
 - **Escritas que esperam o ok:** nenhuma por enquanto; o app não tem banco nem serviço externo próprio.
 - **Conferências antes do PR:** conferir no navegador os dois formatos (16:9 e 9:16), os dois temas e os dois modos de câmera; a gravação precisa sair com a duração certa no cabeçalho do MP4.
 - **Publicação:** GitHub Pages, a cada push na `main`. O app instalado busca a página nova pela rede ao abrir (`sw.js`).
 
 ## Stack
 
-Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o MediaPipe (recorte de fundo e detector de rosto) carrega quando a opção é ligada. Desvio daqui para frente é decisão do Navegador.
+Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o MediaPipe (recorte de fundo e detector de rosto) carrega quando a opção é ligada, e o gerador e o leitor de QR code (qrcode-generator e jsQR) carregam quando o professor toca em Mesa. Nos testes, o gerador vem do `node_modules` (dependência de desenvolvimento) e o leitor é simulado. Desvio daqui para frente é decisão do Navegador.
 
 ## Comandos
 
@@ -38,7 +38,7 @@ Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js`
 
 ## Arquitetura
 
-Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JSON com `meta` e `cenas`) passa pelo layout automático, que mede o texto e encaixa os blocos na área do quadro. O palco tem seis canvas empilhados: fundo, conteúdo, rabiscos, câmera, transição e efeitos. A gravação compõe esses canvas num canvas de 1080x1920 ou 1920x1080, junta o microfone e os sons do quadro e grava com o `MediaRecorder`. Ao parar, `Mp4Fix` remonta o MP4 fragmentado como MP4 comum antes de salvar. No 9:16 há dois modos: câmera no canto do quadro, ou câmera em tela cheia com o quadro num cartão (`emCartao`).
+Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JSON com `meta` e `cenas`) passa pelo layout automático, que mede o texto e encaixa os blocos na área do quadro. O palco tem seis canvas empilhados: fundo, conteúdo, rabiscos, câmera, transição e efeitos. A gravação compõe esses canvas num canvas de 1080x1920 ou 1920x1080, junta o microfone e os sons do quadro e grava com o `MediaRecorder`. Ao parar, `Mp4Fix` remonta o MP4 fragmentado como MP4 comum antes de salvar. No 9:16 há dois modos: câmera no canto do quadro, ou câmera em tela cheia com o quadro num cartão (`emCartao`). Um segundo aparelho pode servir de mesa digitalizadora (`Mesa`): o mesmo site aberto pelo link do QR code (`#mesa=`), ligado ao quadro por WebRTC direto na rede local, sem servidor; o quadro manda a aula e o passo, a mesa manda os traços.
 
 ## Convenções do projeto
 
