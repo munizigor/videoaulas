@@ -29,19 +29,21 @@ async function rotas(pagina, pedidos){
 // Pareia como o professor: toca em Mesa no quadro, abre na mesa o link do QR e mostra à câmera do
 // quadro o QR que a mesa exibe. Devolve as duas páginas conectadas.
 async function parear(opcoes = {}){
-  const pedidos = [];
-  const quadro = await abrir(srv.url, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos) });
-  await quadro.pagina.click('#bMesa');
-  await quadro.pagina.waitForSelector('#mesaQR[data-codigo]', { timeout: 15000 });
-  const link = await quadro.pagina.getAttribute('#mesaQR', 'data-codigo');
-  assert.match(link, /index\.html#mesa=/);
-  const mesa = await abrir(link, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos), ...opcoes });
-  await mesa.pagina.waitForSelector('#mesaQR[data-codigo^="mesa:"]', { timeout: 15000 });
-  const resposta = await mesa.pagina.getAttribute('#mesaQR', 'data-codigo');
-  await quadro.pagina.evaluate(r => { window.__qrFalso = r; }, resposta);
-  await quadro.pagina.waitForFunction(() => document.querySelector('#bMesa').getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
-  await mesa.pagina.waitForFunction(() => /^Mesa · \d+ ms/.test(document.querySelector('#status').textContent), null, { timeout: 15000 });
-  return { quadro, mesa, pedidos, fechar: async () => { await mesa.fechar().catch(() => {}); await quadro.fechar(); } };
+  const pedidos = [], abertas = [];
+  try {
+    const quadro = await abrir(srv.url, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos) }); abertas.push(quadro);
+    await quadro.pagina.click('#bMesa');
+    await quadro.pagina.waitForSelector('#mesaQR[data-codigo]', { timeout: 15000 });
+    const link = await quadro.pagina.getAttribute('#mesaQR', 'data-codigo');
+    assert.match(link, /index\.html#mesa=/);
+    const mesa = await abrir(link, { antes: ESPIAO, preparar: pg => rotas(pg, pedidos), ...opcoes }); abertas.push(mesa);
+    await mesa.pagina.waitForSelector('#mesaQR[data-codigo^="mesa:"]', { timeout: 15000 });
+    const resposta = await mesa.pagina.getAttribute('#mesaQR', 'data-codigo');
+    await quadro.pagina.evaluate(r => { window.__qrFalso = r; }, resposta);
+    await quadro.pagina.waitForFunction(() => document.querySelector('#bMesa').getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+    await mesa.pagina.waitForFunction(() => /\d+ ms/.test(document.querySelector('#status').textContent), null, { timeout: 15000 });
+    return { quadro, mesa, pedidos, fechar: async () => { await mesa.fechar().catch(() => {}); await quadro.fechar(); } };
+  } catch (err){ for (const a of abertas) await a.fechar().catch(() => {}); throw err; } // sem isso os navegadores ficam abertos e a bateria trava
 }
 
 // Traço horizontal no meio do quadro, de 30% a 70% da largura, na página dada.
@@ -134,5 +136,58 @@ test('se a mesa sair no meio da gravação, o quadro avisa, segue gravando e ace
     const d = await baixou, bytes = require('node:fs').readFileSync(await d.path());
     assert.ok(duracaoMvhd(bytes) >= 1.5, `o vídeo sai inteiro: ${duracaoMvhd(bytes)} s`);
     assert.deepStrictEqual(par.quadro.erros, []);
+  } finally { await par.fechar(); }
+});
+
+// Critérios do #26: a mesa pareada serve de controle remoto dos passos.
+const passoDe = async p => ((await p.textContent('#status')).match(/passo \d+\/\d+/) || [''])[0];
+const visivel = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; }, sel);
+
+test('controle remoto: os botões da mesa avançam e voltam o passo do quadro', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    assert.strictEqual(await visivel(m, '#gNav [data-act=next]'), true, 'na mesa conectada o botão de avançar aparece');
+    await m.click('#gNav [data-act=next]'); await q.waitForTimeout(250); await m.click('#gNav [data-act=next]');
+    await q.waitForFunction(() => /passo 2\//.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    await m.waitForFunction(() => /passo 2\//.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    await m.click('#gNav [data-act=prev]');
+    await q.waitForFunction(() => /passo 1\//.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    await m.waitForFunction(() => /passo 1\//.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+test('controle remoto: a mesa mostra o passo e o total do quadro quando ele muda por outro meio', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    for (let i = 0; i < 3; i++) await q.keyboard.press('ArrowRight');
+    const doQuadro = await passoDe(q);
+    assert.match(doQuadro, /passo 3\/\d+/);
+    await m.waitForFunction(p => document.querySelector('#status').textContent.includes(p), doQuadro, { timeout: 5000 });
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+test('controle remoto: sem conexão, a mesa não mostra os botões de passo', async () => {
+  const mesa = await abrir(srv.url + '#mesa=x~a~b~c', { antes: ESPIAO, preparar: pg => rotas(pg, []) });
+  try {
+    await mesa.pagina.waitForTimeout(800);
+    assert.strictEqual(await mesa.pagina.evaluate(() => document.body.classList.contains('mesa')), true);
+    assert.strictEqual(await visivel(mesa.pagina, '#gNav [data-act=next]'), false);
+    assert.strictEqual(await visivel(mesa.pagina, '#gNav [data-act=prev]'), false);
+  } finally { await mesa.fechar(); }
+});
+
+test('controle remoto: no celular em pé, o passo e o total cabem na barra da mesa sem corte', async () => {
+  const par = await parear({ largura: 400, altura: 860 });
+  try {
+    const m = par.mesa.pagina;
+    await par.quadro.pagina.keyboard.press('ArrowRight');
+    await m.waitForFunction(() => /Cena 1\/\d+ · 1\/\d+$/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    const corte = await m.evaluate(() => { const e = document.querySelector('#status'); return e.scrollWidth - e.clientWidth; });
+    assert.ok(corte <= 1, `o status da mesa não pode ser cortado (${corte} px a mais): ${await m.textContent('#status')}`);
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
   } finally { await par.fechar(); }
 });
