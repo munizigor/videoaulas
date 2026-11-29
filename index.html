@@ -30,6 +30,14 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 .st{min-width:34px;padding:0 8px;font-weight:700;font-size:16px}
 .st.v{color:#86efac}.st.f{color:#fca5a5}
 #cTrans,#cFx{pointer-events:none}
+/* Faixas que o Instagram e o TikTok cobrem no 9:16: só na tela, fora dos canvas que a gravação junta */
+#zonaRedes{position:absolute;inset:0;pointer-events:none;z-index:2}
+#zonaRedes i{position:absolute;background:repeating-linear-gradient(135deg,rgba(229,72,77,.38) 0 10px,rgba(229,72,77,.16) 10px 20px)}
+#zonaRedes .zt{left:0;right:0;top:0;height:14%}
+#zonaRedes .zb{left:0;right:0;bottom:0;height:35%}
+#zonaRedes .ze,#zonaRedes .zd{top:14%;bottom:35%;width:6%}
+#zonaRedes .ze{left:0}#zonaRedes .zd{right:0}
+#zonaRedes span{position:absolute;left:0;right:0;bottom:35%;margin-bottom:-26px;text-align:center;font:600 11px var(--ui);color:#fff;text-shadow:0 1px 3px #000}
 #bar{background:var(--barra);border-top:1px solid var(--borda);display:flex;gap:6px;align-items:center;padding:8px 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
 body.rec #bar{display:none}
 body.rec{background:#000}
@@ -115,6 +123,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <canvas id="cCam"></canvas>
     <canvas id="cTrans"></canvas>
     <canvas id="cFx"></canvas>
+    <div id="zonaRedes" aria-hidden="true" hidden><i class="zt"></i><i class="ze"></i><i class="zd"></i><i class="zb"></i><span>Instagram e TikTok cobrem as faixas listradas</span></div>
     <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
 </div>
@@ -139,6 +148,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="resumo" id="bResumo" title="Print do resumo (S)">Resumo</button>
     <button data-act="theme" id="bTheme" title="Alternar tema (T)">Quadro-negro</button>
     <button data-act="format" id="bFormat" title="Alternar formato (A)">16:9</button>
+    <button data-act="zona" id="bZona" title="Mostra as faixas que o Instagram e o TikTok cobrem no 9:16 (Y)">Zona das redes</button>
     <button data-act="spot" id="bSpot" title="Holofote (L)">Holofote</button>
   </div>
   <div class="grp" id="gCores"></div>
@@ -208,6 +218,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>S</kbd><span>Print do resumo</span></div>
       <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
       <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
+      <div><kbd>Y</kbd><span>Mostra as faixas que o Instagram e o TikTok cobrem no 9:16 (só na tela, nunca no vídeo); o quadro avisa quando o conteúdo entra na base ou nas laterais</span></div>
       <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); arraste a alça acima do cartão para subir ou descer, ou use o botão Quadro (alto, meio, baixo)</span></div>
       <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
@@ -325,6 +336,14 @@ const nomeCartao = () => Object.keys(CARTAO_POS).find(k => Math.abs(CARTAO_POS[k
 function guardarCartao(){ try { localStorage.setItem('quadro-aulas:cartaoY', String(cartaoY)); } catch (_){} }
 const emCartao = () => app.cartao && app.format === '9:16';
 const quadroVert = () => SH > SW;
+/* Faixas que o Instagram e o TikTok cobrem com a própria interface no 9:16, em fração do vídeo.
+   Valores da Meta para os Reels (topo 14%, base 35%, laterais 6%), que coincidem em várias fontes
+   (Adkit, Socialync, Hopper HQ; consulta de 29/11/2026; a Meta publica em percentual). No topo e na
+   base cobrem também as faixas do TikTok, que não publica números, só modelos para baixar (#23).
+   O topo aparece na camada mas não gera aviso: o cabeçalho do quadro mora ali em toda cena. */
+const FAIXA_REDES = { topo: .14, base: .35, lado: .06 };
+const ZONA_CHAVE = 'quadro-aulas:zonaRedes';
+let zonaRedes = (() => { try { return localStorage.getItem(ZONA_CHAVE) === '1'; } catch (_){ return false; } })();
 function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * cartaoY, w, h }; }
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
@@ -1573,6 +1592,44 @@ function frame(now){
 
 /* ============================== 14. Interface ============================== */
 let toastT = null;
+// O que da cena atual cai na base ou nas laterais cobertas pelas redes, em coordenadas do vídeo.
+// Devolve as faixas invadidas e o que invadiu (texto, pausa, cartão), ou null.
+function invasaoRedes(){
+  if (app.format !== '9:16') return null;
+  const L = layoutScene(curScene()), K = emCartao() ? cartaoRect() : null;
+  const vx = x => K ? K.x + x * K.w / SW : x, vy = y => K ? K.y + y * K.h / SH : y;
+  const yBase = OH * (1 - FAIXA_REDES.base), xMin = OW * FAIXA_REDES.lado - .5, xMax = OW * (1 - FAIXA_REDES.lado) + .5;
+  const faixas = new Set(), oque = new Set();
+  const olha = (r, nome) => {
+    const x1 = vx(r.x), x2 = vx(r.x + r.w), y2 = vy(r.y + r.h);
+    if (y2 > yBase){ faixas.add('base'); oque.add(nome); }
+    if (x1 < xMin || x2 > xMax){ faixas.add('laterais'); oque.add(nome); }
+  };
+  for (const b of [L.stat, ...L.blocks]){
+    if (!b) continue;
+    const nome = b.pausa ? 'a pausa interativa' : 'o texto';
+    b.lines.forEach(r => olha(r, nome));
+    b.prims.filter(q => q.k === 'box').forEach(r => olha(r, nome));
+  }
+  if (K && K.y + K.h > yBase){ faixas.add('base'); oque.add('o cartão do quadro'); }
+  return faixas.size ? { faixas: [...faixas], oque: [...oque] } : null;
+}
+// Avisa uma vez por situação (cena, formato, modo, posição do cartão). Espera o aviso que estiver
+// na tela sumir, para não apagar outro recado, e some com o próprio aviso quando a invasão acaba.
+let zonaVista = '', zonaT = null, zonaMsg = '';
+function avisarZona(){
+  clearTimeout(zonaT); zonaT = null;
+  if (Rec.ativo || !app.lesson) return;
+  const inv = invasaoRedes(), t = $('#toast');
+  const chave = inv ? [curScene().id, app.format, emCartao(), emCartao() ? cartaoY.toFixed(2) : '', inv.faixas, inv.oque].join('|') : '';
+  if (!inv){ zonaVista = ''; if (zonaMsg && t.textContent === zonaMsg) t.classList.remove('on'); return; }
+  if (chave === zonaVista) return;
+  if (t.classList.contains('on') && t.textContent !== zonaMsg){ zonaT = setTimeout(avisarZona, 600); return; }
+  zonaVista = chave;
+  const onde = inv.faixas.map(f => f === 'base' ? 'a base (legenda e comentários)' : 'as laterais').join(' e ');
+  zonaMsg = `No Instagram e no TikTok, ${inv.oque.join(' e ')} fica na faixa coberta: ${onde}. Tecla Y mostra as faixas.`;
+  toast(zonaMsg);
+}
 function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classList.toggle('erro', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), erro ? 5200 : 2600); }
 function updateUI(){
   const sc = curScene(), L = layoutScene(sc);
@@ -1588,6 +1645,9 @@ function updateUI(){
   $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
+  $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
+  $('#zonaRedes').hidden = !(zonaRedes && app.format === '9:16');
+  if (!zonaT) zonaT = setTimeout(avisarZona, 0);
 }
 const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
@@ -1655,6 +1715,11 @@ const acts = {
     else toast(!cabe ? 'Câmera em tela cheia. Esta cena não cabe inteira no cartão: divida em duas cenas.' : Cam.on ? 'Câmera em tela cheia, com o quadro num cartão.' : 'Câmera em tela cheia. Ligue a câmera com o botão Câmera ou a tecla W.', !cabe);
   },
   spot: () => { app.spot = !app.spot; dirtyMain = true; updateUI(); },
+  zona: () => {
+    if (app.format !== '9:16'){ toast('As faixas das redes valem para o formato 9:16 (tecla A).'); return; }
+    zonaRedes = !zonaRedes; try { localStorage.setItem(ZONA_CHAVE, zonaRedes ? '1' : '0'); } catch (_){}
+    updateUI();
+  },
   eraser: () => { app.tool.eraser = !app.tool.eraser; if (app.tool.eraser) app.tool.laser = false; app.tool.stamp = null; updateUI(); },
   laser: () => { app.tool.laser = !app.tool.laser; if (app.tool.laser) app.tool.eraser = false; app.tool.stamp = null; updateUI(); },
   undo, clear: clearStrokes,
@@ -1723,6 +1788,7 @@ window.addEventListener('keydown', e => {
     case 'a': acts.format(); break;
     case 'd': acts.cartao(); break;
     case 'l': acts.spot(); break;
+    case 'y': acts.zona(); break;
     case 'e': acts.eraser(); break;
     case 'z': undo(); break;
     case 'c': clearStrokes(); break;
