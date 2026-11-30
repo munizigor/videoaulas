@@ -11,7 +11,7 @@ comentário quando não houver mais colchetes. Passou de umas 120 linhas, mover 
 docs/ e deixar só o ponteiro. Nunca criar outro CLAUDE.md (nem pelo /init).
 -->
 
-Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON. Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
+Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON, ou de um texto comum colado (a primeira linha vira o título e o resto aparece inteiro). Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
 
 ## Ficha do método
 
@@ -38,7 +38,7 @@ Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js`
 
 ## Arquitetura
 
-Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JSON com `meta` e `cenas`) passa pelo layout automático, que mede o texto e encaixa os blocos na área do quadro. O palco tem seis canvas empilhados: fundo, conteúdo, rabiscos, câmera, transição e efeitos. A gravação compõe esses canvas num canvas de 1080x1920 ou 1920x1080, junta o microfone e os sons do quadro e grava com o `MediaRecorder`. Ao parar, `Mp4Fix` remonta o MP4 fragmentado como MP4 comum antes de salvar. No 9:16 há dois modos: câmera no canto do quadro, ou câmera em tela cheia com o quadro num cartão (`emCartao`). Um segundo aparelho pode servir de mesa digitalizadora (`Mesa`): o mesmo site aberto pelo link do QR code (`#mesa=`), ligado ao quadro por WebRTC direto na rede local, sem servidor; o quadro manda a aula e o passo, a mesa manda os traços.
+Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JSON com `meta` e `cenas`; texto colado vira uma aula de uma cena em `textoParaAula`) passa pelo layout automático, que mede o texto e encaixa os blocos na área do quadro. O palco tem seis canvas empilhados: fundo, conteúdo, rabiscos, câmera, transição e efeitos. A gravação compõe esses canvas num canvas de 1080x1920 ou 1920x1080, junta o microfone e os sons do quadro e grava com o `MediaRecorder`. Ao parar, `Mp4Fix` remonta o MP4 fragmentado como MP4 comum antes de salvar. No 9:16 há dois modos: câmera no canto do quadro, ou câmera em tela cheia com o quadro num cartão (`emCartao`). Um segundo aparelho pode servir de mesa digitalizadora (`Mesa`): o mesmo site aberto pelo link do QR code (`#mesa=`), ligado ao quadro por WebRTC direto na rede local, sem servidor; o quadro manda a aula e o passo, a mesa manda os traços.
 
 ## Convenções do projeto
 

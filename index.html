@@ -186,7 +186,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
   <div class="grp" id="gMisc">
     <button data-act="mute" id="bMute" title="Som (M)">Som</button>
     <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
-    <button data-act="export" title="Ver, copiar, editar ou baixar o JSON da aula">Baixar JSON</button>
+    <button data-act="export" title="Colar o texto de uma questão, ou ver, copiar, editar e baixar o JSON da aula">Texto ou JSON</button>
     <button data-act="mesa" id="bMesa" title="Usar outro aparelho (celular ou tablet) como mesa digitalizadora">Mesa</button>
     <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
     <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
@@ -204,8 +204,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 
 <div class="modal" id="mJson">
   <div class="card">
-    <h2>JSON da aula</h2>
-    <p>Edite aqui e aplique, copie para guardar como modelo ou baixe o arquivo. Em visualizadores que bloqueiam download, use Copiar.</p>
+    <h2>Aula: texto ou JSON</h2>
+    <p>Para mostrar só um texto, apague o que está aqui, cole o texto (uma questão, por exemplo) e aplique: a primeira linha vira o título e o resto aparece inteiro no quadro. No computador, Ctrl+V com o quadro aberto faz o mesmo. O JSON também entra aqui: edite e aplique, copie para guardar como modelo ou baixe o arquivo. Em visualizadores que bloqueiam download, use Copiar.</p>
     <textarea id="taJson" spellcheck="false"></textarea>
     <div class="row">
       <button data-act="jsonApply">Aplicar no quadro</button>
@@ -244,6 +244,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>E</kbd><span>Borracha</span></div>
       <div><span>S Pen</span><span>Segure o botão lateral e passe a caneta para apagar</span></div>
       <div><kbd>Z</kbd><span>Desfaz (também Ctrl+Z)</span></div>
+      <div><kbd>Ctrl</kbd><kbd>V</kbd><span>Cola um texto no quadro: a primeira linha vira o título e o resto aparece inteiro</span></div>
       <div><kbd>C</kbd><span>Limpa os rabiscos da cena</span></div>
       <div><kbd>Shift</kbd><span>Segure e desenhe: giz efêmero</span></div>
       <div><kbd>V</kbd><kbd>X</kbd><span>Carimba V verde ou F coral</span></div>
@@ -512,6 +513,16 @@ function normalize(json){
   });
   return { meta, cenas };
 }
+// Texto comum vira uma aula de uma cena: a primeira linha é o título e o resto, um passo só.
+// O desenho do texto não quebra linha no "\n", então as linhas do resto se juntam com espaço.
+function textoParaAula(texto){
+  const linhas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  if (!linhas.length) throw new Error('Cole um texto ou o JSON da aula.');
+  const [titulo, ...resto] = linhas, corpo = resto.join(' ');
+  return { meta: { titulo }, cenas: [{ id: 'texto', titulo, layout: 'lista', passos: corpo ? [{ tipo: 'item', texto: corpo, cor: 'branco' }] : [] }] };
+}
+// O que começa com { ou [ é JSON (e o erro de JSON aparece); o resto é texto comum.
+const ehJson = texto => /^\s*[\[{]/.test(String(texto ?? ''));
 const semChaves = t => String(t ?? '').replace(/\{\{(.+?)\}\}/g, '$1');
 function resumoScene(){
   const L = app.lesson, passos = [];
@@ -1894,6 +1905,13 @@ function loadLesson(json, quiet){
   Snd.tune(); fit(); enterScene(); updateUI(); save();
   if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
 }
+// Carrega o que o professor colou. Texto comum já entra com tudo à vista, sem precisar avançar.
+function carregarColado(texto){
+  if (ehJson(texto)){ loadLesson(JSON.parse(texto)); return; }
+  loadLesson(textoParaAula(texto), true);
+  app.p = layoutScene(curScene()).actions.length; dirtyMain = true; updateUI(); save();
+  toast(`Texto no quadro: ${app.lesson.meta.titulo}.`);
+}
 function readFile(file){
   if (!file) return;
   const fr = new FileReader();
@@ -1959,7 +1977,7 @@ const acts = {
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
   help: () => { painelMais(false); openModal('#mHelp'); }, close: closeModals,
   mais: () => painelMais(!document.body.classList.contains('mais')),
-  jsonApply: () => { try { loadLesson(JSON.parse($('#taJson').value)); closeModals(); } catch (err){ toast('JSON inválido: ' + err.message, true); } },
+  jsonApply: () => { const t = $('#taJson').value; try { carregarColado(t); closeModals(); } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb(); },
   jsonDownload: () => {
@@ -2001,6 +2019,15 @@ window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventD
 window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop').classList.remove('on'); });
 window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('on'); readFile(e.dataTransfer.files[0]); });
+
+// colar texto ou JSON direto no quadro (Ctrl+V), fora das janelas e dos campos de texto
+window.addEventListener('paste', e => {
+  if (modalOpen() || Mesa.ehMesa()) return;
+  const alvo = e.target; if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+  const texto = e.clipboardData && e.clipboardData.getData('text/plain'); if (!texto || !texto.trim()) return;
+  e.preventDefault();
+  try { carregarColado(texto); } catch (err){ toast((ehJson(texto) ? 'JSON inválido: ' : 'Não foi possível colar: ') + err.message, true); }
+});
 
 // teclado
 window.addEventListener('keydown', e => {
