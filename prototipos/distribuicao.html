@@ -201,10 +201,10 @@ details{margin-top:10px;color:var(--tinta-2)} summary{cursor:pointer;font-size:1
   <button class="esp" data-esp="5" aria-pressed="true" title="Traço médio"><i style="width:8px;height:8px"></i></button>
   <button class="esp" data-esp="10" aria-pressed="false" title="Traço grosso"><i style="width:13px;height:13px"></i></button>
   <span class="sep"></span>
-  <button id="bBorracha" aria-pressed="false" title="Borracha" aria-label="Borracha"><svg viewBox="0 0 24 24"><path d="M7 20h10M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM10 9l5 5"/></svg></button>
+  <button id="bBorracha" aria-pressed="false" title="Borracha: passe sobre o traço para apagar" aria-label="Borracha"><svg viewBox="0 0 24 24"><path d="M7 20h10M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM10 9l5 5"/></svg></button>
   <button id="bEfemero" aria-pressed="false" title="Giz efêmero: o traço some sozinho" aria-label="Giz efêmero"><svg viewBox="0 0 24 24"><path d="M3 16c2-6 4-6 6 0s4 4 5-1"/><path d="M17 12h.01M19.5 9.5h.01M21 6.5h.01" stroke-width="2.6"/></svg></button>
   <div class="tem-balao">
-    <button id="bCarimbo" data-balao="pCarimbos" aria-expanded="false" title="Carimbos: V, F, certo e errado" aria-label="Carimbos"><b style="color:var(--verde)">V</b><b style="color:var(--coral)">F</b></button>
+    <button id="bCarimbo" data-balao="pCarimbos" aria-expanded="false" title="Carimbos: escolha V, F, certo ou errado e toque no quadro para marcar" aria-label="Carimbos"><b style="color:var(--verde)">V</b><b style="color:var(--coral)">F</b></button>
     <div class="balao lado" id="pCarimbos"><div class="linha">
       <button class="st v" data-demo="Carimbo V: toque no quadro para carimbar.">V</button><button class="st f" data-demo="Carimbo F: toque no quadro para carimbar.">F</button>
       <button class="st v" data-demo="Carimbo de certo: toque no quadro para carimbar.">✓</button><button class="st f" data-demo="Carimbo de errado: toque no quadro para carimbar.">✗</button>
@@ -362,6 +362,10 @@ cv.addEventListener('pointerdown', e => { fecharBaloes(); cv.setPointerCapture(e
 cv.addEventListener('pointermove', e => { if (!atual) return; atual.pts.push(pos(e)); redesenha(); });
 ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { const t = atual; atual = null; if (t && efemero()) setTimeout(() => { est.tracos = est.tracos.filter(x => x !== t); redesenha(); }, 2000); }));
 addEventListener('resize', ajustaRisco);
+
+/* aviso no primeiro toque: cada ferramenta da caneta diz o que faz na primeira vez */
+const jaViu = new Set();
+$$('#trilho button[title]:not(.cor):not(#bEfemero)').forEach(b => b.addEventListener('click', () => { if (jaViu.has(b.title)) return; jaViu.add(b.title); toast(b.title + '.'); }));
 
 desenhaAula(); caneta(); ajustaRisco();
 </script>
