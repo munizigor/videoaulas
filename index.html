@@ -34,6 +34,7 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #roteiroPos{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 12px var(--ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
 body.mesa #roteiro{display:none}
 #bRoteiro{display:inline-flex;align-items:center;gap:6px}
+#bTrocarGrav{display:none}
 @media (max-width:900px),(max-height:520px){ #roteiroTexto,#roteiroMedida{font-size:18px} #roteiro{padding:6px 44px 6px 10px} #roteiroMedida{left:10px;right:44px} }
 /* Topo (#37): preparar a aula */
 #topo{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--barra);border-bottom:1px solid var(--borda);white-space:nowrap;min-width:0}
@@ -128,6 +129,7 @@ body.mesa #gRec,body.mesa #bZona,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #t
 #bar{background:var(--barra);border-top:1px solid var(--borda);display:flex;gap:6px;align-items:center;padding:8px 12px;white-space:nowrap}
 body.rec #bar{display:none}
 body.rec{background:#000}
+body.rec #recDot{top:10px}
 body.rec #stage{box-shadow:none}
 .grp{display:flex;gap:4px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--borda)}
 #gMisc{border-right:0}
@@ -163,10 +165,11 @@ body.rec #stage{box-shadow:none}
   .rotulo{display:none}
   button{min-height:42px;padding:8px 12px;font-size:14px}
   button.nav{min-width:44px;font-size:16px}
-  #bPausar{padding:8px 10px}
+  #bPausar{padding:8px 10px;min-width:44px}
   #bGravar{min-height:42px;padding:8px 14px}
   #gNav #status{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:0 2px} /* dois ids: vence a largura mínima do computador */
   body.gravando #bCam{display:none} /* gravando, a câmera cede o lugar ao indicador de cena; a tecla W continua */
+  body.gravando #bTrocarGrav{display:inline-flex;align-items:center;justify-content:center} /* ...e no mesmo lugar entra o trocar câmera (#41) */
   #barMais{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--barra);border-top:1px solid var(--borda);box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:10px 10px 12px;flex-wrap:wrap;gap:10px 14px;max-height:min(70vh,440px);overflow-y:auto;white-space:normal;z-index:25}
   body.mais #barMais{display:flex}
   #barMais #gMenu{display:flex}
@@ -208,7 +211,7 @@ body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #alcaCartao i{display:block;width:36px;height:5px;border-radius:3px;background:#e6e9eb}
 body.cartao #alcaCartao{display:flex}
 body.gravando #alcaCartao{display:none}
-#recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
+#recDot{position:fixed;top:calc(var(--topoH,0px) + 10px);left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
 #recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
 body.gravando #recDot{display:flex}
 #contagem{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:700 min(30vw,220px) var(--ui);color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);z-index:45;pointer-events:none}
@@ -347,6 +350,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     </div>
    </div>
   </div>
+  <button data-act="trocarCam" id="bTrocarGrav" hidden title="Trocar entre a câmera da frente e a de trás (I)" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><path d="M9.5 13.5a2.8 2.8 0 0 1 4.6-1.6M14.5 12.8a2.8 2.8 0 0 1-4.6 1.6"/><path d="M14.6 10.6v1.5h-1.5M9.4 15.4v-1.5h1.5"/></svg></button>
   <button data-act="roteiro" id="bRoteiro" hidden title="Roteiro: a fala de cada passo no alto da tela, junto da lente; nunca entra no vídeo (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg><span class="rotulo">Roteiro</span></button>
   <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
   <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
@@ -415,6 +419,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
       <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+      <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
@@ -1223,7 +1228,7 @@ function explicaErroMidia(err, oque){
   return `Não foi possível usar ${oque.toLowerCase()}: ${(err && err.message) || n || 'erro desconhecido'}.`;
 }
 const Cam = {
-  on: false, mirror: true, stream: null, video: null, devices: [], idx: -1,
+  on: false, mirror: true, stream: null, video: null, devices: [], idx: -1, tras: false, mirrorFrente: true,
   async ligar(deviceId){
     if (!temMidia()){ toast(explicaErroMidia(null, 'Câmera'), true); return; }
     // No celular só uma câmera fica aberta por vez: a atual fecha antes de pedir a outra.
@@ -1245,6 +1250,7 @@ const Cam = {
       const atual = st.getVideoTracks()[0] && st.getVideoTracks()[0].getSettings().deviceId;
       this.idx = Math.max(0, this.devices.findIndex(d => d.deviceId === atual));
       st.getVideoTracks()[0].addEventListener('ended', () => { this.parar(); toast('A câmera foi desconectada.', true); });
+      this.ajustarEspelho(st.getVideoTracks()[0]);
     } catch (err){
       if (aberta && anterior && anterior !== deviceId){ // a outra não abriu: volta para a que estava
         toast('Não foi possível usar a outra câmera. Voltei para a anterior.', true);
@@ -1271,6 +1277,15 @@ const Cam = {
     c.font = '400 30px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ligue com o botão Câmera ou a tecla W', OW / 2, K.y / 2 + 26);
   },
   alternar(){ this.on ? this.parar() : this.ligar(); },
+  // A câmera de trás mostra o mundo, não o professor: sem espelho, a letra de um caderno sai certa no vídeo.
+  // Ao voltar para a da frente, o espelho volta como o professor tinha deixado.
+  ajustarEspelho(t){
+    const cfg = (t && t.getSettings && t.getSettings()) || {};
+    const tras = cfg.facingMode === 'environment' || /back|rear|tr[aá]s|traseira|environment/i.test((t && t.label) || '');
+    if (tras && !this.tras){ this.mirrorFrente = this.mirror; this.mirror = false; }
+    else if (!tras && this.tras) this.mirror = this.mirrorFrente;
+    this.tras = tras; updateUI();
+  },
   trocar(){ if (this.devices.length < 2){ toast('Só há uma câmera disponível.'); return; } this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId); },
   rect(){
     const R = reserva() || { x: SW * .72, y: SH * .66 }, m = 16;
@@ -1710,7 +1725,7 @@ const Rec = {
   tempo(){ return this.acum + (this.pausado ? 0 : performance.now() - this.t0); },
   relogio(){
     const t = Math.floor(this.tempo() / 1000), txt = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-    $('#recTempo').textContent = (this.pausado ? 'pausado · ' : '') + txt; $('#bGravar').textContent = '■ ' + txt;
+    $('#recTempo').textContent = (this.pausado ? 'pausado · ' : '') + txt; $('#bGravar').textContent = compacto() ? '■' : '■ ' + txt; $('#bGravar').setAttribute('aria-label', 'Parar a gravação (' + txt + ')'); // no celular o tempo fica no selo do alto
     this.confereAudio();
   },
   // O AudioContext anda no ritmo da placa de som. Se ele ficar para trás do relógio real,
@@ -1737,7 +1752,7 @@ const Rec = {
     if (this.mic){ this.mic.getTracks().forEach(t => t.stop()); this.mic = null; }
     if (this.wake){ this.wake.release().catch(() => {}); this.wake = null; }
     this.ativo = false; this.pausado = false; this.mr = null;
-    document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; dirtyMain = true; updateUI();
+    document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; $('#bGravar').removeAttribute('aria-label'); dirtyMain = true; updateUI();
   },
   async salvar(){
     const tipo = (this.mime || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
@@ -2037,7 +2052,7 @@ function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classLi
 function updateUI(){
   const sc = curScene(), L = layoutScene(sc);
   const cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
-  $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? `Cena ${cena} · ${passo}` : `Cena ${cena} · passo ${passo}`;
+  $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? (Rec.ativo ? `Cena ${cena}` : `Cena ${cena} · ${passo}`) : `Cena ${cena} · passo ${passo}`; // no celular, gravando, só a cena: cabe ao lado do trocar câmera
   $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
   $('#nomeTema').textContent = THEMES[app.theme].nome; $('#bTheme').setAttribute('aria-label', 'Tema: ' + THEMES[app.theme].nome); $('#nomeAula').textContent = app.lesson.meta.titulo || 'Aula sem título';
   document.querySelectorAll('#segFormato button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === app.format));
@@ -2051,8 +2066,8 @@ function updateUI(){
   const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
   $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
-  $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
-  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').setAttribute('aria-pressed', !app.muted);
+  $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
+  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
   $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
@@ -2299,7 +2314,7 @@ window.addEventListener('keydown', e => {
   if (e.altKey) return;
   if (Mesa.ehMesa() && [' ', 'ArrowRight', 'PageDown'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'next' }); return; }
   if (Mesa.ehMesa() && ['ArrowLeft', 'PageUp'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'prev' }); return; }
-  if (Mesa.ehMesa() && ['r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c', 'o'].includes(k)) return; // a mesa só escreve: o quadro conduz
+  if (Mesa.ehMesa() && ['r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c', 'o', 'i'].includes(k)) return; // a mesa só escreve: o quadro conduz
   let hit = true;
   switch (k){
     case ' ': case 'ArrowRight': case 'PageDown': next(); break;
@@ -2321,6 +2336,7 @@ window.addEventListener('keydown', e => {
     case 'm': acts.mute(); break;
     case 'h': acts.rec(); break;
     case 'o': acts.roteiro(); break;
+    case 'i': acts.trocarCam(); break;
     case 'w': acts.cam(); break;
     case 'b': if (Cam.on) Fundo.alternar(); break;
     case 'g': acts.gravar(); break;
