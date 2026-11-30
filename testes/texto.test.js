@@ -23,9 +23,11 @@ const AVISOS = `window.__avisos = []; document.addEventListener('DOMContentLoade
 const aulaSalva = pagina => pagina.evaluate(() => JSON.parse(localStorage.getItem('quadro-aulas:v2')).lesson);
 const status = pagina => pagina.evaluate(() => document.querySelector('#status').textContent);
 
-// Abre a janela pelo botão da barra, troca o conteúdo pelo texto e aplica, como o professor faz.
+// Desde o #37 a janela do JSON abre pelo painel "Aula" do topo, em "Avançado".
+const abrirJanelaJson = async pagina => { await pagina.click('#bAula'); await pagina.click('[data-act="export"]'); };
+// Abre a janela, troca o conteúdo pelo texto e aplica, como o professor faz.
 async function colarNaJanela(pagina, texto){
-  await pagina.click('[data-act="export"]');
+  await abrirJanelaJson(pagina);
   await pagina.fill('#taJson', texto);
   await pagina.click('[data-act="jsonApply"]');
 }
@@ -81,7 +83,7 @@ test('Ctrl+V no quadro carrega o texto; dentro da janela só cola na caixa', asy
     await app.pagina.waitForFunction(() => JSON.parse(localStorage.getItem('quadro-aulas:v2')).lesson.cenas[0].id === 'texto');
     assert.match(await status(app.pagina), /passo 1\/1/);
 
-    await app.pagina.click('[data-act="export"]');
+    await abrirJanelaJson(app.pagina);
     const antes = await aulaSalva(app.pagina);
     await app.pagina.fill('#taJson', '');
     await app.pagina.focus('#taJson');
@@ -119,7 +121,7 @@ test('a aula de texto fica salva ao reabrir e aparece como JSON na janela', asyn
     await colarNaJanela(app.pagina, QUESTAO);
     await app.pagina.reload();
     await app.pagina.waitForFunction(() => document.querySelector('#status').textContent.length > 0);
-    await app.pagina.click('[data-act="export"]');
+    await abrirJanelaJson(app.pagina);
     const json = JSON.parse(await app.pagina.inputValue('#taJson'));
     assert.strictEqual(json.cenas[0].titulo, 'Questão 1 — Cebraspe | MPE-SC | Promotor de Justiça | 2023');
     assert.match(json.cenas[0].passos[0].texto, /^O texto constitucional/);
