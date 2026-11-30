@@ -67,19 +67,21 @@ test('modo cartão: a tela mostra o cartão por cima da câmera', async () => {
   } finally { await app.fechar(); }
 });
 
-// #15 e #19: o botão escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a
+// #15 e #19: o balão da câmera escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a
 // gravação, para o desenho e para a próxima abertura do app. Nos extremos o cartão fica a 3% da
-// borda: baixo vai de 1328 a 1862 no vídeo; alto vai de 58 a 592.
-test('modo cartão: o cartão muda de posição pelo botão e a escolha fica guardada', async () => {
+// borda: baixo vai de 1328 a 1862 no vídeo; alto vai de 58 a 592. Desde o #36 a escolha é direta,
+// no balão do botão Câmera, e não mais um botão que gira entre as três.
+const abrirBalaoCam = async p => { if (!await p.locator('#pCam').evaluate(b => b.classList.contains('on'))) await p.click('#bCam'); };
+const posicao = async (p, nome) => { await abrirBalaoCam(p); await p.click(`#segTam button:has-text("${nome}")`); };
+const posicaoAtual = async p => { await abrirBalaoCam(p); return p.locator('#segTam [aria-pressed="true"]').textContent(); };
+test('modo cartão: o cartão muda de posição pelo balão da câmera e a escolha fica guardada', async () => {
   const app = await abrir(srv.url);
   try {
     const p = app.pagina;
     await p.keyboard.press('w'); await p.waitForTimeout(1500);
     await p.keyboard.press('d'); await p.waitForTimeout(800);
-    const botao = p.locator('#bCamTam');
-    await p.evaluate(() => document.body.classList.add('mais')); // no celular o botão fica no painel "Mais"
-    assert.match(await botao.textContent(), /meio/i);
-    await botao.click(); assert.match(await botao.textContent(), /baixo/i);
+    assert.match(await posicaoAtual(p), /meio/i);
+    await posicao(p, 'Embaixo'); assert.match(await posicaoAtual(p), /embaixo/i);
     await p.waitForTimeout(800);
     const r = await p.locator('#cDraw').boundingBox();
     await p.mouse.move(r.x + r.width * .25, r.y + r.height * .75); await p.mouse.down();
@@ -91,16 +93,15 @@ test('modo cartão: o cartão muda de posição pelo botão e a escolha fica gua
     assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1729: ${JSON.stringify(f.faixas[2])}`);
     assert.ok(verde(f.faixas[3].media), `abaixo do cartão baixo sobra uma margem de câmera: ${JSON.stringify(f.faixas[3])}`);
     // alto, conferido na tela: o cartão ocupa de 3% a 31% da altura do palco
-    await botao.click(); assert.match(await botao.textContent(), /alto/i);
+    await posicao(p, 'No alto'); assert.match(await posicaoAtual(p), /alto/i);
     await p.waitForTimeout(800);
     const st = await p.locator('#stage').boundingBox(), faixa = y => corDaTela(p, st.x + st.width * .4, st.y + st.height * y, st.width * .2, st.height * .015);
     assert.ok(verde(await faixa(.005)), 'acima do cartão alto sobra uma margem de câmera');
     assert.ok(quadroNegro(await faixa(.2)), `com o cartão alto, 20% da altura deveria ser o quadro: ${await faixa(.2)}`);
     assert.ok(verde(await faixa(.33)), `com o cartão alto, 33% da altura deveria ser câmera: ${await faixa(.33)}`);
-    await botao.click(); await botao.click(); assert.match(await botao.textContent(), /baixo/i);
+    await posicao(p, 'Embaixo'); assert.match(await posicaoAtual(p), /embaixo/i);
     await p.reload(); await p.waitForTimeout(1000);
-    await p.evaluate(() => document.body.classList.add('mais'));
-    assert.match(await p.locator('#bCamTam').textContent(), /baixo/i, 'a posição deveria continuar depois de abrir o app de novo');
+    assert.match(await posicaoAtual(p), /embaixo/i, 'a posição deveria continuar depois de abrir o app de novo');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
