@@ -7,10 +7,11 @@ const fs = require('node:fs');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
-// Celular simulado: duas câmeras (frente verde, trás vermelha), só uma aberta por vez, como no Android.
-// Cada imagem tem uma faixa branca à esquerda, para ver no vídeo se ela saiu espelhada.
-// O microfone vem de um oscilador, para a gravação ter som como num aparelho de verdade.
-function celular(cameras){
+// Celular simulado: câmeras da frente (verdes) e de trás (vermelha a principal, azul a de zoom), só uma
+// aberta por vez, como no Android. Pedir um lado (facingMode exato) abre a primeira câmera daquele lado.
+// Cada imagem tem uma faixa branca à esquerda, para ver no vídeo se ela saiu espelhada. O microfone vem de
+// um oscilador. Com atraso, a câmera demora a abrir, como num aparelho de verdade.
+function celular(cameras, atraso = 0){
   return `(() => {
   const md = navigator.mediaDevices, abertas = [], cams = ${JSON.stringify(cameras)};
   window.__falhar = null;
@@ -18,17 +19,23 @@ function celular(cameras){
   md.enumerateDevices = async () => [...cams.map(id => ({ kind: 'videoinput', deviceId: id, label: '' })), { kind: 'audioinput', deviceId: 'mic', label: '' }];
   md.getUserMedia = async c => {
     if (c.audio && !c.video){ const ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; }
-    const id = (c.video && c.video.deviceId && c.video.deviceId.exact) || cams[0];
+    const lado = id => id.startsWith('tras') ? 'environment' : 'user';
+    const pedeLado = c.video && c.video.facingMode && c.video.facingMode.exact;
+    const id = (c.video && c.video.deviceId && c.video.deviceId.exact) || (pedeLado ? cams.find(k => lado(k) === pedeLado) : cams[0]);
+    if (!id) throw new DOMException('Sem câmera desse lado', 'OverconstrainedError');
     if (abertas.some(t => t.readyState === 'live') || id === window.__falhar) throw new DOMException('Could not start video source', 'NotReadableError');
+    if (${atraso}) await new Promise(ok => setTimeout(ok, ${atraso}));
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 480; const x = cv.getContext('2d');
-    setInterval(() => { x.fillStyle = id === 'tras' ? '#c00' : '#0c0'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.fillRect(0, 0, 290, 120); }, 50);
+    setInterval(() => { x.fillStyle = id === 'tras' ? '#c00' : id === 'tras-zoom' ? '#00c' : '#0c0'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.fillRect(0, 0, 290, 120); }, 50);
     const st = cv.captureStream(15), t = st.getVideoTracks()[0], orig = t.getSettings.bind(t);
-    t.getSettings = () => ({ ...orig(), deviceId: id, facingMode: id === 'tras' ? 'environment' : 'user' }); t.__id = id; abertas.push(t);
+    t.getSettings = () => ({ ...orig(), deviceId: id, facingMode: lado(id) }); t.__id = id; abertas.push(t);
     return st;
   };
 })();`;
 }
 const DUAS = celular(['frente', 'tras']), UMA = celular(['frente']);
+// como o celular do Navegador: duas frontais iguais e duas traseiras (a principal e a de zoom)
+const QUATRO = celular(['frente', 'frente2', 'tras', 'tras-zoom']), QUATRO_LENTO = celular(['frente', 'frente2', 'tras', 'tras-zoom'], 1200);
 
 const dentro = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); if (!el) return false; const r = el.getBoundingClientRect();
   return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5; }, sel);
@@ -158,6 +165,38 @@ test('no computador, a tecla I troca a câmera', async () => {
     assert.strictEqual(await p.evaluate(() => window.__vivas()), 'tras');
     await p.keyboard.press('i'); await p.waitForTimeout(800);
     assert.strictEqual(await p.evaluate(() => window.__vivas()), 'frente');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('num celular com quatro câmeras, um toque vira para trás e outro volta para a frente', async () => {
+  const app = await abrir(srv.url, { largura: 390, altura: 844, antes: QUATRO });
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(800);
+    await comecarGravacao(p); await p.waitForTimeout(600);
+    for (const esperada of ['tras', 'frente', 'tras', 'frente']){
+      await p.click('#bTrocarGrav'); await p.waitForTimeout(700);
+      assert.strictEqual(await p.evaluate(() => window.__vivas()), esperada, `cada toque deveria virar de lado, para a câmera principal (${esperada})`);
+    }
+    await pararGravacao(p);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('enquanto a outra câmera abre, o vídeo segura o último quadro em vez de ficar preto', async () => {
+  const app = await abrir(srv.url, { largura: 390, altura: 844, antes: QUATRO_LENTO });
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(2000);
+    await p.keyboard.press('d'); await p.waitForTimeout(2500); // em tela cheia a câmera reabre com resolução maior
+    await comecarGravacao(p); await p.waitForTimeout(2000);
+    await p.click('#bTrocarGrav'); await p.waitForTimeout(3000);
+    const bytes = await pararGravacao(p);
+    const instantes = [2.2, 2.5, 2.8, 3.1, 3.4, 3.7, 4.5];
+    const fotos = await quadros(p, bytes, instantes);
+    fotos.forEach((f, i) => assert.ok(verde(f.centro) || vermelho(f.centro), `em ${instantes[i]}s a câmera não pode ficar preta: ${JSON.stringify(f.centro)}`));
+    assert.ok(vermelho(fotos[fotos.length - 1].centro), 'no fim, a câmera de trás');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });

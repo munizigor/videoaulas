@@ -1229,21 +1229,24 @@ function explicaErroMidia(err, oque){
 }
 const Cam = {
   on: false, mirror: true, stream: null, video: null, devices: [], idx: -1, tras: false, mirrorFrente: true,
-  async ligar(deviceId){
+  // alvo: o id de uma câmera, { lado: 'user' | 'environment' } para pedir a principal de um lado, ou nada (a da frente)
+  async ligar(alvo){
     if (!temMidia()){ toast(explicaErroMidia(null, 'Câmera'), true); return; }
     // No celular só uma câmera fica aberta por vez: a atual fecha antes de pedir a outra.
     const aberta = this.stream, tAberta = aberta && aberta.getVideoTracks()[0];
     const anterior = tAberta ? tAberta.getSettings().deviceId : null;
-    if (aberta){ aberta.getTracks().forEach(t => t.stop()); this.stream = null; }
+    if (aberta){ aberta.getTracks().forEach(t => t.stop()); this.stream = null; this.trocando = true; } // trocando: o vídeo segura o último quadro em vez de ficar preto
     try {
       // Em tela cheia a imagem é ampliada bem mais: pede resolução maior.
       const res = emCartao() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
-      const video = deviceId ? { deviceId: { exact: deviceId }, ...res } : { facingMode: 'user', ...res };
+      const video = typeof alvo === 'string' ? { deviceId: { exact: alvo }, ...res } : { facingMode: alvo && alvo.lado ? { exact: alvo.lado } : 'user', ...res };
       const st = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       this.parar(true);
       this.stream = st;
       const v = this.video || (this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true }));
       v.setAttribute('playsinline', ''); v.srcObject = st; await v.play().catch(() => {});
+      if (v.readyState < 2) await new Promise(ok => { v.addEventListener('loadeddata', ok, { once: true }); setTimeout(ok, 2000); });
+      this.trocando = false;
       this.on = true; dirtyMain = true;
       if (Fundo.quer) Fundo.carregar().catch(err => Fundo.falhou(err));
       try { this.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (_){ this.devices = []; }
@@ -1252,7 +1255,8 @@ const Cam = {
       st.getVideoTracks()[0].addEventListener('ended', () => { this.parar(); toast('A câmera foi desconectada.', true); });
       this.ajustarEspelho(st.getVideoTracks()[0]);
     } catch (err){
-      if (aberta && anterior && anterior !== deviceId){ // a outra não abriu: volta para a que estava
+      this.trocando = false;
+      if (aberta && anterior && anterior !== alvo){ // a outra não abriu: volta para a que estava
         toast('Não foi possível usar a outra câmera. Voltei para a anterior.', true);
         await this.ligar(anterior); return;
       }
@@ -1286,13 +1290,22 @@ const Cam = {
     else if (!tras && this.tras) this.mirror = this.mirrorFrente;
     this.tras = tras; updateUI();
   },
-  trocar(){ if (this.devices.length < 2){ toast('Só há uma câmera disponível.'); return; } this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId); },
+  // Um toque vira de lado: o celular pode ter várias câmeras de cada lado (grande-angular, zoom, duas
+  // frontais iguais), e percorrer a lista exigia vários toques. Quando a câmera diz o lado, pede a principal
+  // do outro lado; sem essa informação (webcams de computador), percorre a lista como antes.
+  trocar(){
+    if (this.devices.length < 2){ toast('Só há uma câmera disponível.'); return; }
+    const t = this.stream && this.stream.getVideoTracks()[0], lado = t && t.getSettings ? t.getSettings().facingMode : null;
+    if (lado === 'user' || lado === 'environment'){ this.ligar({ lado: lado === 'user' ? 'environment' : 'user' }); return; }
+    this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId);
+  },
   rect(){
     const R = reserva() || { x: SW * .72, y: SH * .66 }, m = 16;
     return { x: R.x + m, y: R.y + m, w: SW - FRAME - R.x - 2 * m, h: SH - FRAME - R.y - 2 * m };
   },
   draw(){
     const v = this.video, c = cx.cam;
+    if (this.trocando) return; // durante a troca fica o último quadro da câmera anterior
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height);
     if (!v || v.readyState < 2 || !v.videoWidth) return;
     if (emCartao()) return this.drawCheia(v, c);
