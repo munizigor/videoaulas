@@ -29,7 +29,7 @@ As skills (`/demanda`, `/desenvolver`, `/descoberta`, `/processo`) leem daqui o 
 
 ## Stack
 
-Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o MediaPipe (recorte de fundo e detector de rosto) carrega quando a opção é ligada, e o gerador e o leitor de QR code (qrcode-generator e jsQR) carregam quando o professor toca em Mesa. Nos testes, o gerador vem do `node_modules` (dependência de desenvolvimento) e o leitor é simulado. Desvio daqui para frente é decisão do Navegador.
+Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o MediaPipe (recorte de fundo) carrega quando a opção é ligada, e o gerador e o leitor de QR code (qrcode-generator e jsQR) carregam quando o professor toca em Mesa. Nos testes, o gerador vem do `node_modules` (dependência de desenvolvimento) e o leitor é simulado. Desvio daqui para frente é decisão do Navegador.
 
 ## Comandos
 
