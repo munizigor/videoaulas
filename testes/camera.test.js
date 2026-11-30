@@ -32,7 +32,7 @@ test('trocar de câmera fecha a atual antes de abrir a outra', async () => {
     const p = app.pagina;
     await p.keyboard.press('w'); await p.waitForTimeout(800);
     assert.strictEqual(await camAtiva(p), 'frente');
-    await p.evaluate(() => document.body.classList.add('mais'));
+    await p.click('#bCam'); // trocar de câmera fica no balão da câmera (#36)
     await p.click('#bTrocar'); await p.waitForTimeout(800);
     assert.strictEqual(await avisoDeErro(p), '', 'a troca não deveria dar erro');
     assert.strictEqual(await camAtiva(p), 'tras');
@@ -47,7 +47,8 @@ test('se a outra câmera não abrir, a anterior volta e o professor é avisado',
   try {
     const p = app.pagina;
     await p.keyboard.press('w'); await p.waitForTimeout(800);
-    await p.evaluate(() => { window.__falhar = 'tras'; document.body.classList.add('mais'); });
+    await p.evaluate(() => { window.__falhar = 'tras'; });
+    await p.click('#bCam');
     await p.click('#bTrocar'); await p.waitForTimeout(800);
     assert.match(await avisoDeErro(p), /câmera/i, 'deveria avisar que não conseguiu trocar');
     assert.strictEqual(await camAtiva(p), 'frente', 'a câmera anterior deveria voltar');

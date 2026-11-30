@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo da tela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+Protótipo DESCARTÁVEL da nova distribuição da tela do Quadro de Aulas.
+Testa uma hipótese: com três regiões (topo para preparar, lateral para riscar, base para apresentar
+e gravar), o professor acha Gravar, a câmera e a caneta sem rolar a barra e sem decorar atalhos.
+Não grava vídeo, não liga a câmera e não salva nada. O que for validado será feito de novo,
+direito, dentro do index.html.
+-->
+<style>
+:root{
+  --fundo:#0e1113; --barra:#171b1e; --borda:#2a3136; --tinta:#e6e9eb; --tinta-2:#98a2a9; --acento:#f2a03d; --grava:#d93a3a;
+  --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --giz:"Kalam","Segoe Print","Comic Sans MS",cursive;
+  --branco:#f3efe4; --amarelo:#ffe169; --azul:#8fd0ff; --verde:#a3e68f; --coral:#ff9480;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:grid;grid-template:"topo topo" auto "trilho palco" 1fr "base base" auto / auto 1fr;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;background:#1f2529;border:1px solid var(--borda);border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:36px}
+button:hover{background:#262d32}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+button[aria-pressed="true"],button[aria-expanded="true"]{border-color:var(--acento);color:var(--acento)}
+button:disabled{opacity:.4;cursor:not-allowed}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sep{width:1px;align-self:stretch;background:var(--borda);margin:4px 2px}
+.vazio{flex:1}
+.rot{font-size:11px;color:var(--tinta-2);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 6px}
+.rot:first-child{margin-top:0}
+
+/* topo: preparar */
+#topo{grid-area:topo;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--barra);border-bottom:1px solid var(--borda);min-width:0}
+#topo>*{flex:none} #topo>.tem-balao:first-child{flex:0 1 auto} #topo>.vazio{flex:1}
+#trilho>*{flex:none}
+#bAula{max-width:min(46vw,420px);min-width:0;width:100%}
+#bAula span{overflow:hidden;text-overflow:ellipsis}
+#bAula small{color:var(--tinta-2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:8px 10px}
+.seg button[aria-pressed="true"]{background:var(--acento);color:#1a1205;font-weight:600}
+#aviso{font-size:12px;color:var(--tinta-2);border:1px dashed var(--borda);border-radius:6px;padding:4px 8px;white-space:nowrap}
+
+/* lateral: riscar */
+#trilho{grid-area:trilho;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;background:var(--barra);border-right:1px solid var(--borda);overflow:auto}
+#trilho button{width:40px;height:40px;min-height:0;padding:0}
+#trilho .sep{width:auto;height:1px;align-self:stretch;margin:2px 4px}
+.cor{border-radius:50%!important;width:30px!important;height:30px!important;border:2px solid transparent!important}
+.cor[aria-pressed="true"]{border-color:var(--tinta)!important;box-shadow:0 0 0 2px var(--barra),0 0 0 4px var(--acento)}
+.esp i{display:block;border-radius:50%;background:currentColor}
+#bCorAtual{display:none} #trilho>.tem-balao:first-child{display:none}
+
+/* palco */
+#palco{grid-area:palco;display:grid;place-items:center;padding:12px;min-width:0;min-height:0;container-type:size;position:relative}
+#video{position:relative;aspect-ratio:16/9;width:min(100cqw,100cqh*16/9);container-type:inline-size;border-radius:6px;overflow:hidden;display:grid;place-items:center}
+body.f916 #video{aspect-ratio:9/16;width:min(100cqw,100cqh*9/16)}
+#lousa{position:relative;width:100%;height:100%;background:radial-gradient(120% 90% at 30% 20%,#2c3a36,#1d2623);border:1.6cqw solid #8a5a2b;border-radius:4px;color:var(--branco);font-family:var(--giz);padding:4cqw 5cqw;overflow:hidden;touch-action:none}
+body.branco #lousa{background:linear-gradient(#fbfcfd,#eef1f4);border-color:#b9c0c8;color:#1f2a44}
+body.cheia #video{background:linear-gradient(160deg,#35584a,#1b2a33)}
+body.cheia #lousa{width:88%;height:auto;aspect-ratio:16/9;box-shadow:0 1.5cqw 4cqw rgba(0,0,0,.5)}
+#lousa h1{font-size:4.2cqw;margin:0 0 1cqw;line-height:1.15;border-bottom:.4cqw solid var(--amarelo);display:inline-block;padding-bottom:.6cqw}
+body.f916 #lousa h1{font-size:6.4cqw}
+#lousa .rede{font:600 1.8cqw var(--ui);color:var(--amarelo);margin-bottom:.6cqw}
+body.f916 #lousa .rede{font-size:3cqw}
+#passos{list-style:none;margin:1.5cqw 0 0;padding:0;font-size:3.4cqw;line-height:1.35}
+body.f916 #passos{font-size:5.2cqw}
+body.cheia #lousa h1{font-size:3.6cqw} body.cheia #passos{font-size:3cqw} body.cheia #lousa .rede{font-size:1.8cqw}
+#passos li{margin:1.2cqw 0;padding-left:3cqw;position:relative;transition:opacity .25s}
+#passos li::before{content:"";position:absolute;left:.6cqw;top:.62em;width:1cqw;height:1cqw;border-radius:50%;background:currentColor}
+#passos li.oculto{opacity:0}
+#risco{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#cam{position:absolute;right:1.6cqw;bottom:1.6cqw;width:26cqw;aspect-ratio:4/3;border-radius:1.2cqw;background:linear-gradient(160deg,#35584a,#1b2a33);border:.3cqw solid #8a5a2b;display:none;place-items:center;color:#cfe;font:600 1.6cqw var(--ui);text-align:center}
+body.f916 #cam{width:40cqw;font-size:2.6cqw}
+#cam.G{width:36cqw} #cam.P{width:19cqw} body.f916 #cam.G{width:96.8cqw} body.f916 #cam.P{width:28cqw}
+body.cam:not(.cheia) #cam{display:grid}
+#semCam{position:absolute;top:6%;left:0;right:0;text-align:center;font:600 3.4cqw var(--ui);color:#cfe;display:none}
+body.cheia #semCam{display:block}
+#zona{position:absolute;inset:0;pointer-events:none;display:none}
+#zona::before,#zona::after{content:"";position:absolute;background:rgba(242,160,61,.22);border:1px dashed var(--acento)}
+#zona::before{left:0;right:0;bottom:0;height:20%} #zona::after{right:0;top:35%;bottom:20%;width:14%}
+body.f916.zona #zona{display:block}
+#recDot{position:absolute;top:18px;left:18px;background:rgba(0,0,0,.7);border-radius:99px;padding:4px 10px;font-weight:600;font-variant-numeric:tabular-nums;display:none;align-items:center;gap:6px}
+#recDot i{width:9px;height:9px;border-radius:50%;background:var(--grava)}
+body.gravando #recDot{display:flex}
+
+/* base: apresentar e gravar */
+#base{grid-area:base;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--barra);border-top:1px solid var(--borda);min-width:0}
+.nav{min-width:52px;min-height:44px;font-size:16px}
+#status{color:var(--tinta-2);font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap}
+#bGravar{background:var(--grava);border-color:var(--grava);color:#fff;font-weight:600;min-height:44px;padding:8px 20px;font-size:15px}
+#bGravar:hover{background:#e54949}
+#bGravar i{width:11px;height:11px;border-radius:50%;background:#fff;display:block}
+body.gravando #bGravar i{border-radius:2px}
+#bPausar{display:none;min-height:44px} body.gravando #bPausar{display:inline-flex}
+#bCam,#bMais{min-height:44px}
+#bZona{display:none} body.f916 #bZona{display:inline-flex}
+.centro{display:flex;gap:8px;align-items:center}
+
+/* balões */
+.tem-balao{position:relative;display:inline-flex;min-width:0}
+.balao{position:absolute;z-index:20;background:#1b2024;border:1px solid var(--borda);border-radius:12px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:none;min-width:240px}
+.balao.on{display:block}
+.balao.baixo{top:calc(100% + 8px);left:0}
+.balao.baixo.dir{left:auto;right:0}
+.balao.cima{bottom:calc(100% + 10px);left:50%;transform:translateX(-50%)}
+.balao.cima.dir{left:auto;right:0;transform:none}
+.balao.lado{left:calc(100% + 10px);top:0;min-width:0}
+.balao .linha{display:flex;gap:6px;flex-wrap:wrap}
+.balao .col{display:flex;flex-direction:column;gap:6px}
+.balao .col button{justify-content:flex-start}
+.balao p{margin:0 0 8px;color:var(--tinta-2);font-size:13px}
+#pAula{width:min(92vw,440px)}
+#pAula textarea{width:100%;min-height:120px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:8px;padding:10px;font:14px/1.45 var(--ui);resize:vertical}
+#pAula .primario{background:var(--acento);border-color:var(--acento);color:#1a1205;font-weight:600}
+details{margin-top:10px;color:var(--tinta-2)} summary{cursor:pointer;font-size:13px}
+.so-estreito{display:none!important}
+.st{font-weight:700;width:40px}.st.v{color:var(--verde)}.st.f{color:var(--coral)}
+#topoMenu{display:none}
+
+/* celular e janela estreita */
+@media (max-width:760px){
+  body{grid-template:"topo" auto "palco" 1fr "trilho" auto "base" auto / 1fr}
+  #aviso,.so-largo{display:none!important}
+  #topoMenu{display:inline-flex}
+  #trilho{flex-direction:row;border-right:0;border-top:1px solid var(--borda);padding:6px 10px;justify-content:space-between;overflow:visible}
+  #trilho .sep{display:none}
+  #trilho .cor{display:none}
+  #bCorAtual{display:inline-flex} #trilho>.tem-balao:first-child{display:inline-flex}
+  #bCorAtual i{width:22px;height:22px;border-radius:50%;display:block;border:2px solid var(--tinta)}
+  .esp:not([aria-pressed="true"]){display:none}
+  #palco{padding:8px}
+  #base{gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  #status{font-size:12px;padding:0 2px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .nav{min-width:44px} #base>.vazio{display:none} #bZona{display:none!important} .so-estreito{display:inline-flex!important}
+  #bGravar{padding:8px 12px} #bCam,#bMais,#bPausar{padding:8px 10px}
+  .rotulo{display:none}
+  .balao{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(118px + env(safe-area-inset-bottom))!important;transform:none!important;width:auto!important;max-height:60dvh;overflow:auto}
+  .balao.baixo{top:56px!important;bottom:auto!important}
+}
+@media (max-width:1000px){ #aviso{display:none} }
+/* celular deitado: a lateral vira duas colunas para caber na altura */
+@media (max-height:520px) and (min-width:761px){
+  #trilho{display:grid;grid-template-columns:auto auto;gap:4px;padding:6px;align-content:start;justify-items:center}
+  #trilho .sep{display:none} #trilho button{width:34px;height:34px} .cor{width:26px!important;height:26px!important;margin:4px}
+  #base,#topo{padding-top:5px;padding-bottom:5px} .nav,#bGravar,#bCam,#bMais,#bPausar{min-height:38px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPO: preparar a aula -->
+<header id="topo">
+  <div class="tem-balao">
+    <button id="bAula" data-balao="pAula" aria-expanded="false" title="Trocar a aula: colar um texto, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="balao baixo" id="pAula">
+      <div class="rot">Colar um texto</div>
+      <p>A primeira linha vira o título e o resto aparece inteiro no quadro.</p>
+      <textarea id="taTexto" placeholder="Questão 1 — Cebraspe | MPE-SC | 2023&#10;O texto constitucional permite..."></textarea>
+      <div class="linha" style="margin-top:8px"><button class="primario" id="bAplicar">Mostrar no quadro</button></div>
+      <div class="rot">Ou escolher uma aula</div>
+      <div class="linha"><button id="bArquivo">Abrir arquivo</button><button id="bModelo">Aula modelo</button></div>
+      <details><summary>Avançado: ver e editar o JSON da aula</summary><p style="margin-top:8px">Aqui ficam o editor do JSON, Copiar e Baixar arquivo, como na janela de hoje.</p></details>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="Formato do vídeo">
+    <button data-formato="9:16" aria-pressed="false" title="Vertical: Instagram, TikTok e WhatsApp">9:16</button>
+    <button data-formato="16:9" aria-pressed="true" title="Horizontal: YouTube">16:9</button>
+  </div>
+  <button id="bTema" class="so-largo" title="Trocar entre quadro-negro e quadro-branco"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span>Quadro-negro</span></button>
+  <span class="vazio"></span>
+  <span id="aviso">Protótipo: nada é gravado nem salvo</span>
+  <button class="so-largo" data-demo="Mesa: abre o QR code para ligar o outro aparelho." title="Usar o celular ou o tablet como mesa digitalizadora"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M14 9l-4 4"/></svg><span>Mesa</span></button>
+  <button class="so-largo" data-demo="Tela cheia." title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="so-largo" data-demo="Ajuda: atalhos de teclado e dicas." title="Ajuda e atalhos" aria-label="Ajuda">?</button>
+  <div class="tem-balao">
+    <button id="topoMenu" data-balao="pTopo" aria-expanded="false" aria-label="Mais opções da aula"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    <div class="balao baixo dir" id="pTopo"><div class="col">
+      <button id="bTema2">Trocar o tema do quadro</button>
+      <button data-demo="Mesa: abre o QR code para ligar o outro aparelho.">Mesa digitalizadora</button>
+      <button data-demo="Tela cheia.">Tela cheia</button>
+      <button data-demo="Ajuda: atalhos de teclado e dicas.">Ajuda</button>
+    </div></div>
+  </div>
+</header>
+
+<!-- LATERAL: riscar -->
+<aside id="trilho" aria-label="Caneta">
+  <div class="tem-balao">
+    <button id="bCorAtual" data-balao="pCores" aria-expanded="false" title="Cor do traço" aria-label="Cor do traço"><i></i></button>
+    <div class="balao lado" id="pCores"><div class="linha" id="coresBalao"></div></div>
+  </div>
+  <span id="cores" style="display:contents"></span>
+  <span class="sep"></span>
+  <button class="esp" data-esp="2" aria-pressed="false" title="Traço fino"><i style="width:4px;height:4px"></i></button>
+  <button class="esp" data-esp="5" aria-pressed="true" title="Traço médio"><i style="width:8px;height:8px"></i></button>
+  <button class="esp" data-esp="10" aria-pressed="false" title="Traço grosso"><i style="width:13px;height:13px"></i></button>
+  <span class="sep"></span>
+  <button id="bBorracha" aria-pressed="false" title="Borracha: passe sobre o traço para apagar" aria-label="Borracha"><svg viewBox="0 0 24 24"><path d="M7 20h10M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM10 9l5 5"/></svg></button>
+  <button id="bEfemero" aria-pressed="false" title="Giz efêmero: o traço some sozinho" aria-label="Giz efêmero"><svg viewBox="0 0 24 24"><path d="M3 16c2-6 4-6 6 0s4 4 5-1"/><path d="M17 12h.01M19.5 9.5h.01M21 6.5h.01" stroke-width="2.6"/></svg></button>
+  <div class="tem-balao">
+    <button id="bCarimbo" data-balao="pCarimbos" aria-expanded="false" title="Carimbos: escolha V, F, certo ou errado e toque no quadro para marcar" aria-label="Carimbos"><b style="color:var(--verde)">V</b><b style="color:var(--coral)">F</b></button>
+    <div class="balao lado" id="pCarimbos"><div class="linha">
+      <button class="st v" data-demo="Carimbo V: toque no quadro para carimbar.">V</button><button class="st f" data-demo="Carimbo F: toque no quadro para carimbar.">F</button>
+      <button class="st v" data-demo="Carimbo de certo: toque no quadro para carimbar.">✓</button><button class="st f" data-demo="Carimbo de errado: toque no quadro para carimbar.">✗</button>
+    </div></div>
+  </div>
+  <span class="sep"></span>
+  <button id="bDesfazer" title="Desfazer o último traço" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="bLimpar" title="Limpar os rabiscos da cena" aria-label="Limpar"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+</aside>
+
+<!-- PALCO -->
+<main id="palco">
+  <div id="video">
+    <div id="semCam">Sua câmera aparece aqui</div>
+    <div id="lousa">
+      <div class="rede">@professor.muniz</div>
+      <h1 id="titulo"></h1>
+      <ul id="passos"></ul>
+      <canvas id="risco"></canvas>
+      <div id="cam">Sua câmera</div>
+    </div>
+    <div id="zona"></div>
+  </div>
+  <div id="recDot"><i></i><span id="recTempo">00:00</span></div>
+</main>
+
+<!-- BASE: apresentar e gravar -->
+<footer id="base">
+  <button class="nav" id="bVoltar" title="Voltar um passo" aria-label="Voltar">◀</button>
+  <button class="nav" id="bAvancar" title="Avançar um passo" aria-label="Avançar">▶</button>
+  <span id="status"></span>
+  <span class="vazio"></span>
+  <div class="centro">
+    <div class="tem-balao">
+      <button id="bCam" data-balao="pCam" aria-expanded="false" title="Câmera: ligar e ajustar"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="rotulo">Câmera</span></button>
+      <div class="balao cima" id="pCam">
+        <div class="linha"><button id="bCamLiga" aria-pressed="false" style="flex:1">Ligar a câmera</button></div>
+        <div class="rot">Onde você aparece</div>
+        <div class="seg"><button data-modo="canto" aria-pressed="true">No canto do quadro</button><button data-modo="cheia" aria-pressed="false">Em tela cheia</button></div>
+        <div class="rot" id="rotTam">Tamanho</div>
+        <div class="seg" id="segTam"><button data-tam="P" aria-pressed="false">Pequena</button><button data-tam="M" aria-pressed="true">Média</button><button data-tam="G" aria-pressed="false">Grande</button></div>
+        <div class="rot">Ajustes</div>
+        <div class="linha"><button data-alterna aria-pressed="false">Espelhar</button><button data-demo="Troca para a outra câmera do aparelho.">Trocar câmera</button><button data-alterna aria-pressed="false">Sem fundo</button></div>
+      </div>
+    </div>
+    <button id="bGravar" title="Gravar o vídeo"><i></i><span id="txGravar">Gravar</span></button>
+    <button id="bPausar">Pausar</button>
+  </div>
+  <span class="vazio"></span>
+  <button id="bZona" aria-pressed="false" title="Mostra as faixas que o Instagram e o TikTok cobrem (só na tela, nunca no vídeo)"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 16h12"/></svg><span class="rotulo">Faixas das redes</span></button>
+  <div class="tem-balao">
+    <button id="bMais" data-balao="pMais" aria-expanded="false" title="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span class="rotulo">Mais</span></button>
+    <div class="balao cima dir" id="pMais"><div class="col">
+      <button id="bZona2" class="so-estreito" aria-pressed="false">Faixas das redes (9:16)</button>
+      <button id="bReiniciar">Reiniciar a cena</button>
+      <button data-demo="Resumo: mostra os destaques da aula para o print final.">Resumo da aula</button>
+      <button data-alterna aria-pressed="true">Holofote no passo atual</button>
+      <button data-alterna aria-pressed="true">Sons do quadro</button>
+      <button data-demo="Tela limpa: esconde tudo, fica só o quadro.">Tela limpa</button>
+    </div></div>
+  </div>
+</footer>
+
+<div id="toast" role="status" style="position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1b2024;border:1px solid var(--borda);border-radius:10px;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:90vw;text-align:center"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const MODELO = { nome: 'O que é e o que não é proposição', cenas: [
+  { titulo: 'Julgue antes de qualquer explicação', passos: ['A frase abaixo é uma proposição?', '“O Brasil tem 30 estados.”', 'Pause o vídeo e responda nos comentários.'] },
+  { titulo: 'Onde a intuição falha', passos: ['Trinta estados? O Brasil não tem isso.', '“Se a frase é mentira, não pode ser proposição.”', 'Ser falsa não tira a frase do jogo.'] } ] };
+const CORES = ['#f3efe4', '#ffe169', '#8fd0ff', '#a3e68f', '#ff9480'];
+const est = { aula: MODELO, cena: 0, p: 0, cor: 1, esp: 5, borracha: false, gravando: false, pausado: false, seg: 0, tracos: [] };
+let tToast, tRec;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tToast); tToast = setTimeout(() => t.style.opacity = 0, 2200); }
+
+/* aula e passos */
+function desenhaAula(){
+  const c = est.aula.cenas[est.cena];
+  $('#nomeAula').textContent = est.aula.nome; $('#titulo').textContent = c.titulo;
+  $('#passos').innerHTML = c.passos.map((t, i) => `<li class="${i < est.p ? '' : 'oculto'}">${t.replace(/</g, '&lt;')}</li>`).join('');
+  $('#status').textContent = matchMedia('(max-width:760px)').matches ? `Cena ${est.cena + 1}/${est.aula.cenas.length} · ${est.p}/${c.passos.length}` : `Cena ${est.cena + 1}/${est.aula.cenas.length} · passo ${est.p}/${c.passos.length}`;
+}
+function avancar(){ const c = est.aula.cenas[est.cena]; if (est.p < c.passos.length) est.p++; else if (est.cena < est.aula.cenas.length - 1){ est.cena++; est.p = 0; limpar(); } else toast('Fim da aula. Quer abrir o resumo para o print? Está em Mais.'); desenhaAula(); }
+function voltar(){ if (est.p > 0) est.p--; else if (est.cena > 0){ est.cena--; est.p = est.aula.cenas[est.cena].passos.length; limpar(); } desenhaAula(); }
+$('#bAvancar').onclick = avancar; $('#bVoltar').onclick = voltar;
+$('#bReiniciar').onclick = () => { est.p = 0; desenhaAula(); fecharBaloes(); };
+$('#bAplicar').onclick = () => {
+  const l = $('#taTexto').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length){ toast('Cole um texto primeiro.'); return; }
+  est.aula = { nome: l[0], cenas: [{ titulo: l[0], passos: l.length > 1 ? [l.slice(1).join(' ')] : [] }] }; est.cena = 0; est.p = est.aula.cenas[0].passos.length; limpar(); desenhaAula(); fecharBaloes(); toast('Texto no quadro.');
+};
+$('#bModelo').onclick = () => { est.aula = MODELO; est.cena = 0; est.p = 0; limpar(); desenhaAula(); fecharBaloes(); };
+$('#bArquivo').onclick = () => toast('Abre o seletor de arquivo .json.');
+
+/* balões: um aberto por vez, fecha ao tocar fora */
+function fecharBaloes(){ $$('.balao.on').forEach(b => b.classList.remove('on')); $$('[data-balao]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
+$$('[data-balao]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const alvo = $('#' + b.dataset.balao), abre = !alvo.classList.contains('on'); fecharBaloes(); if (abre){ alvo.classList.add('on'); b.setAttribute('aria-expanded', 'true'); } }));
+$$('.balao').forEach(b => b.addEventListener('click', e => e.stopPropagation()));
+document.addEventListener('click', fecharBaloes);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharBaloes(); if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === ' '){ e.preventDefault(); avancar(); } if (e.key === 'ArrowLeft') voltar(); if (e.key.toLowerCase() === 'g') $('#bGravar').click(); });
+$$('[data-demo]').forEach(b => b.addEventListener('click', () => { toast(b.dataset.demo); fecharBaloes(); }));
+$$('[data-alterna]').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true')));
+
+/* formato, tema, faixas */
+function formato(f){ if (est.gravando){ toast('Termine a gravação antes de trocar o formato.'); return; } document.body.classList.toggle('f916', f === '9:16'); $$('[data-formato]').forEach(b => b.setAttribute('aria-pressed', b.dataset.formato === f)); if (f !== '9:16') modo('canto'); ajustaRisco(); }
+$$('[data-formato]').forEach(b => b.onclick = () => formato(b.dataset.formato));
+function tema(){ const br = document.body.classList.toggle('branco'); $('#bTema span').textContent = br ? 'Quadro-branco' : 'Quadro-negro'; redesenha(); }
+$('#bTema').onclick = tema; $('#bTema2').onclick = () => { tema(); fecharBaloes(); };
+const zona = () => { const on = document.body.classList.toggle('zona'); $('#bZona').setAttribute('aria-pressed', on); $('#bZona2').setAttribute('aria-pressed', on); };
+$('#bZona').onclick = zona; $('#bZona2').onclick = zona;
+
+/* câmera */
+function modo(m){
+  if (m === 'cheia' && !document.body.classList.contains('f916')) formato('9:16');
+  document.body.classList.toggle('cheia', m === 'cheia'); $$('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m));
+  $('#rotTam').textContent = m === 'cheia' ? 'Posição do quadro' : 'Tamanho';
+  const n = m === 'cheia' ? ['No alto', 'No meio', 'Embaixo'] : ['Pequena', 'Média', 'Grande']; $$('[data-tam]').forEach((b, i) => b.textContent = n[i]);
+  ajustaRisco();
+}
+$$('[data-modo]').forEach(b => b.onclick = () => modo(b.dataset.modo));
+$$('[data-tam]').forEach(b => b.onclick = () => { $$('[data-tam]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#cam').className = b.dataset.tam; });
+$('#bCamLiga').onclick = () => { const on = document.body.classList.toggle('cam'); $('#bCamLiga').setAttribute('aria-pressed', on); $('#bCamLiga').textContent = on ? 'Câmera ligada (tocar para desligar)' : 'Ligar a câmera'; $('#bCam').setAttribute('aria-pressed', on); $('#semCam').textContent = on ? '' : 'Sua câmera aparece aqui'; };
+
+/* gravar */
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+$('#bGravar').onclick = () => {
+  est.gravando = !est.gravando; document.body.classList.toggle('gravando', est.gravando); clearInterval(tRec);
+  if (est.gravando){ est.seg = 0; est.pausado = false; $('#bPausar').textContent = 'Pausar'; $('#txGravar').textContent = '00:00'; $('#recTempo').textContent = '00:00';
+    tRec = setInterval(() => { if (est.pausado) return; est.seg++; $('#txGravar').textContent = $('#recTempo').textContent = mmss(est.seg); }, 1000); }
+  else { $('#txGravar').textContent = 'Gravar'; toast('Vídeo salvo. Aqui aparece o botão Compartilhar.'); }
+  $$('[data-formato],[data-modo]').forEach(b => b.disabled = est.gravando);
+};
+$('#bPausar').onclick = () => { est.pausado = !est.pausado; $('#bPausar').textContent = est.pausado ? 'Retomar' : 'Pausar'; };
+
+/* caneta */
+const cv = $('#risco'), cx = cv.getContext('2d');
+function botaoCor(i, pai){ const b = document.createElement('button'); b.className = 'cor'; b.style.background = CORES[i]; b.title = 'Cor ' + (i + 1); b.setAttribute('aria-label', 'Cor ' + (i + 1)); b.dataset.cor = i; b.onclick = () => { est.cor = i; est.borracha = false; caneta(); fecharBaloes(); }; pai.appendChild(b); }
+CORES.forEach((_, i) => { botaoCor(i, $('#cores')); botaoCor(i, $('#coresBalao')); });
+$('#coresBalao').querySelectorAll('.cor').forEach(b => b.style.display = 'inline-flex');
+function caneta(){ $$('.cor').forEach(b => b.setAttribute('aria-pressed', !est.borracha && +b.dataset.cor === est.cor)); $('#bCorAtual i').style.background = CORES[est.cor]; $('#bBorracha').setAttribute('aria-pressed', est.borracha); $$('.esp').forEach(b => b.setAttribute('aria-pressed', +b.dataset.esp === est.esp)); }
+$$('.esp').forEach(b => b.onclick = () => { const narrow = matchMedia('(max-width:760px)').matches, ordem = [2, 5, 10]; est.esp = narrow ? ordem[(ordem.indexOf(est.esp) + 1) % 3] : +b.dataset.esp; caneta(); });
+$('#bBorracha').onclick = () => { est.borracha = !est.borracha; caneta(); };
+const efemero = () => $('#bEfemero').getAttribute('aria-pressed') === 'true';
+$('#bEfemero').onclick = () => { const on = !efemero(); $('#bEfemero').setAttribute('aria-pressed', on); toast(on ? 'Giz efêmero ligado: o traço some sozinho em 2 segundos. Bom para apontar sem sujar o quadro.' : 'Giz efêmero desligado: o traço fica no quadro.'); };
+$('#bDesfazer').onclick = () => { est.tracos.pop(); redesenha(); };
+function limpar(){ est.tracos = []; redesenha(); }
+$('#bLimpar').onclick = limpar;
+function ajustaRisco(){ requestAnimationFrame(() => { const r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio; redesenha(); }); }
+function redesenha(){
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.lineCap = cx.lineJoin = 'round';
+  for (const t of est.tracos){ cx.globalCompositeOperation = t.borracha ? 'destination-out' : 'source-over'; cx.strokeStyle = t.cor; cx.lineWidth = (t.borracha ? t.esp * 4 : t.esp) * cv.width / 900; cx.beginPath(); t.pts.forEach(([x, y], i) => i ? cx.lineTo(x * cv.width, y * cv.height) : cx.moveTo(x * cv.width, y * cv.height)); if (t.pts.length === 1) cx.lineTo(t.pts[0][0] * cv.width + .1, t.pts[0][1] * cv.height); cx.stroke(); }
+}
+let atual = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+cv.addEventListener('pointerdown', e => { fecharBaloes(); cv.setPointerCapture(e.pointerId); atual = { cor: CORES[est.cor], esp: est.esp, borracha: est.borracha, pts: [pos(e)] }; est.tracos.push(atual); redesenha(); });
+cv.addEventListener('pointermove', e => { if (!atual) return; atual.pts.push(pos(e)); redesenha(); });
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { const t = atual; atual = null; if (t && efemero()) setTimeout(() => { est.tracos = est.tracos.filter(x => x !== t); redesenha(); }, 2000); }));
+addEventListener('resize', ajustaRisco);
+
+/* aviso no primeiro toque: cada ferramenta da caneta diz o que faz na primeira vez */
+const jaViu = new Set();
+$$('#trilho button[title]:not(.cor):not(#bEfemero)').forEach(b => b.addEventListener('click', () => { if (jaViu.has(b.title)) return; jaViu.add(b.title); toast(b.title + '.'); }));
+
+desenhaAula(); caneta(); ajustaRisco();
+</script>
+</body>
+</html>

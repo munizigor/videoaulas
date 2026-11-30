@@ -37,7 +37,7 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #mesaVideo[hidden]{display:none}
 /* mesa conectada: ◀ e ▶ viram controle remoto dos passos do quadro, grandes para o polegar (#26) */
 body.mesa.mesa-on #gNav .nav{min-width:64px;min-height:48px;font-size:20px}
-body.mesa #gRec,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
+body.mesa #gRec,body.mesa #bZona,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
 /* Faixas que o Instagram e o TikTok cobrem no 9:16: só na tela, fora dos canvas que a gravação junta */
 #zonaRedes{position:absolute;inset:0;pointer-events:none;z-index:2}
 #zonaRedes i{position:absolute;background:repeating-linear-gradient(135deg,rgba(229,72,77,.38) 0 10px,rgba(229,72,77,.16) 10px 20px)}
@@ -46,30 +46,51 @@ body.mesa #gRec,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #bMesa,body.mesa #b
 #zonaRedes .ze,#zonaRedes .zd{top:14%;bottom:35%;width:6%}
 #zonaRedes .ze{left:0}#zonaRedes .zd{right:0}
 #zonaRedes span{position:absolute;left:0;right:0;bottom:35%;margin-bottom:-26px;text-align:center;font:600 11px var(--ui);color:#fff;text-shadow:0 1px 3px #000}
-#bar{background:var(--barra);border-top:1px solid var(--borda);display:flex;gap:6px;align-items:center;padding:8px 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+#bar{background:var(--barra);border-top:1px solid var(--borda);display:flex;gap:6px;align-items:center;padding:8px 12px;white-space:nowrap}
 body.rec #bar{display:none}
 body.rec{background:#000}
 body.rec #stage{box-shadow:none}
 .grp{display:flex;gap:4px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--borda)}
 #gMisc{border-right:0}
-/* No computador as duas partes da barra formam uma linha só; no celular viram linha fixa + painel "Mais". */
-#barMain,#barMais{display:contents}
-#gRec{order:1}#gMisc{order:2}
-#bMais,.so-compacto{display:none}
+/* Base da tela (#36): navegação à esquerda; Câmera, Gravar e Mais fixos à direita, sempre à vista.
+   A faixa do meio rola quando falta espaço; no celular ela vira o painel "Mais". */
+#gNav,#gRec,#bar>.tem-balao,#bZona{flex:none}
+#gRec{border-right:0;padding-right:0;margin-right:0}
+#barMais{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:0}
+#bar [hidden]{display:none!important}
+#barMais #gMenu{display:none}
+#bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bCam,#bMais,#bZona{display:inline-flex;align-items:center;gap:6px}
+#bGravar{background:#d93a3a;border-color:#d93a3a;color:#fff;font-weight:600;font-size:14px;padding:6px 16px;min-height:36px;font-variant-numeric:tabular-nums}
+#bGravar:hover{background:#e54949}
+.tem-balao{position:relative;display:inline-flex}
+.balao{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:26;background:#1b2024;border:1px solid var(--borda);border-radius:12px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);white-space:normal;width:max-content;max-width:min(92vw,380px)}
+.balao.dir{left:auto;right:0;transform:none}
+.balao.on{display:block}
+.balao .rot{font-size:11px;color:var(--tinta-2);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+.balao .linha{display:flex;gap:6px;flex-wrap:wrap}
+.balao .largo{width:100%}
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--acento);color:#1a1205;font-weight:600}
+#pMais #gMenu{display:flex;flex-direction:column;align-items:stretch;gap:6px;border:0;padding:0;margin:0}
+#pMais #gMenu button{text-align:left}
 @media (max-width:900px),(max-height:520px){
-  #bar{position:relative;overflow:visible;padding:6px 8px;gap:0}
-  #barMain{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
-  #barMain .grp{border-right:0;padding-right:0;margin-right:0}
-  #gNav{flex:1;min-width:0}
-  #gRec{order:0}
-  .so-compacto{display:flex}
-  #bMais{display:block;flex:none}
+  #bar{position:relative;padding:6px 8px;gap:6px}
+  #gNav{flex:1;min-width:0;border-right:0;padding-right:0;margin-right:0}
+  .rotulo{display:none}
   button{min-height:42px;padding:8px 12px;font-size:14px}
-  button.nav{min-width:52px;font-size:16px}
-  #status{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding:0 4px}
+  button.nav{min-width:44px;font-size:16px}
+  #bPausar{padding:8px 10px}
+  #bGravar{min-height:42px;padding:8px 14px}
+  #gNav #status{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:0 2px} /* dois ids: vence a largura mínima do computador */
+  body.gravando #bCam{display:none} /* gravando, a câmera cede o lugar ao indicador de cena; a tecla W continua */
   #barMais{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--barra);border-top:1px solid var(--borda);box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:10px 10px 12px;flex-wrap:wrap;gap:10px 14px;max-height:min(70vh,440px);overflow-y:auto;white-space:normal;z-index:25}
   body.mais #barMais{display:flex}
+  #barMais #gMenu{display:flex}
+  #barMais .rotulo{display:inline}
   #barMais .grp{flex-wrap:wrap;gap:6px;border-right:0;padding-right:0;margin-right:0}
+  .balao{position:fixed;left:8px;right:8px;bottom:calc(var(--barH,60px) + 8px);transform:none;width:auto;max-width:none;max-height:70dvh;overflow:auto}
   .sw{width:36px;height:36px;min-height:36px}
   .sz{width:42px}
 }
@@ -101,7 +122,6 @@ body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #alcaCartao i{display:block;width:36px;height:5px;border-radius:3px;background:#e6e9eb}
 body.cartao #alcaCartao{display:flex}
 body.gravando #alcaCartao{display:none}
-#bGravar.on{background:#b91c1c;border-color:#ef4444;color:#fff}
 #recDot{position:fixed;top:10px;left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
 #recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
 body.gravando #recDot{display:flex}
@@ -137,27 +157,23 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </div>
 
 <div id="bar" role="toolbar" aria-label="Ferramentas do quadro">
- <div id="barMain">
-  <div class="grp" id="gNav">
-    <button data-act="prev" class="nav" title="Voltar (←)">◀</button>
-    <button data-act="next" class="nav" title="Avançar (Espaço ou →)">▶</button>
-    <span id="status"></span>
-  </div>
-  <div class="grp so-compacto"><button data-act="undo" title="Desfazer (Z)" aria-label="Desfazer">↶</button></div>
-  <div class="grp" id="gRec">
-    <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
-    <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
-  </div>
-  <button data-act="mais" id="bMais" aria-expanded="false" aria-controls="barMais">☰ Mais</button>
+ <div class="grp" id="gNav">
+  <button data-act="prev" class="nav" title="Voltar (←)" aria-label="Voltar">◀</button>
+  <button data-act="next" class="nav" title="Avançar (Espaço ou →)" aria-label="Avançar">▶</button>
+  <span id="status"></span>
  </div>
+ <!-- Faixa do meio: o que ainda não tem lugar próprio (#37). No celular vira o painel "Mais". -->
  <div id="barMais">
+  <div class="grp" id="gMenu">
+    <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar a cena</button>
+    <button data-act="resumo" id="bResumo" title="Print do resumo (S)">Resumo da aula</button>
+    <button data-act="spot" id="bSpot" title="Holofote no passo atual (L)">Holofote</button>
+    <button data-act="mute" id="bMute" title="Sons do quadro (M)">Sons do quadro</button>
+    <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
+  </div>
   <div class="grp">
-    <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar</button>
-    <button data-act="resumo" id="bResumo" title="Print do resumo (S)">Resumo</button>
     <button data-act="theme" id="bTheme" title="Alternar tema (T)">Quadro-negro</button>
     <button data-act="format" id="bFormat" title="Alternar formato (A)">16:9</button>
-    <button data-act="zona" id="bZona" title="Mostra as faixas que o Instagram e o TikTok cobrem no 9:16 (Y)">Zona das redes</button>
-    <button data-act="spot" id="bSpot" title="Holofote (L)">Holofote</button>
   </div>
   <div class="grp" id="gCores"></div>
   <div class="grp grpTraco">
@@ -175,23 +191,43 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button class="st v" data-stamp="ok" title="Carimbo ✓ verde (tecla K)">✓</button>
     <button class="st f" data-stamp="no" title="Carimbo ✗ coral (tecla N)">✗</button>
   </div>
-  <div class="grp">
-    <button data-act="cam" id="bCam" title="Liga ou desliga a câmera (W)">Câmera</button>
-    <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
-    <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar</button>
-    <button data-act="cartao" id="bCartao" title="Você em tela cheia e o quadro num cartão no meio do vídeo, no formato 9:16 (D)">Câmera cheia</button>
-    <button data-act="camTam" id="bCamTam" title="Tamanho da câmera: pequeno, médio ou grande">Câmera M</button>
-    <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
-  </div>
   <div class="grp" id="gMisc">
-    <button data-act="mute" id="bMute" title="Som (M)">Som</button>
     <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
     <button data-act="export" title="Colar o texto de uma questão, ou ver, copiar, editar e baixar o JSON da aula">Texto ou JSON</button>
     <button data-act="mesa" id="bMesa" title="Usar outro aparelho (celular ou tablet) como mesa digitalizadora">Mesa</button>
-    <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
     <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
     <button data-act="help" title="Atalhos (?)">?</button>
   </div>
+ </div>
+ <div class="grp" id="gRec">
+  <div class="tem-balao">
+   <button data-act="balaoCam" id="bCam" aria-expanded="false" aria-controls="pCam" title="Câmera: ligar e ajustar (W liga e desliga)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="rotulo">Câmera</span></button>
+   <div class="balao" id="pCam" role="group" aria-label="Câmera">
+    <button data-act="cam" id="bCamLiga" class="largo">Ligar a câmera</button>
+    <div class="rot">Onde você aparece</div>
+    <div class="seg">
+     <button data-act="camModo" data-modo="canto" id="bCanto" title="Você num canto do quadro">No canto do quadro</button>
+     <button data-act="camModo" data-modo="cheia" id="bCartao" title="Você em tela cheia e o quadro num cartão no meio do vídeo, no formato 9:16 (D)">Em tela cheia</button>
+    </div>
+    <div class="rot" id="rotTam">Tamanho</div>
+    <div class="seg" id="segTam">
+     <button data-act="camOpcao" data-op="0"></button><button data-act="camOpcao" data-op="1"></button><button data-act="camOpcao" data-op="2"></button>
+    </div>
+    <div class="rot" id="rotAjustes">Ajustes</div>
+    <div class="linha">
+     <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
+     <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar câmera</button>
+     <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
+    </div>
+   </div>
+  </div>
+  <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
+  <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
+ </div>
+ <button data-act="zona" id="bZona" title="Mostra as faixas que o Instagram e o TikTok cobrem no 9:16, só na tela, nunca no vídeo (Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 16h12"/></svg><span class="rotulo">Faixas das redes</span></button>
+ <div class="tem-balao">
+  <button data-act="mais" id="bMais" aria-expanded="false" title="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span class="rotulo">Mais</span></button>
+  <div class="balao dir" id="pMais" role="group" aria-label="Mais opções"></div>
  </div>
 </div>
 <input type="file" id="file" accept=".json,application/json" hidden>
@@ -237,7 +273,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>T</kbd><span>Quadro-negro ou quadro-branco</span></div>
       <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
       <div><kbd>Y</kbd><span>Mostra as faixas que o Instagram e o TikTok cobrem no 9:16 (só na tela, nunca no vídeo); o quadro avisa quando o conteúdo entra na base ou nas laterais</span></div>
-      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); arraste a alça acima do cartão para subir ou descer, ou use o botão Quadro (alto, meio, baixo)</span></div>
+      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); arraste a alça acima do cartão para subir ou descer, ou escolha a posição (no alto, no meio, embaixo) no balão do botão Câmera</span></div>
       <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
       <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
       <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
@@ -260,7 +296,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>F</kbd><span>Tela cheia</span></div>
       <div><kbd>?</kbd><span>Esta lista</span></div>
     </div>
-    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo botão Câmera P / M / G da barra (70%, 100% ou 140%, guardado por formato; no 9:16, o grande ocupa a largura toda), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
+    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo tamanho escolhido no balão do botão Câmera (pequena, média ou grande: 70%, 100% ou 140%, guardado por formato; no 9:16, o grande ocupa a largura toda), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
     <div class="row"><button data-act="close">Fechar</button></div>
   </div>
 </div>
@@ -973,7 +1009,7 @@ cv.draw.addEventListener('contextmenu', e => e.preventDefault());
 cv.draw.addEventListener('pointerdown', e => {
   const apagaCaneta = canetaApaga(e);
   if (e.button > 0 && !apagaCaneta) return; Snd.init();
-  if (document.body.classList.contains('mais')) painelMais(false);
+  if (document.body.classList.contains('mais')) painelMais(false); fecharBaloes();
   try { cv.draw.setPointerCapture(e.pointerId); } catch (_){}
   const pt = toStage(e); lastPtr = pt;
   if (app.rec && e.pointerType === 'touch'){ const r = cv.draw.getBoundingClientRect(); if (e.clientX - r.left < 70 && e.clientY - r.top < 70) cornerTimer = setTimeout(() => { if (active && active.op) { const s = strokes(); const k = s.indexOf(active.op); if (k >= 0) s.splice(k, 1); dirtyStrokes = true; } active = null; setRec(false); }, 900); }
@@ -1877,9 +1913,14 @@ function updateUI(){
   $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
-  $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror);
-  $('#bEspelhar').hidden = !Cam.on; $('#bCamTam').textContent = emCartao() ? 'Quadro: ' + nomeCartao() : 'Câmera ' + camTam[app.format]; $('#bCamTam').title = emCartao() ? 'Posição do quadro no vídeo: alto, meio ou baixo' : 'Tamanho da câmera: pequeno, médio ou grande'; $('#bCartao').setAttribute('aria-pressed', emCartao()); $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2;
-  $('#bGravar').classList.toggle('on', Rec.ativo); $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').textContent = app.muted ? 'Mudo' : 'Som';
+  $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').textContent = Cam.on ? 'Desligar a câmera' : 'Ligar a câmera';
+  $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
+  $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
+  const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
+  $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
+  document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
+  $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
+  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = Rec.pausado ? 'Retomar' : 'Pausar'; $('#bMute').setAttribute('aria-pressed', !app.muted);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
   $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
@@ -1887,11 +1928,12 @@ function updateUI(){
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
   $('#bMesa').setAttribute('aria-pressed', Mesa.conectada());
   Mesa.aoMudar();
+  document.documentElement.style.setProperty('--barH', $('#bar').offsetHeight + 'px'); // o balão da câmera no celular fica logo acima da barra
 }
 const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
 function painelMais(on){ document.body.classList.toggle('mais', on); updateUI(); }
-mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); updateUI(); });
+mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); lugarDoMenu(); updateUI(); });
 function save(){ if (Mesa.ehMesa()) return; try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
@@ -1925,26 +1967,34 @@ function openModal(id){ closeModals(); $(id).classList.add('on'); }
 function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); Mesa.pararLeitura(); }
 
 let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora dele vale o link de download comum
+// Câmera: tamanho no canto do quadro e posição do quadro na câmera cheia, escolhidos direto no balão
+function tamanhoCam(t){
+  if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
+  const f = app.format; camTam[f] = t;
+  try { localStorage.setItem('quadro-aulas:camTam', JSON.stringify(camTam)); } catch (_){}
+  dirtyMain = true; dirtyStrokes = true; updateUI();
+  const nome = { P: 'pequena', M: 'média', G: 'grande' }[t], cabe = layoutScene(curScene()).fits;
+  toast(cabe ? `Câmera ${nome} no formato ${f}.` : `Câmera ${nome}. Esta cena não cabe mais inteira: divida em duas ou use um tamanho menor.`, !cabe);
+}
+function posicaoCartao(k){
+  if (Rec.ativo){ toast('Termine a gravação antes de mudar a posição do quadro.', true); return; }
+  cartaoY = CARTAO_POS[k]; guardarCartao(); fit(); updateUI();
+  toast(`Quadro ${k === 'meio' ? 'no meio' : k === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`);
+}
+// Balões (Câmera e, no computador, Mais): um aberto por vez; fecham ao tocar fora ou com Esc
+function fecharBaloes(){ document.querySelectorAll('.balao.on').forEach(b => b.classList.remove('on')); $('#bCam').setAttribute('aria-expanded', 'false'); if (!compacto()) $('#bMais').setAttribute('aria-expanded', 'false'); }
+function alternarBalao(id){ const b = $('#' + id), abre = !b.classList.contains('on'); fecharBaloes(); painelMais(false); if (abre){ b.classList.add('on'); (id === 'pCam' ? $('#bCam') : $('#bMais')).setAttribute('aria-expanded', 'true'); } }
+// O menu de reiniciar, resumo, holofote, sons e tela limpa mora no balão Mais (computador) ou no topo do painel (celular)
+function lugarDoMenu(){ const g = $('#gMenu'), z = $('#bZona'); if (compacto()){ $('#barMais').prepend(g); g.append(z); } else { $('#pMais').append(g); $('#bar').insertBefore(z, $('#bMais').parentElement); } fecharBaloes(); }
+
 const acts = {
   cam: () => Cam.alternar(),
   espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
-  camTam: () => {
-    if (emCartao()){ // no modo câmera cheia, o mesmo botão escolhe a posição do cartão
-      if (Rec.ativo){ toast('Termine a gravação antes de mudar a posição do quadro.', true); return; }
-      const ordem = Object.keys(CARTAO_POS), atual = nomeCartao();
-      const prox = atual !== 'ajustado' ? ordem[(ordem.indexOf(atual) + 1) % ordem.length] : (ordem.find(k => CARTAO_POS[k] > cartaoY) || ordem[0]);
-      cartaoY = CARTAO_POS[prox]; guardarCartao();
-      fit(); updateUI(); toast(`Quadro ${prox === 'meio' ? 'no meio' : prox === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`); return;
-    }
-    if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
-    const ordem = ['P', 'M', 'G'], f = app.format; camTam[f] = ordem[(ordem.indexOf(camTam[f]) + 1) % 3];
-    try { localStorage.setItem('quadro-aulas:camTam', JSON.stringify(camTam)); } catch (_){}
-    dirtyMain = true; dirtyStrokes = true; updateUI();
-    const nome = { P: 'pequena', M: 'média', G: 'grande' }[camTam[f]];
-    toast(layoutScene(curScene()).fits ? `Câmera ${nome} no formato ${f}.` : `Câmera ${nome}. Esta cena não cabe mais inteira: divida em duas ou use um tamanho menor.`, !layoutScene(curScene()).fits);
-  },
+  balaoCam: () => alternarBalao('pCam'),
+  camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
+  camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
   compartilhar: () => Rec.compartilhar(),
@@ -1976,7 +2026,7 @@ const acts = {
   rec: () => setRec(!app.rec),
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
   help: () => { painelMais(false); openModal('#mHelp'); }, close: closeModals,
-  mais: () => painelMais(!document.body.classList.contains('mais')),
+  mais: () => compacto() ? (fecharBaloes(), painelMais(!document.body.classList.contains('mais'))) : alternarBalao('pMais'),
   jsonApply: () => { const t = $('#taJson').value; try { carregarColado(t); closeModals(); } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb(); },
@@ -2008,7 +2058,8 @@ document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => 
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; Snd.init();
   if (Mesa.ehMesa() && (b.dataset.act === 'next' || b.dataset.act === 'prev')){ Mesa.enviar({ t: 'cmd', c: b.dataset.act }); b.blur(); return; } // controle remoto: quem anda é o quadro
-  const f = acts[b.dataset.act]; if (f) f(); if (b.blur && !b.closest('.modal')) b.blur(); });
+  const f = acts[b.dataset.act]; if (f) f(b); if (b.closest('#pMais')) fecharBaloes(); if (b.blur && !b.closest('.modal')) b.blur(); });
+document.addEventListener('click', e => { if (!e.target.closest('.tem-balao')) fecharBaloes(); });
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
 $('#file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
 
@@ -2067,7 +2118,7 @@ window.addEventListener('keydown', e => {
     case '?': acts.help(); break;
     case '[': app.tool.size = Math.max(0, app.tool.size - 1); updateUI(); break;
     case ']': app.tool.size = Math.min(2, app.tool.size + 1); updateUI(); break;
-    case 'Escape': if (document.body.classList.contains('mais')) painelMais(false); else if (app.rec) setRec(false); break;
+    case 'Escape': if (document.querySelector('.balao.on')) fecharBaloes(); else if (document.body.classList.contains('mais')) painelMais(false); else if (app.rec) setRec(false); break;
     default:
       if (k >= '1' && k <= '5'){ app.tool.color = +k - 1; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); } else hit = false;
   }
@@ -2077,6 +2128,7 @@ window.addEventListener('keydown', e => {
 /* ============================== 15. Início ============================== */
 try { if (window.claude && window.claude.use) window.claude.use('downloads').then(n => { dlNs = n; }).catch(() => {}); } catch (_){}
 let boot = null;
+lugarDoMenu();
 try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
 try {
   if (boot && boot.lesson){ loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
