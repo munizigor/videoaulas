@@ -44,7 +44,7 @@ Tudo mora no `index.html`, dividido em seções numeradas no código. A aula (JS
 
 - Nomes de variáveis, funções e comentários em português.
 - O app não depende de servidor: tudo roda no navegador do professor, e nada da aula sai do aparelho.
-- O que a gravação mostra é só o quadro, a câmera e o som; a barra de botões nunca entra no vídeo.
+- O que a gravação mostra é só o quadro, a câmera e o som; o topo (aula, formato, tema), a coluna da caneta e a base (navegação, Câmera, Gravar) nunca entram no vídeo.
 
 ## O que nunca fazer
 

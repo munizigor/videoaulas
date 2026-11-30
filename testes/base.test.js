@@ -72,14 +72,14 @@ test('o balão da câmera liga, troca para a tela cheia e escolhe o tamanho, e a
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('quadro-aulas:camTam'))['16:9']), 'G');
     await p.click('#bCartao'); await p.waitForTimeout(600);
     assert.strictEqual(await p.evaluate(() => document.body.classList.contains('cartao')), true, 'em tela cheia vira o modo cartão');
-    assert.strictEqual(await p.textContent('#bFormat'), '9:16', 'a tela cheia leva ao 9:16');
+    assert.strictEqual(await p.textContent('#segFormato [aria-pressed="true"]'), '9:16', 'a tela cheia leva ao 9:16');
     assert.strictEqual(await p.textContent('#rotTam'), 'Posição do quadro');
     await p.click('#bCanto'); await p.waitForTimeout(400);
     assert.strictEqual(await p.evaluate(() => document.body.classList.contains('cartao')), false);
     await p.keyboard.press('Escape');
     assert.strictEqual(await p.isVisible('#pCam'), false, 'Esc fecha o balão');
     await p.reload(); await p.waitForTimeout(600);
-    if (await p.textContent('#bFormat') !== '16:9') await p.keyboard.press('a'); // o tamanho é guardado por formato: volta ao 16:9
+    if (await p.textContent('#segFormato [aria-pressed="true"]') !== '16:9') await p.keyboard.press('a'); // o tamanho é guardado por formato: volta ao 16:9
     await p.click('#bCam');
     assert.strictEqual(await p.textContent('#segTam [aria-pressed="true"]'), 'Grande', 'o tamanho deveria continuar ao reabrir');
     assert.deepStrictEqual(app.erros, []);

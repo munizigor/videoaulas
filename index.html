@@ -23,7 +23,68 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
-#wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#meio{flex:1;min-height:0;display:flex}
+#wrap{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+/* Topo (#37): preparar a aula */
+#topo{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--barra);border-bottom:1px solid var(--borda);white-space:nowrap;min-width:0}
+#topo>*{flex:none}
+#topo>.tem-balao:first-child{flex:0 1 auto;min-width:0}
+#topo .vazio{flex:1}
+#topo svg,#trilho svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bAula{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:min(46vw,440px);width:100%}
+#bAula small{color:var(--tinta-2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+#nomeAula{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#gTopoDir{display:flex;gap:6px;border:0;padding:0;margin:0}
+#gTopoDir button,#bTheme{display:inline-flex;align-items:center;gap:6px}
+#topo .so-menu{display:none}
+#tbTopo{display:none}
+#pAula{width:min(92vw,440px)}
+#pAula p{margin:0 0 8px;color:var(--tinta-2);font-size:13px}
+#taTexto{width:100%;min-height:110px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:8px;padding:10px;font:14px/1.45 var(--ui);resize:vertical;margin-bottom:8px;-webkit-user-select:text;user-select:text}
+.balao .primario{background:var(--acento);border-color:var(--acento);color:#1a1205;font-weight:600}
+/* Coluna da caneta (#37) */
+#trilho{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;background:var(--barra);border-right:1px solid var(--borda);overflow-y:auto;flex:none}
+#trilho>*{flex:none}
+#trilho .grp{flex-direction:column;border:0;padding:0;margin:0;gap:6px}
+#trilho .sep{height:1px;align-self:stretch;background:var(--borda);margin:2px 4px}
+#trilho button{width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center}
+#trilho .sw{width:30px;height:30px;min-height:30px}
+#tbCor{display:none}
+#bCorAtual i{width:22px;height:22px;border-radius:50%;display:block;border:2px solid var(--tinta)}
+#bCarimbo{display:flex!important;gap:2px;font-weight:700}
+#bCarimbo .cv{color:#86efac}#bCarimbo .cf{color:#fca5a5}
+#pCarimbos .st{width:44px;height:40px}
+#pCores .grp{flex-direction:row;display:flex;gap:8px;border:0;padding:0;margin:0}
+body.rec #topo,body.rec #trilho{display:none}
+/* celular deitado: a coluna vira duas colunas estreitas para caber na altura */
+@media (max-height:520px){
+  #trilho{display:grid;grid-template-columns:auto auto;gap:4px;padding:6px;align-content:start;justify-items:center}
+  #trilho .grp{display:contents}
+  #trilho .sep{display:none}
+  #trilho button{width:34px;height:34px}
+  #trilho .sw{width:26px;height:26px;min-height:26px;margin:4px}
+  #topo{padding-top:3px;padding-bottom:3px}
+}
+/* celular em pé: a coluna vira uma fileira entre o quadro e a base; cores num balão, espessura num botão que alterna */
+@media (orientation:portrait) and (max-width:900px){
+  #meio{flex-direction:column}
+  #trilho{order:2;flex-direction:row;justify-content:space-between;border-right:0;border-top:1px solid var(--borda);padding:6px 10px;overflow:visible}
+  #trilho .grp{flex-direction:row}
+  #trilho .sep{display:none}
+  #tbCor{display:inline-flex}
+  #trilho>#gCores{display:none}
+  #gEsp .sz:not([aria-pressed="true"]){display:none}
+}
+@media (max-width:900px),(max-height:520px){
+  #topo .vazio{display:none}
+  #bAula{max-width:none}
+  #gTopoDir{display:none}
+  #pTopo #gTopoDir{display:flex;flex-direction:column;align-items:stretch}
+  #pTopo #gTopoDir button{justify-content:flex-start;width:100%}
+  #topo .so-menu{display:inline}
+  #tbTopo{display:inline-flex;margin-left:auto}
+  #bTheme{padding:8px 10px}
+}
 #stage{position:relative;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cDraw{touch-action:none;cursor:crosshair}
@@ -37,7 +98,7 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #mesaVideo[hidden]{display:none}
 /* mesa conectada: ◀ e ▶ viram controle remoto dos passos do quadro, grandes para o polegar (#26) */
 body.mesa.mesa-on #gNav .nav{min-width:64px;min-height:48px;font-size:20px}
-body.mesa #gRec,body.mesa #bZona,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #bMesa,body.mesa #barMais>.grp:not(#gCores):not(.grpTraco),body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
+body.mesa #gRec,body.mesa #bZona,body.mesa:not(.mesa-on) #gNav .nav,body.mesa #topo,body.mesa #bar>.tem-balao,body.mesa #tbCarimbo,body.mesa [data-act=undo],body.mesa [data-act=clear],body.mesa [data-act=laser]{display:none}
 /* Faixas que o Instagram e o TikTok cobrem no 9:16: só na tela, fora dos canvas que a gravação junta */
 #zonaRedes{position:absolute;inset:0;pointer-events:none;z-index:2}
 #zonaRedes i{position:absolute;background:repeating-linear-gradient(135deg,rgba(229,72,77,.38) 0 10px,rgba(229,72,77,.16) 10px 20px)}
@@ -66,6 +127,9 @@ body.rec #stage{box-shadow:none}
 .tem-balao{position:relative;display:inline-flex}
 .balao{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:26;background:#1b2024;border:1px solid var(--borda);border-radius:12px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);white-space:normal;width:max-content;max-width:min(92vw,380px)}
 .balao.dir{left:auto;right:0;transform:none}
+.balao.baixo{bottom:auto;top:calc(100% + 8px);left:0;transform:none}
+.balao.baixo.dir{left:auto;right:0}
+.balao.lado{bottom:auto;top:0;left:calc(100% + 10px);transform:none}
 .balao.on{display:block}
 .balao .rot{font-size:11px;color:var(--tinta-2);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
 .balao .linha{display:flex;gap:6px;flex-wrap:wrap}
@@ -90,7 +154,11 @@ body.rec #stage{box-shadow:none}
   #barMais #gMenu{display:flex}
   #barMais .rotulo{display:inline}
   #barMais .grp{flex-wrap:wrap;gap:6px;border-right:0;padding-right:0;margin-right:0}
-  .balao{position:fixed;left:8px;right:8px;bottom:calc(var(--barH,60px) + 8px);transform:none;width:auto;max-width:none;max-height:70dvh;overflow:auto}
+  .balao{position:fixed;left:8px;right:8px;top:auto;bottom:calc(var(--barH,60px) + 8px);transform:none;width:auto;max-width:none;max-height:70dvh;overflow:auto}
+  .balao.baixo{top:calc(var(--topoH,48px) + 8px);bottom:auto}
+  .balao.lado{left:8px;right:8px;top:auto;bottom:calc(var(--barH,60px) + 8px)}
+  body:not(.rec) #toast{top:calc(var(--topoH,48px) + 10px);bottom:auto} /* no celular o aviso fica no alto, longe da caneta e dos balões de baixo */
+  #nomeTema{display:none}
   .sw{width:36px;height:36px;min-height:36px}
   .sz{width:42px}
 }
@@ -143,6 +211,70 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </style>
 </head>
 <body>
+<!-- Topo (#37): preparar a aula. Nome da aula com o painel "Aula", formato, tema; Mesa, tela cheia e ajuda à direita. -->
+<header id="topo" role="toolbar" aria-label="Aula">
+ <div class="tem-balao">
+  <button data-act="balaoAula" id="bAula" aria-expanded="false" aria-controls="pAula" title="Trocar a aula: colar um texto, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="balao baixo" id="pAula" role="group" aria-label="Aula">
+   <div class="rot">Colar um texto</div>
+   <p>A primeira linha vira o título e o resto aparece inteiro no quadro.</p>
+   <textarea id="taTexto" spellcheck="false" placeholder="Questão 1 | Banca | Cargo | Ano&#10;O enunciado da questão..."></textarea>
+   <div class="linha"><button data-act="textoAplicar" id="bTextoAplicar" class="primario">Mostrar no quadro</button></div>
+   <div class="rot">Ou escolher uma aula</div>
+   <div class="linha"><button data-act="load" title="Carregar aula de um arquivo .json">Abrir arquivo .json</button><button data-act="modelo">Aula modelo</button></div>
+   <div class="rot">Avançado</div>
+   <div class="linha"><button data-act="export" title="Ver, editar, copiar e baixar o JSON da aula">Ver e editar o JSON da aula</button></div>
+  </div>
+ </div>
+ <div class="seg" id="segFormato" role="group" aria-label="Formato do vídeo">
+  <button data-act="formato" data-f="9:16" title="Vertical: Instagram, TikTok e WhatsApp (A)">9:16</button>
+  <button data-act="formato" data-f="16:9" title="Horizontal: YouTube (A)">16:9</button>
+ </div>
+ <button data-act="theme" id="bTheme" title="Trocar entre quadro-negro e quadro-branco (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span id="nomeTema">Quadro-negro</span></button>
+ <span class="vazio"></span>
+ <div class="grp" id="gTopoDir">
+  <button data-act="mesa" id="bMesa" title="Usar outro aparelho (celular ou tablet) como mesa digitalizadora"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M14 9l-4 4"/></svg><span>Mesa</span></button>
+  <button data-act="full" title="Tela cheia (F)" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="so-menu">Tela cheia</span></button>
+  <button data-act="help" title="Atalhos e ajuda (?)" aria-label="Ajuda">?<span class="so-menu">&nbsp;Ajuda</span></button>
+ </div>
+ <div class="tem-balao" id="tbTopo">
+  <button data-act="balaoTopo" id="bTopoMenu" aria-expanded="false" aria-controls="pTopo" aria-label="Mesa, tela cheia e ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+  <div class="balao baixo dir" id="pTopo" role="group" aria-label="Mesa, tela cheia e ajuda"></div>
+ </div>
+</header>
+
+<div id="meio">
+<!-- Coluna da caneta (#37): sempre à mão ao lado do quadro; no celular em pé vira uma fileira acima da base. -->
+<aside id="trilho" role="toolbar" aria-label="Caneta">
+ <div class="tem-balao" id="tbCor">
+  <button data-act="balaoCores" id="bCorAtual" aria-expanded="false" aria-controls="pCores" title="Cor do traço" aria-label="Cor do traço"><i></i></button>
+  <div class="balao lado" id="pCores" role="group" aria-label="Cores"></div>
+ </div>
+ <div class="grp" id="gCores"></div>
+ <span class="sep"></span>
+ <div class="grp grpTraco" id="gEsp" data-aviso="espessura" data-aviso-texto="Espessura do traço: fino, médio ou grosso (teclas [ e ]).">
+  <button class="sz" data-size="0" title="Traço fino ([)" aria-label="Traço fino"><i style="width:4px;height:4px"></i></button>
+  <button class="sz" data-size="1" title="Traço médio" aria-label="Traço médio"><i style="width:8px;height:8px"></i></button>
+  <button class="sz" data-size="2" title="Traço grosso (])" aria-label="Traço grosso"><i style="width:13px;height:13px"></i></button>
+ </div>
+ <span class="sep"></span>
+ <button data-act="eraser" id="bEraser" title="Borracha (E)" aria-label="Borracha" data-aviso="borracha" data-aviso-texto="Borracha: passe sobre o traço para apagar (tecla E)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM10 9l5 5"/></svg></button>
+ <button data-act="laser" id="bLaser" title="Giz efêmero: o traço some sozinho (também Shift + desenhar)" aria-label="Giz efêmero" data-aviso="giz" data-aviso-texto="Giz efêmero: o traço some sozinho em alguns segundos. Bom para apontar sem sujar o quadro."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c2-6 4-6 6 0s4 4 5-1"/><path d="M17 12h.01M19.5 9.5h.01M21 6.5h.01" stroke-width="2.6"/></svg></button>
+ <div class="tem-balao" id="tbCarimbo">
+  <button data-act="balaoCarimbos" id="bCarimbo" aria-expanded="false" aria-controls="pCarimbos" title="Carimbos: V, F, certo e errado" aria-label="Carimbos" data-aviso="carimbos" data-aviso-texto="Carimbos: escolha V, F, certo ou errado e toque no quadro para marcar."><b class="cv">V</b><b class="cf">F</b></button>
+  <div class="balao lado" id="pCarimbos" role="group" aria-label="Carimbos: toque no botão e depois no quadro">
+   <div class="linha">
+    <button class="st v" data-stamp="V" title="Carimbo V verde (tecla V)">V</button>
+    <button class="st f" data-stamp="F" title="Carimbo F coral (tecla X)">F</button>
+    <button class="st v" data-stamp="ok" title="Carimbo ✓ verde (tecla K)">✓</button>
+    <button class="st f" data-stamp="no" title="Carimbo ✗ coral (tecla N)">✗</button>
+   </div>
+  </div>
+ </div>
+ <span class="sep"></span>
+ <button data-act="undo" title="Desfazer (Z)" aria-label="Desfazer" data-aviso="desfazer" data-aviso-texto="Desfazer: apaga o último traço (tecla Z)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button data-act="clear" title="Limpar rabiscos da cena (C)" aria-label="Limpar" data-aviso="limpar" data-aviso-texto="Limpar: apaga todos os rabiscos desta cena (tecla C)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+</aside>
 <div id="wrap">
   <div id="stage">
     <canvas id="cBg"></canvas>
@@ -155,6 +287,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
 </div>
+</div>
 
 <div id="bar" role="toolbar" aria-label="Ferramentas do quadro">
  <div class="grp" id="gNav">
@@ -162,7 +295,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
   <button data-act="next" class="nav" title="Avançar (Espaço ou →)" aria-label="Avançar">▶</button>
   <span id="status"></span>
  </div>
- <!-- Faixa do meio: o que ainda não tem lugar próprio (#37). No celular vira o painel "Mais". -->
+ <!-- Espaço entre a navegação e Gravar; no celular vira o painel "Mais" (menu e faixas das redes). -->
  <div id="barMais">
   <div class="grp" id="gMenu">
     <button data-act="reset" title="Reiniciar a cena (R)">Reiniciar a cena</button>
@@ -170,33 +303,6 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <button data-act="spot" id="bSpot" title="Holofote no passo atual (L)">Holofote</button>
     <button data-act="mute" id="bMute" title="Sons do quadro (M)">Sons do quadro</button>
     <button data-act="rec" title="Tela limpa: esconde a barra (H)">Tela limpa</button>
-  </div>
-  <div class="grp">
-    <button data-act="theme" id="bTheme" title="Alternar tema (T)">Quadro-negro</button>
-    <button data-act="format" id="bFormat" title="Alternar formato (A)">16:9</button>
-  </div>
-  <div class="grp" id="gCores"></div>
-  <div class="grp grpTraco">
-    <button class="sz" data-size="0" title="Traço fino ([)"><i style="width:4px;height:4px"></i></button>
-    <button class="sz" data-size="1" title="Traço médio"><i style="width:8px;height:8px"></i></button>
-    <button class="sz" data-size="2" title="Traço grosso (])"><i style="width:13px;height:13px"></i></button>
-    <button data-act="eraser" id="bEraser" title="Borracha (E)">Borracha</button>
-    <button data-act="laser" id="bLaser" title="Giz efêmero: o traço some sozinho (também Shift + desenhar)">Giz efêmero</button>
-    <button data-act="undo" title="Desfazer (Z)">Desfazer</button>
-    <button data-act="clear" title="Limpar rabiscos da cena (C)">Limpar</button>
-  </div>
-  <div class="grp" aria-label="Carimbos: toque no botão e depois no quadro">
-    <button class="st v" data-stamp="V" title="Carimbo V verde (tecla V)">V</button>
-    <button class="st f" data-stamp="F" title="Carimbo F coral (tecla X)">F</button>
-    <button class="st v" data-stamp="ok" title="Carimbo ✓ verde (tecla K)">✓</button>
-    <button class="st f" data-stamp="no" title="Carimbo ✗ coral (tecla N)">✗</button>
-  </div>
-  <div class="grp" id="gMisc">
-    <button data-act="load" title="Carregar aula de um arquivo .json">Carregar JSON</button>
-    <button data-act="export" title="Colar o texto de uma questão, ou ver, copiar, editar e baixar o JSON da aula">Texto ou JSON</button>
-    <button data-act="mesa" id="bMesa" title="Usar outro aparelho (celular ou tablet) como mesa digitalizadora">Mesa</button>
-    <button data-act="full" title="Tela cheia (F)">Tela cheia</button>
-    <button data-act="help" title="Atalhos (?)">?</button>
   </div>
  </div>
  <div class="grp" id="gRec">
@@ -1909,7 +2015,9 @@ function updateUI(){
   const cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
   $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? `Cena ${cena} · ${passo}` : `Cena ${cena} · passo ${passo}`;
   $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
-  $('#bTheme').textContent = THEMES[app.theme].nome; $('#bFormat').textContent = app.format;
+  $('#nomeTema').textContent = THEMES[app.theme].nome; $('#bTheme').setAttribute('aria-label', 'Tema: ' + THEMES[app.theme].nome); $('#nomeAula').textContent = app.lesson.meta.titulo || 'Aula sem título';
+  document.querySelectorAll('#segFormato button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === app.format));
+  $('#bCorAtual i').style.background = resolveColor(CORES_RAPIDAS[app.tool.color]);
   $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
@@ -1928,7 +2036,10 @@ function updateUI(){
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
   $('#bMesa').setAttribute('aria-pressed', Mesa.conectada());
   Mesa.aoMudar();
-  document.documentElement.style.setProperty('--barH', $('#bar').offsetHeight + 'px'); // o balão da câmera no celular fica logo acima da barra
+  // no celular, os balões ficam logo acima da base (e da fileira da caneta) ou logo abaixo do topo
+  const baseTopo = Math.min($('#bar').getBoundingClientRect().top, mqFileira.matches ? $('#trilho').getBoundingClientRect().top : Infinity);
+  document.documentElement.style.setProperty('--barH', Math.max(0, innerHeight - baseTopo) + 'px');
+  document.documentElement.style.setProperty('--topoH', $('#topo').getBoundingClientRect().bottom + 'px');
 }
 const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
@@ -1982,10 +2093,27 @@ function posicaoCartao(k){
   toast(`Quadro ${k === 'meio' ? 'no meio' : k === 'alto' ? 'no alto' : 'embaixo'} do vídeo.`);
 }
 // Balões (Câmera e, no computador, Mais): um aberto por vez; fecham ao tocar fora ou com Esc
-function fecharBaloes(){ document.querySelectorAll('.balao.on').forEach(b => b.classList.remove('on')); $('#bCam').setAttribute('aria-expanded', 'false'); if (!compacto()) $('#bMais').setAttribute('aria-expanded', 'false'); }
-function alternarBalao(id){ const b = $('#' + id), abre = !b.classList.contains('on'); fecharBaloes(); painelMais(false); if (abre){ b.classList.add('on'); (id === 'pCam' ? $('#bCam') : $('#bMais')).setAttribute('aria-expanded', 'true'); } }
+function fecharBaloes(){ const foco = document.activeElement; if (foco && foco.closest && foco.closest('.balao')) foco.blur(); // sem isso, a caixa escondida segura os atalhos
+  document.querySelectorAll('.balao.on').forEach(b => b.classList.remove('on')); document.querySelectorAll('.tem-balao>button[aria-controls]').forEach(b => b.setAttribute('aria-expanded', 'false')); if (!compacto()) $('#bMais').setAttribute('aria-expanded', 'false'); }
+function alternarBalao(id){ const b = $('#' + id), abre = !b.classList.contains('on'); fecharBaloes(); painelMais(false); if (abre){ b.classList.add('on'); const botao = document.querySelector(`[aria-controls="${id}"]`) || $('#bMais'); botao.setAttribute('aria-expanded', 'true'); } }
 // O menu de reiniciar, resumo, holofote, sons e tela limpa mora no balão Mais (computador) ou no topo do painel (celular)
-function lugarDoMenu(){ const g = $('#gMenu'), z = $('#bZona'); if (compacto()){ $('#barMais').prepend(g); g.append(z); } else { $('#pMais').append(g); $('#bar').insertBefore(z, $('#bMais').parentElement); } fecharBaloes(); }
+const mqFileira = window.matchMedia('(orientation:portrait) and (max-width:900px)'); // celular em pé: a caneta vira fileira
+function lugarDoMenu(){
+  const g = $('#gMenu'), z = $('#bZona'), dir = $('#gTopoDir'), cores = $('#gCores');
+  if (compacto()){ $('#barMais').prepend(g); g.append(z); $('#pTopo').append(dir); } else { $('#pMais').append(g); $('#bar').insertBefore(z, $('#bMais').parentElement); $('#topo').insertBefore(dir, $('#tbTopo')); }
+  if (mqFileira.matches) $('#pCores').append(cores); else $('#tbCor').after(cores);
+  fecharBaloes();
+}
+mqFileira.addEventListener && mqFileira.addEventListener('change', () => { lugarDoMenu(); updateUI(); });
+// Aviso no primeiro toque (#37): cada ferramenta da caneta diz o que faz na primeira vez; o aparelho lembra
+const AVISOS_CHAVE = 'quadro-aulas:avisos';
+let avisosVistos = (() => { try { const v = JSON.parse(localStorage.getItem(AVISOS_CHAVE)); return Array.isArray(v) ? v : []; } catch (_){ return []; } })();
+function avisoPrimeiroToque(el){
+  const k = el.dataset.aviso; if (!k || avisosVistos.includes(k)) return;
+  avisosVistos.push(k); try { localStorage.setItem(AVISOS_CHAVE, JSON.stringify(avisosVistos)); } catch (_){}
+  toast(el.dataset.avisoTexto);
+}
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-aviso]'); if (el) avisoPrimeiroToque(el); });
 
 const acts = {
   cam: () => Cam.alternar(),
@@ -1993,6 +2121,13 @@ const acts = {
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
   balaoCam: () => alternarBalao('pCam'),
+  balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) setTimeout(() => $('#taTexto').focus(), 0); },
+  balaoTopo: () => alternarBalao('pTopo'),
+  balaoCores: () => alternarBalao('pCores'),
+  balaoCarimbos: () => alternarBalao('pCarimbos'),
+  textoAplicar: () => { const t = $('#taTexto').value; try { carregarColado(t); fecharBaloes(); $('#taTexto').value = ''; } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
+  modelo: () => { loadLesson(JSON.parse(JSON.stringify(AULA_MODELO))); fecharBaloes(); },
+  formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
   camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
@@ -2021,8 +2156,8 @@ const acts = {
   undo, clear: clearStrokes,
   mesa: () => Mesa.abrirNoQuadro(),
   mute: () => { app.muted = !app.muted; Snd.mute(app.muted); updateUI(); },
-  load: () => $('#file').click(),
-  export: () => { $('#taJson').value = lessonJson(); openModal('#mJson'); },
+  load: () => { fecharBaloes(); $('#file').click(); },
+  export: () => { fecharBaloes(); $('#taJson').value = lessonJson(); openModal('#mJson'); },
   rec: () => setRec(!app.rec),
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
   help: () => { painelMais(false); openModal('#mHelp'); }, close: closeModals,
@@ -2038,13 +2173,13 @@ const acts = {
 
 // barra
 const gC = $('#gCores');
-CORES_RAPIDAS.forEach((k, i) => { const b = document.createElement('button'); b.className = 'sw'; b.title = `Cor ${i + 1}: ${k} (${i + 1})`; b.setAttribute('aria-label', `Cor ${k}`); b.addEventListener('click', () => { app.tool.color = i; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); }); gC.appendChild(b); });
+CORES_RAPIDAS.forEach((k, i) => { const b = document.createElement('button'); b.className = 'sw'; b.title = `Cor ${i + 1}: ${k} (${i + 1})`; b.setAttribute('aria-label', `Cor ${k}`); b.addEventListener('click', () => { app.tool.color = i; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; fecharBaloes(); updateUI(); }); gC.appendChild(b); });
 const CARIMBOS = { V: { ch: 'V', color: 'verde' }, F: { ch: 'F', color: 'coral' }, ok: { ch: 'ok', color: 'verde' }, no: { ch: 'no', color: 'coral' } };
 document.querySelectorAll('[data-stamp]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.stamp; app.tool.stamp = app.tool.stamp && app.tool.stamp.key === k ? null : { ...CARIMBOS[k], key: k };
-  if (app.tool.stamp) toast('Toque no quadro onde vai o carimbo.'); updateUI();
+  fecharBaloes(); if (app.tool.stamp) toast('Toque no quadro onde vai o carimbo.'); updateUI();
 }));
-document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { app.tool.size = +b.dataset.size; updateUI(); }));
+document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { app.tool.size = mqFileira.matches ? (app.tool.size + 1) % 3 : +b.dataset.size; updateUI(); }));
 // alça do quadro no modo câmera cheia: arrastar na vertical, entre as margens
 {
   const alca = $('#alcaCartao'); let arrasto = null;
@@ -2083,6 +2218,7 @@ window.addEventListener('paste', e => {
 // teclado
 window.addEventListener('keydown', e => {
   if (modalOpen()){ if (e.key === 'Escape') closeModals(); return; }
+  if (e.target && e.target.closest && e.target.closest('.balao')){ if (e.key === 'Escape') fecharBaloes(); if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; }
   Snd.init();
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((e.ctrlKey || e.metaKey)){ if (k === 'z'){ e.preventDefault(); undo(); } return; }

@@ -10,7 +10,7 @@ test('abre sem erro em 16:9 e 9:16, no quadro-negro e no quadro-branco', async (
   try {
     const vistos = new Set();
     for (const tecla of ['t', 'a', 't', 'a']){
-      const estado = await app.pagina.evaluate(() => `${document.querySelector('#bFormat').textContent} ${document.querySelector('#bTheme').textContent}`);
+      const estado = await app.pagina.evaluate(() => `${document.querySelector('#segFormato [aria-pressed="true"]').textContent} ${document.querySelector('#bTheme').textContent}`);
       vistos.add(estado);
       await app.pagina.keyboard.press('ArrowRight'); // anda um passo para desenhar conteúdo
       await app.pagina.waitForTimeout(400);
