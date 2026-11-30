@@ -72,8 +72,8 @@ test('modo cartão: a tela mostra o cartão por cima da câmera', async () => {
 // borda: baixo vai de 1328 a 1862 no vídeo; alto vai de 58 a 592. Desde o #36 a escolha é direta,
 // no balão do botão Câmera, e não mais um botão que gira entre as três.
 const abrirBalaoCam = async p => { if (!await p.locator('#pCam').evaluate(b => b.classList.contains('on'))) await p.click('#bCam'); };
-const posicao = async (p, nome) => { await abrirBalaoCam(p); await p.click(`#segTam button:has-text("${nome}")`); };
-const posicaoAtual = async p => { await abrirBalaoCam(p); return p.locator('#segTam [aria-pressed="true"]').textContent(); };
+const posicao = async (p, nome) => { await abrirBalaoCam(p); await p.click(`#segTam button:has-text("${nome}")`); await p.keyboard.press('Escape'); }; // fecha o balão para não ficar sobre a área do risco
+const posicaoAtual = async p => { await abrirBalaoCam(p); const t = await p.locator('#segTam [aria-pressed="true"]').textContent(); await p.keyboard.press('Escape'); return t; };
 test('modo cartão: o cartão muda de posição pelo balão da câmera e a escolha fica guardada', async () => {
   const app = await abrir(srv.url);
   try {

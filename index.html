@@ -25,6 +25,16 @@ html,body{height:100%;margin:0}
 body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
 #meio{flex:1;min-height:0;display:flex}
 #wrap{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+/* Roteiro (#35): faixa só de tela, na primeira linha, o mais perto possível da lente */
+#roteiro{flex:none;position:relative;background:#050607;color:#f5f7f8;border-bottom:1px solid var(--borda);padding:8px 56px 8px 16px}
+#roteiro[hidden]{display:none}
+#roteiroTexto,#roteiroMedida{max-width:980px;margin:0 auto;font:500 24px/1.35 var(--ui);text-align:center;white-space:normal}
+#roteiroTexto{height:calc(3 * 1.35em);overflow:hidden;display:flex;align-items:center;justify-content:center}
+#roteiroMedida{position:absolute;left:16px;right:56px;top:0;visibility:hidden;pointer-events:none}
+#roteiroPos{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 12px var(--ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+body.mesa #roteiro{display:none}
+#bRoteiro{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:900px),(max-height:520px){ #roteiroTexto,#roteiroMedida{font-size:18px} #roteiro{padding:6px 44px 6px 10px} #roteiroMedida{left:10px;right:44px} }
 /* Topo (#37): preparar a aula */
 #topo{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--barra);border-bottom:1px solid var(--borda);white-space:nowrap;min-width:0}
 #topo>*{flex:none}
@@ -56,6 +66,14 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #pCarimbos .st{width:44px;height:40px}
 #pCores .grp{flex-direction:row;display:flex;gap:8px;border:0;padding:0;margin:0}
 body.rec #topo,body.rec #trilho{display:none}
+/* telas baixas (notebook com o roteiro ligado): a coluna fica mais compacta para caber inteira */
+@media (max-height:820px) and (min-height:521px){
+  #trilho{gap:4px;padding:6px}
+  #trilho button{width:36px;height:36px}
+  #trilho .sw{width:26px;height:26px;min-height:26px;margin:2px 0}
+  #trilho .sep{margin:1px 4px}
+}
+@media (max-height:760px) and (min-height:521px){ #trilho{gap:3px;padding:4px 6px} #trilho button{width:32px;height:32px} #trilho .sw{width:24px;height:24px;min-height:24px} }
 /* celular deitado: a coluna vira duas colunas estreitas para caber na altura */
 @media (max-height:520px){
   #trilho{display:grid;grid-template-columns:auto auto;gap:4px;padding:6px;align-content:start;justify-items:center}
@@ -212,6 +230,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </head>
 <body>
 <!-- Topo (#37): preparar a aula. Nome da aula com o painel "Aula", formato, tema; Mesa, tela cheia e ajuda à direita. -->
+<!-- Roteiro (#35): a fala do passo atual, na primeira linha da tela, junto da lente. Só na tela: a gravação junta os canvas, e isto não é canvas. -->
+<div id="roteiro" hidden aria-live="polite"><div id="roteiroTexto"></div><span id="roteiroPos"></span><div id="roteiroMedida" aria-hidden="true"></div></div>
 <header id="topo" role="toolbar" aria-label="Aula">
  <div class="tem-balao">
   <button data-act="balaoAula" id="bAula" aria-expanded="false" aria-controls="pAula" title="Trocar a aula: colar um texto, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -327,6 +347,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     </div>
    </div>
   </div>
+  <button data-act="roteiro" id="bRoteiro" hidden title="Roteiro: a fala de cada passo no alto da tela, junto da lente; nunca entra no vídeo (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg><span class="rotulo">Roteiro</span></button>
   <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
   <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
  </div>
@@ -394,6 +415,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
       <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+      <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
@@ -423,10 +445,10 @@ const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 const AULA_MODELO = {
   meta: { titulo: "O que é e o que não é proposição", disciplina: "Raciocínio Lógico", formato: "16:9", tema: "quadro-negro", rede_social: "@professor.muniz", area_livre: { "16:9": { largura: 0.28, altura: 0.34 }, "9:16": { largura: 0.42, altura: 0.2 } } },
   cenas: [
-    { id: "situacao", titulo: "Julgue antes de qualquer explicação", layout: "lista", passos: [
-      { tipo: "item", texto: "A frase abaixo é uma proposição?", cor: "branco" },
-      { tipo: "item", texto: "“O Brasil tem 30 estados.”", cor: "azul" },
-      { tipo: "pausa_interativa", texto: "Pause o vídeo e responda nos comentários: é ou não é proposição?", cor: "amarelo", timer: 5 }
+    { id: "situacao", titulo: "Julgue antes de qualquer explicação", layout: "lista", fala: "Antes de qualquer explicação, quero que você julgue uma frase comigo.", passos: [
+      { tipo: "item", texto: "A frase abaixo é uma proposição?", cor: "branco", fala: "A pergunta é simples: a frase que vem agora é uma proposição?" },
+      { tipo: "item", texto: "“O Brasil tem 30 estados.”", cor: "azul", fala: "O Brasil tem trinta estados. Leia com calma e pense: dá para dizer se isso é verdade ou mentira?" },
+      { tipo: "pausa_interativa", texto: "Pause o vídeo e responda nos comentários: é ou não é proposição?", cor: "amarelo", timer: 5, fala: "Pause o vídeo agora e escreva nos comentários se é ou não é proposição. Depois volte para conferir." }
     ]},
     { id: "conflito", titulo: "Onde a intuição falha", layout: "lista", passos: [
       { tipo: "item", texto: "Trinta estados? O Brasil não tem isso.", cor: "branco" },
@@ -1010,6 +1032,7 @@ function finishAnim(){
 }
 function next(){
   if (app.resumo) return toggleResumo();
+  if (roteiroAnda(1)){ updateUI(); return; }
   const L = layoutScene(curScene()); finishAnim();
   if (app.p < L.actions.length){ const a = L.actions[app.p]; app.p++; startAnim(a); }
   else if (app.scene < app.lesson.cenas.length - 1) goScene(app.scene + 1, 0);
@@ -1018,6 +1041,7 @@ function next(){
 }
 function prev(){
   if (app.resumo) return toggleResumo();
+  if (roteiroAnda(-1)){ updateUI(); return; }
   finishAnim();
   if (app.p > 0){ app.p--; const { vis } = visibleState(layoutScene(curScene()), curScene()); for (const k in app.timers) if (!vis.has(+k)) delete app.timers[k]; dirtyMain = true; }
   else if (app.scene > 0) goScene(app.scene - 1, 'end');
@@ -2036,6 +2060,7 @@ function updateUI(){
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
   $('#bMesa').setAttribute('aria-pressed', Mesa.conectada());
   Mesa.aoMudar();
+  atualizarRoteiro();
   // no celular, os balões ficam logo acima da base (e da fileira da caneta) ou logo abaixo do topo
   const baseTopo = Math.min($('#bar').getBoundingClientRect().top, mqFileira.matches ? $('#trilho').getBoundingClientRect().top : Infinity);
   document.documentElement.style.setProperty('--barH', Math.max(0, innerHeight - baseTopo) + 'px');
@@ -2078,6 +2103,49 @@ function openModal(id){ closeModals(); $(id).classList.add('on'); }
 function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); Mesa.pararLeitura(); }
 
 let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora dele vale o link de download comum
+// Roteiro (#35): a fala do passo atual numa faixa só de tela. Fala longa vira trechos que cabem em três
+// linhas da faixa; com o roteiro ligado, avançar passa os trechos antes de revelar o passo seguinte.
+const ROTEIRO_CHAVE = 'quadro-aulas:roteiro';
+const roteiro = { ligado: (() => { try { return localStorage.getItem(ROTEIRO_CHAVE) === '1'; } catch (_){ return false; } })(), chave: '', idx: 0, trechos: [], largura: 0, texto: '' };
+const temFala = () => !!app.lesson && app.lesson.cenas.some(c => c.fala || c.passos.some(s => s.fala));
+const roteiroVisivel = () => roteiro.ligado && temFala() && !Mesa.ehMesa();
+// A fala do momento: a da cena enquanto só o título aparece, depois a do passo revelado por último.
+function falaAtual(){
+  if (app.resumo) return { chave: 'resumo', texto: '' };
+  const sc = curScene(), L = layoutScene(sc), p = Math.min(app.p, L.actions.length);
+  if (p === 0) return { chave: `${app.scene}|abertura`, texto: String(sc.fala || '') };
+  const i = L.actions[p - 1].i; return { chave: `${app.scene}|${i}`, texto: String(sc.passos[i].fala || '') };
+}
+// Divide a fala em trechos de até três linhas, medindo na largura real da faixa.
+function dividirFala(texto){
+  const m = $('#roteiroMedida'), limite = parseFloat(getComputedStyle($('#roteiroTexto')).height) + 1;
+  const palavras = texto.split(/\s+/).filter(Boolean), trechos = []; let atual = [];
+  for (const w of palavras){
+    m.textContent = [...atual, w].join(' ');
+    if (atual.length && m.scrollHeight > limite){ trechos.push(atual.join(' ')); atual = [w]; } else atual.push(w);
+  }
+  if (atual.length) trechos.push(atual.join(' '));
+  m.textContent = ''; return trechos.length ? trechos : [''];
+}
+function atualizarRoteiro(){
+  const faixa = $('#roteiro'), mostra = roteiroVisivel();
+  $('#bRoteiro').hidden = !temFala(); $('#bRoteiro').setAttribute('aria-pressed', roteiro.ligado);
+  if (faixa.hidden === mostra){ faixa.hidden = !mostra; requestAnimationFrame(fit); }
+  if (!mostra) return;
+  const f = falaAtual(), largura = $('#roteiroTexto').clientWidth;
+  if (f.chave !== roteiro.chave){ roteiro.chave = f.chave; roteiro.idx = 0; roteiro.texto = null; }
+  if (f.texto !== roteiro.texto || largura !== roteiro.largura){ roteiro.texto = f.texto; roteiro.largura = largura; roteiro.trechos = dividirFala(f.texto); roteiro.idx = Math.min(roteiro.idx, roteiro.trechos.length - 1); }
+  $('#roteiroTexto').textContent = roteiro.trechos[roteiro.idx];
+  $('#roteiroPos').textContent = roteiro.trechos.length > 1 ? `${roteiro.idx + 1}/${roteiro.trechos.length}` : '';
+}
+// Avançar e voltar passam primeiro pelos trechos da fala atual.
+function roteiroAnda(d){
+  if (!roteiroVisivel()) return false;
+  const n = roteiro.idx + d; if (n < 0 || n >= roteiro.trechos.length) return false;
+  roteiro.idx = n; atualizarRoteiro(); return true;
+}
+if (window.ResizeObserver) new ResizeObserver(() => { if (roteiroVisivel()) atualizarRoteiro(); }).observe($('#roteiro'));
+
 // Câmera: tamanho no canto do quadro e posição do quadro na câmera cheia, escolhidos direto no balão
 function tamanhoCam(t){
   if (Rec.ativo){ toast('Termine a gravação antes de mudar o tamanho da câmera.', true); return; }
@@ -2100,7 +2168,8 @@ function alternarBalao(id){ const b = $('#' + id), abre = !b.classList.contains(
 const mqFileira = window.matchMedia('(orientation:portrait) and (max-width:900px)'); // celular em pé: a caneta vira fileira
 function lugarDoMenu(){
   const g = $('#gMenu'), z = $('#bZona'), dir = $('#gTopoDir'), cores = $('#gCores');
-  if (compacto()){ $('#barMais').prepend(g); g.append(z); $('#pTopo').append(dir); } else { $('#pMais').append(g); $('#bar').insertBefore(z, $('#bMais').parentElement); $('#topo').insertBefore(dir, $('#tbTopo')); }
+  const rot = $('#bRoteiro');
+  if (compacto()){ $('#barMais').prepend(g); g.append(z); g.prepend(rot); $('#pTopo').append(dir); } else { $('#pMais').append(g); $('#bar').insertBefore(z, $('#bMais').parentElement); $('#topo').insertBefore(dir, $('#tbTopo')); $('#gRec').insertBefore(rot, $('#bGravar')); }
   if (mqFileira.matches) $('#pCores').append(cores); else $('#tbCor').after(cores);
   fecharBaloes();
 }
@@ -2121,6 +2190,11 @@ const acts = {
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
   balaoCam: () => alternarBalao('pCam'),
+  roteiro: () => {
+    if (!temFala()){ toast('Esta aula não tem roteiro. Escreva a fala de cada passo no campo "fala" do JSON.'); return; }
+    roteiro.ligado = !roteiro.ligado; try { localStorage.setItem(ROTEIRO_CHAVE, roteiro.ligado ? '1' : '0'); } catch (_){}
+    updateUI(); toast(roteiro.ligado ? 'Roteiro ligado: a fala aparece no alto da tela e nunca entra no vídeo.' : 'Roteiro desligado.');
+  },
   balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) setTimeout(() => $('#taTexto').focus(), 0); },
   balaoTopo: () => alternarBalao('pTopo'),
   balaoCores: () => alternarBalao('pCores'),
@@ -2225,7 +2299,7 @@ window.addEventListener('keydown', e => {
   if (e.altKey) return;
   if (Mesa.ehMesa() && [' ', 'ArrowRight', 'PageDown'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'next' }); return; }
   if (Mesa.ehMesa() && ['ArrowLeft', 'PageUp'].includes(k)){ e.preventDefault(); Mesa.enviar({ t: 'cmd', c: 'prev' }); return; }
-  if (Mesa.ehMesa() && ['r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c'].includes(k)) return; // a mesa só escreve: o quadro conduz
+  if (Mesa.ehMesa() && ['r', 's', 'g', 'p', 'a', 'd', 't', 'z', 'c', 'o'].includes(k)) return; // a mesa só escreve: o quadro conduz
   let hit = true;
   switch (k){
     case ' ': case 'ArrowRight': case 'PageDown': next(); break;
@@ -2246,6 +2320,7 @@ window.addEventListener('keydown', e => {
     case 'n': stamp('no', 'coral'); break;
     case 'm': acts.mute(); break;
     case 'h': acts.rec(); break;
+    case 'o': acts.roteiro(); break;
     case 'w': acts.cam(); break;
     case 'b': if (Cam.on) Fundo.alternar(); break;
     case 'g': acts.gravar(); break;
