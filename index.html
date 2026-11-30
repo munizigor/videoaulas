@@ -1316,10 +1316,11 @@ const Cam = {
     let qw = Math.min(vw, vh * A), qh = qw / A, qx = (vw - qw) / 2, qy = (vh - qh) / 2;
     let d = { x: r.x, y: r.y, w: r.w, h: r.h }; // onde o vídeo é desenhado
     // Câmera em pé numa área larga (celular em pé, câmera grande no 9:16): preencher cortaria o rosto.
-    // Enquadra a cabeça com folga pelo detector de rosto; se a janela ficar mais larga que o vídeo,
+    // Recorte fixo da parte de cima da imagem, com folga para a cabeça; ele não segue o rosto, para a
+    // imagem não "flutuar" quando a pessoa se mexe (#43). Se a janela ficar mais larga que o vídeo,
     // a imagem fica no centro e as laterais recebem o vídeo desfocado (ou o quadro, com o recorte de fundo).
     if (qh / vh < .7){
-      const j = Rosto.janela(v, qh);
+      const j = { cx: vw / 2, cy: vh * .42, ch: clamp(vh * .75, qh, vh) };
       qh = j.ch; const cw = qh * A; qw = Math.min(vw, cw);
       qx = clamp(j.cx - qw / 2, 0, vw - qw); qy = clamp(j.cy - qh / 2, 0, vh - qh);
       const dw = Math.min(r.w, qw * r.h / qh); d = { x: r.x + (r.w - dw) / 2, y: r.y, w: dw, h: r.h };
@@ -1354,11 +1355,10 @@ const Cam = {
     c.lineWidth = 6; c.strokeStyle = isChalk() ? '#74471f' : '#94a3b8'; rrect(c, r.x, r.y, r.w, r.h, rad); c.stroke();
   },
   // Modo cartão: o vídeo cobre o palco inteiro. Se a câmera estiver deitada, sobra só uma faixa em pé,
-  // que acompanha o rosto na horizontal para a pessoa não sair do quadro.
+  // fixa no centro da imagem (#43: não segue mais o rosto).
   drawCheia(v, c){
     const vw = v.videoWidth, vh = v.videoHeight, A = OW / OH, S = cv.cam.width / OW;
-    const qw = Math.min(vw, vh * A), qh = qw / A; let qx = (vw - qw) / 2; const qy = (vh - qh) / 2;
-    if (qw < vw - 1) qx = clamp(Rosto.janela(v, vh).cx - qw / 2, 0, vw - qw);
+    const qw = Math.min(vw, vh * A), qh = qw / A, qx = (vw - qw) / 2, qy = (vh - qh) / 2;
     c.setTransform(S, 0, 0, S, 0, 0);
     if (this.mirror){ c.translate(OW, 0); c.scale(-1, 1); }
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -1369,8 +1369,7 @@ const Cam = {
 // Carrega só quando a opção é ligada pela primeira vez (cerca de 10 MB, depois fica no cache).
 const MP_VER = '0.10.21', MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
-const MP_ROSTO = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
-// Biblioteca do MediaPipe carregada uma vez só, compartilhada pelo recorte de fundo e pelo enquadramento.
+// Biblioteca do MediaPipe carregada uma vez só, quando o recorte de fundo é ligado.
 const MP = {
   promessa: null,
   carregar(){
@@ -1379,38 +1378,6 @@ const MP = {
       return { V, arquivos: await V.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`) };
     })().catch(err => { this.promessa = null; throw err; });
     return this.promessa;
-  }
-};
-// Enquadramento automático: acha o rosto ~6 vezes por segundo (modelo de ~230 KB, no processador)
-// e move a janela da câmera suavemente para a cabeça caber inteira, com folga.
-const Rosto = {
-  det: null, carregando: false, indisponivel: false, ts: 0, alvo: null, atual: null,
-  carregar(){
-    if (this.det || this.carregando || this.indisponivel) return;
-    this.carregando = true;
-    MP.carregar().then(({ V, arquivos }) => V.FaceDetector.createFromOptions(arquivos, { baseOptions: { modelAssetPath: MP_ROSTO, delegate: 'CPU' }, runningMode: 'VIDEO', minDetectionConfidence: .5 }))
-      .then(det => { this.det = det; }, err => { this.indisponivel = true; console.warn('Enquadramento automático indisponível:', err); })
-      .finally(() => { this.carregando = false; });
-  },
-  detectar(v){
-    if (!this.det){ this.carregar(); return; }
-    const agora = performance.now(); if (agora - this.ts < 160) return; this.ts = agora;
-    try {
-      const res = this.det.detectForVideo(v, agora), d = res.detections && res.detections[0];
-      if (d && d.boundingBox){ const b = d.boundingBox; this.alvo = { cx: b.originX + b.width / 2, cy: b.originY + b.height / 2, h: b.height, t: agora }; }
-    } catch (err){ console.error(err); }
-  },
-  // Janela do vídeo (centro e altura) com a cabeça inteira; chMin é a altura que preenche a área.
-  janela(v, chMin){
-    const vw = v.videoWidth, vh = v.videoHeight; this.detectar(v);
-    const a = this.alvo; let alvo;
-    if (a && performance.now() - a.t < 3000) alvo = { cx: a.cx, cy: a.cy, ch: a.h * 1.9 }; // caixa do rosto vai da testa ao queixo: 1,9x deixa o cabelo e o pescoço
-    else alvo = { cx: vw / 2, cy: vh * .42, ch: vh * .75 }; // sem rosto (ainda): parte de cima da imagem
-    alvo.ch = clamp(alvo.ch, chMin, vh);
-    const s = this.atual;
-    if (!s || s.vw !== vw || s.vh !== vh) this.atual = { ...alvo, vw, vh };
-    else { const k = .12; s.cx += (alvo.cx - s.cx) * k; s.cy += (alvo.cy - s.cy) * k; s.ch += (alvo.ch - s.ch) * k; }
-    return this.atual;
   }
 };
 const Fundo = {

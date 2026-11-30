@@ -21,7 +21,7 @@ function servir(){
 
 // Abre o app num navegador novo, com armazenamento limpo. Guarda os erros de JavaScript e os
 // console.error; falha ao baixar recurso externo (fontes, CDN) não conta, porque depende da rede,
-// e nem o aviso "INFO:" que o MediaPipe (detector de rosto) escreve pelo console.error ao carregar.
+// e nem o aviso "INFO:" que o MediaPipe (recorte de fundo) escreve pelo console.error ao carregar.
 const NAO_E_ERRO = [/Failed to load resource/, /^INFO: /];
 async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null } = {}){
   const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
