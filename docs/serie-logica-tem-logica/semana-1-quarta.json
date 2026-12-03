@@ -10,7 +10,7 @@
       "id": "pergunta",
       "titulo": "Certo ou errado?",
       "layout": "lista",
-      "fala": "Na segunda, o qualquer derrubou a questão. Hoje eu quero saber se você caiu nessa armadilha de novo.",
+      "fala": "Na segunda, o qualquer derrubou a questão. Será que hoje derruba de novo?",
       "passos": [
         {
           "tipo": "item",
@@ -24,16 +24,17 @@
         },
         {
           "tipo": "pausa_interativa",
-          "texto": "Responda na figurinha: certo ou errado? A resposta sai hoje à noite.",
+          "texto": "Responda na figurinha. A resposta sai à noite.",
           "cor": "amarelo",
           "timer": 5
         }
       ]
     },
     {
-      "id": "resposta",
+      "id": "palavra",
       "titulo": "A palavra que decide",
       "layout": "lista",
+      "fala": "De novo um todo. A pergunta certa é: existe algum cidadão que não pode propor ação popular? O artigo quinto, inciso setenta e três, diz que qualquer cidadão pode. E a regra das custas é isenção, salvo má-fé comprovada, que é exatamente o que o item diz.",
       "passos": [
         {
           "tipo": "item",
@@ -41,14 +42,8 @@
           "cor": "branco"
         },
         {
-          "tipo": "item",
-          "texto": "De novo um “todo”. A pergunta certa é: existe um cidadão que não pode propor?",
-          "cor": "branco",
-          "fala": "Palavra absoluta não é sinônimo de errado. O que a lógica manda é procurar o contraexemplo."
-        },
-        {
           "tipo": "linha",
-          "esquerda": "Quem propõe (art. 5º, LXXIII)",
+          "esquerda": "Quem propõe",
           "direita": "{{qualquer cidadão}}",
           "cor": "verde"
         },
@@ -57,10 +52,18 @@
           "esquerda": "Custas",
           "direita": "isento, {{salvo má-fé}}",
           "cor": "verde"
-        },
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "Procure o contraexemplo",
+      "layout": "lista",
+      "fala": "Palavra absoluta não é sinônimo de errado. O que a lógica manda é procurar o contraexemplo. Se ele não existe, o item está certo.",
+      "passos": [
         {
           "tipo": "destaque",
-          "texto": "Sem contraexemplo, o “todo” fica de pé.",
+          "texto": "Sem contraexemplo, o “todo” {{fica de pé}}.",
           "cor": "amarelo"
         },
         {
@@ -70,7 +73,7 @@
         },
         {
           "tipo": "pausa_interativa",
-          "texto": "Na sexta: o que quer dizer “nem sempre”? Pense nisso até lá.",
+          "texto": "Na sexta: o que quer dizer “nem sempre”?",
           "cor": "amarelo",
           "timer": 5
         }

@@ -21,7 +21,7 @@ A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40
 
 ## O que já está decidido (03/12/2026)
 
-**O visual do story.** O story usa o modo câmera em tela cheia, com o quadro num cartão. A aula é escrita para o cartão, com no máximo três ou quatro passos por cena, e a explicação vai na fala. As aulas da semana 1 ainda estão no formato do quadro cheio e precisam ser reescritas assim.
+**O visual do story.** O story usa o modo câmera em tela cheia, com o quadro num cartão. A aula é escrita para o cartão, com no máximo três ou quatro passos por cena, e a explicação vai na fala. As aulas da semana 1 já seguem esse formato: a pergunta, a palavra que decide e a resposta, em três cenas.
 
 **A contagem.** A contagem é a dinamite encostada no quadro: o pavio corre pela base do cartão, sai pela moldura e chega a uma dinamite em pé do lado de fora, no canto de baixo. No estouro, pó de giz, a tela treme e a resposta aparece. O pavio queima em cerca de 5 segundos, e a figurinha de quiz fica à esquerda. Referência: `prototipos/dinamite.html`, a primeira tela. A dinamite deve aparecer em momentos da série, e não em todo vídeo, para o impacto não se gastar.
 
@@ -53,7 +53,7 @@ A busca saiu das aulas de constitucional da Aprobatum (2.714 questões, com gaba
 
 A semana 4 sai do grill e do que a figurinha mostrar nas três primeiras: a questão em que mais gente errou ganha uma prima no mesmo tema.
 
-As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, com a pergunta e a resposta como cenas. As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro no 9:16 e cabem na tela.
+As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, escritas para o cartão: a pergunta é um story e a palavra que decide e a resposta formam o story da noite. As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro, no 9:16 com a câmera em tela cheia, e cabem no cartão.
 
 ## O que falta no quadro de aulas
 

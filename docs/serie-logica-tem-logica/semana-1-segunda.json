@@ -24,16 +24,17 @@
         },
         {
           "tipo": "pausa_interativa",
-          "texto": "Responda na figurinha: certo ou errado? A resposta sai hoje à noite.",
+          "texto": "Responda na figurinha. A resposta sai à noite.",
           "cor": "amarelo",
           "timer": 5
         }
       ]
     },
     {
-      "id": "resposta",
+      "id": "palavra",
       "titulo": "A palavra que decide",
       "layout": "lista",
+      "fala": "Qualquer tempo é um todo disfarçado: vale para um dia, um mês, um ano. E a Constituição tem um caso em que não vale. Mais de quinze dias fora do país exige licença do Congresso, sob pena de perder o cargo.",
       "passos": [
         {
           "tipo": "item",
@@ -41,21 +42,23 @@
           "cor": "branco"
         },
         {
-          "tipo": "item",
-          "texto": "“Qualquer tempo” quer dizer toda duração possível: um dia, um mês, um ano.",
-          "cor": "branco",
-          "fala": "Qualquer tempo é um todo disfarçado. Vale para toda duração."
-        },
-        {
-          "tipo": "destaque",
-          "texto": "Para derrubar um “todo”, basta {{um caso}} em que ele falha.",
-          "cor": "amarelo"
-        },
-        {
           "tipo": "linha",
           "esquerda": "Art. 83: mais de",
           "direita": "{{15 dias}} sem licença",
           "cor": "coral"
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "Basta um caso",
+      "layout": "lista",
+      "fala": "Não precisa provar que nenhuma viagem é livre. Basta um caso contrário, e o qualquer cai.",
+      "passos": [
+        {
+          "tipo": "destaque",
+          "texto": "Para derrubar um “todo”, basta {{um caso}}.",
+          "cor": "amarelo"
         },
         {
           "tipo": "destaque",
@@ -64,7 +67,7 @@
         },
         {
           "tipo": "pausa_interativa",
-          "texto": "Na quarta: “qualquer cidadão” também derruba a questão? Responda por mensagem.",
+          "texto": "Na quarta: “qualquer cidadão” também derruba a questão?",
           "cor": "amarelo",
           "timer": 5
         }
