@@ -32,6 +32,18 @@ A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40
 - a frase é citada exatamente, com a fonte e a data, e escrita no quadro, sem recortar o vídeo ou a arte de outra pessoa;
 - figuras públicas e políticas entram dos dois lados, sempre que alguém ferir a lógica, e nunca de um lado só.
 
+## O que saiu do grill (03/12/2026)
+
+- **Enquete, e não quiz.** O story da manhã usa a figurinha de enquete (Certo ou Errado). Ela mostra só as porcentagens e guarda a resposta para a noite.
+- **A dinamite fica no story da noite e no reel.** O story da noite abre com a questão e o pavio queimando, e a explosão revela o gabarito. A explicação vem depois.
+- **Gravação em lote no domingo.** O lote da semana chega até sexta para revisão. A porcentagem da enquete entra como texto no editor do Instagram na hora de postar o story da noite.
+- **Concursos variados**, com pelo menos uma questão da PMDF ou de concurso policial por semana.
+- **Um pedido por story.** De manhã, votar na enquete; à noite, a pergunta que puxa a próxima questão. Na sexta, um story a mais com o link da aula aberta da Didatum, "Raciocínio Lógico serve pra quê?" (`didatum.com/aberta/raciocinio-logico/`).
+- **O lote é preparado à mão por quatro semanas**, a partir do banco, com a revisão do Navegador. A exportação da plataforma para o quadro só vem se a série pegar.
+- **A frase da semana:** os dois trazem candidatas, e o Navegador escolhe. A conferência de lógica (contraexemplo limpo e citação verificável) tira a candidata que não passar. Duas ou três candidatas vêm com o lote, e uma frase mais quente pode tomar o lugar no mesmo dia, com o texto colado no quadro.
+- **A primeira frase estreia na semana 1:** a da Mariana Salomão Carrara, em `docs/serie-logica-tem-logica/frase-1-todo-mundo-na-justica.json`. O contraexemplo achado ("sou feliz fazendo o que estou fazendo", do desembargador Laudivon Nogueira, então presidente do TJAC, em notícia do TJAC de 18/03/2025) não nega exatamente "frustrado", e o vídeo faz disso a aula: o contraexemplo precisa negar exatamente a frase. O Censo do Poder Judiciário 2023, do CNJ, entra como contexto (69,1% dos magistrados se dizem felizes na carreira, e 79,7% discordam que a carga de trabalho é adequada). O relatório tem uma versão revisada de 31/01/2024 que não foi conferida; vale abrir antes de gravar.
+- **Os números vêm da planilha de métricas** que a API do Instagram já alimenta (aba `ig_conta_diaria`, onde o @logicatemlogica aparece desde 02/12/2026). Até 03/12, a aba `ig_midia` não tinha os stories nem as publicações do @logicatemlogica, e os stories só ficam na API por 24 horas. O resultado da enquete não sai pela API e vem do Navegador.
+
 ## As doze primeiras questões
 
 A busca saiu das aulas de constitucional da Aprobatum (2.714 questões, com gabarito e comentário) e do banco de questões de prova da Didatum (6.780 questões, 1.860 com gabarito oficial). A busca acha candidatas, e a escolha final é do Igor. Estas doze foram escolhidas à mão e cobrem quatro semanas.
@@ -75,7 +87,4 @@ A última linha serve às hipóteses H1 e H2 do `docs/negocio.md`: o vídeo sai 
 
 ## Perguntas para o grill
 
-- A figurinha de quiz entrega o acerto na hora. Isso tira o motivo para voltar à noite, ou a explicação basta para trazer a pessoa de volta?
-- Questões de outros concursos ou só da PMDF? A PMDF é o piloto da Didatum, mas o público que chega pelo reel é mais amplo.
-- O que o story pede no fim: responder por mensagem, ver a aula aberta da Didatum ou só esperar a próxima? Um pedido por story, e qual em cada dia?
-- Como a questão chega ao quadro daqui para frente: à mão, como nesta semana, ou uma exportação da plataforma que gere o JSON da aula?
+Todas respondidas em 03/12/2026, na seção "O que saiu do grill".
