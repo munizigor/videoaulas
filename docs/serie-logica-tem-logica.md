@@ -1,6 +1,6 @@
 # Série Lógica Tem Lógica: proposta para o grill
 
-Este documento é a proposta da série de stories e reels do perfil de professor do Igor. Ele serve de base para o grill e ainda não é decisão. O que sobreviver ao grill vira cartão pela `/demanda` e entra em "Decisões tomadas" no `docs/negocio.md`.
+Este documento é a proposta da série de stories e reels do perfil de professor do Igor. Ele serve de base para o grill; o que já foi decidido está na seção própria. O que sobreviver ao grill vira cartão pela `/demanda` e entra em "Decisões tomadas" no `docs/negocio.md`.
 
 ## A ideia
 
@@ -14,10 +14,23 @@ São três questões por semana em stories e um reel por semana. Cada questão v
 
 - **Segunda, quarta e sexta, de manhã:** o story da pergunta. A questão no quadro, com a figurinha de quiz do Instagram (Certo ou Errado, ou as alternativas) e um convite para quem quiser explicar o raciocínio por mensagem.
 - **No mesmo dia, à noite:** o story da resposta. Quantos acertaram na figurinha, a palavra que decidia e a lógica por trás, e no fim uma pergunta que puxa a próxima questão.
-- **Fim de semana:** o reel. A questão da semana em que mais gente errou, ou uma de lógica pura que funcione sem contexto, resolvida em 30 a 45 segundos, com o enunciado na tela desde o primeiro segundo e sem vinheta.
+- **Fim de semana:** o reel, alternando entre os dois formatos (abaixo). Numa semana, a questão em que mais gente errou, ou uma de lógica pura que funcione sem contexto, resolvida em 30 a 45 segundos, com o enunciado na tela desde o primeiro segundo e sem vinheta. Na outra, a frase da semana.
 - **Gravação:** as três questões da semana gravadas de uma vez, num dia fixo. Cada questão é uma aula do quadro com duas cenas, a pergunta e a resposta, e cada cena vira um story. O Instagram corta o story em trechos de 60 segundos, então cada cena deve caber nisso.
 
 A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40 seguidores, a conversa pessoal vale mais que a automática. O ManyChat (gatilho de resposta ao story) entra quando ler tudo à mão começar a pesar.
+
+## O que já está decidido (03/12/2026)
+
+**O visual do story.** O story usa o modo câmera em tela cheia, com o quadro num cartão. A aula é escrita para o cartão, com no máximo três ou quatro passos por cena, e a explicação vai na fala. As aulas da semana 1 ainda estão no formato do quadro cheio e precisam ser reescritas assim.
+
+**A contagem.** A contagem é a dinamite encostada no quadro: o pavio corre pela base do cartão, sai pela moldura e chega a uma dinamite em pé do lado de fora, no canto de baixo. No estouro, pó de giz, a tela treme e a resposta aparece. O pavio queima em cerca de 5 segundos, e a figurinha de quiz fica à esquerda. Referência: `prototipos/dinamite.html`, a primeira tela. A dinamite deve aparecer em momentos da série, e não em todo vídeo, para o impacto não se gastar.
+
+**A frase da semana.** É o segundo formato da série, e alterna com a questão no reel. Uma frase de alguém conhecido, que fere a lógica, vai no quadro com a fonte. Embaixo vem um fato que a contradiz, e o fecho é "não sou eu, é a lógica". O formato não precisa de questão de prova. As regras são estas:
+
+- o contraexemplo contradiz a frase de forma limpa (para derrubar "todo mundo está frustrado", alguém claramente não frustrado, e não "mais ou menos satisfeito");
+- o que cai é a frase do jeito que foi dita, e não a tese da pessoa: o vídeo diz o que ela provavelmente quis dizer (por exemplo, "a maioria está frustrada") e que essa outra frase um contraexemplo não derruba;
+- a frase é citada exatamente, com a fonte e a data, e escrita no quadro, sem recortar o vídeo ou a arte de outra pessoa;
+- figuras públicas e políticas entram dos dois lados, sempre que alguém ferir a lógica, e nunca de um lado só.
 
 ## As doze primeiras questões
 
@@ -62,7 +75,6 @@ A última linha serve às hipóteses H1 e H2 do `docs/negocio.md`: o vídeo sai 
 
 ## Perguntas para o grill
 
-- O story da pergunta deve ter a câmera, ou só o quadro? O rosto cria vínculo, mas a questão precisa de espaço.
 - A figurinha de quiz entrega o acerto na hora. Isso tira o motivo para voltar à noite, ou a explicação basta para trazer a pessoa de volta?
 - Questões de outros concursos ou só da PMDF? A PMDF é o piloto da Didatum, mas o público que chega pelo reel é mais amplo.
 - O que o story pede no fim: responder por mensagem, ver a aula aberta da Didatum ou só esperar a próxima? Um pedido por story, e qual em cada dia?
