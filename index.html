@@ -109,7 +109,7 @@ body.rec #topo,body.rec #trilho{display:none}
 #cDraw{touch-action:none;cursor:crosshair}
 .st{min-width:34px;padding:0 8px;font-weight:700;font-size:16px}
 .st.v{color:#86efac}.st.f{color:#fca5a5}
-#cTrans,#cFx{pointer-events:none}
+#cTrans,#cFx,#cDin{pointer-events:none}
 /* Mesa digitalizadora: o painel de pareamento e o aparelho que serve de mesa */
 .mesa-qr{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
 #mesaQR{background:#fff;border-radius:8px;max-width:min(320px,80vw);height:auto;image-rendering:pixelated}
@@ -205,6 +205,7 @@ body.gravando #bCompartilhar{display:none}
 body.cartao #stage{background:#14181a}
 body.cartao #stage canvas{z-index:1}
 body.cartao #stage #cCam{z-index:0} /* dois ids: precisa vencer a regra de cima */
+body.cartao #stage #cDin{z-index:2} /* a dinamite fica fora do cartão, por cima dele */
 body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 /* Alça para arrastar o quadro na vertical: só na tela, some durante a gravação */
 #alcaCartao{display:none;position:absolute;left:50%;width:76px;height:28px;margin-left:-38px;z-index:3;touch-action:none;cursor:ns-resize;align-items:center;justify-content:center;border-radius:14px;background:rgba(14,17,19,.72);border:1px solid rgba(255,255,255,.25)}
@@ -306,6 +307,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <canvas id="cCam"></canvas>
     <canvas id="cTrans"></canvas>
     <canvas id="cFx"></canvas>
+    <canvas id="cDin"></canvas>
     <div id="zonaRedes" aria-hidden="true" hidden><i class="zt"></i><i class="ze"></i><i class="zd"></i><i class="zb"></i><span>Instagram e TikTok cobrem as faixas listradas</span></div>
     <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
@@ -421,6 +423,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
+      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, a resposta aparece e o resto da cena esmaece. Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
@@ -488,7 +491,7 @@ const AULA_MODELO = {
 };
 
 /* ============================== 3. Estado ============================== */
-const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa'];
+const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa', 'dinamite'];
 const LAYOUTS = ['lista', 'duas-colunas', 'cards'];
 const CORES_RAPIDAS = ['branco', 'amarelo', 'azul', 'verde', 'coral'];
 const ESPESSURAS = [5, 10, 18];
@@ -539,8 +542,8 @@ const strokeStore = {};
 let aulaVer = 0; // muda a cada aula carregada: a mesa recebe a aula nova
 const layouts = new Map();
 
-const cv = { bg: $('#cBg'), main: $('#cMain'), draw: $('#cDraw'), cam: $('#cCam'), trans: $('#cTrans'), fx: $('#cFx') };
-const cx = { bg: cv.bg.getContext('2d'), main: cv.main.getContext('2d'), draw: cv.draw.getContext('2d'), cam: cv.cam.getContext('2d'), trans: cv.trans.getContext('2d'), fx: cv.fx.getContext('2d') };
+const cv = { bg: $('#cBg'), main: $('#cMain'), draw: $('#cDraw'), cam: $('#cCam'), trans: $('#cTrans'), fx: $('#cFx'), din: $('#cDin') };
+const cx = { bg: cv.bg.getContext('2d'), main: cv.main.getContext('2d'), draw: cv.draw.getContext('2d'), cam: cv.cam.getContext('2d'), trans: cv.trans.getContext('2d'), fx: cv.fx.getContext('2d'), din: cv.din.getContext('2d') };
 
 /* ============================== 4. Temas e contraste ============================== */
 const THEMES = {
@@ -594,7 +597,7 @@ function fit(){
   const K = card ? cartaoRect() : { x: 0, y: 0, w: OW, h: OH }, e = cssW / OW;
   let W = 0;
   for (const k in cv){
-    const el = cv[k], todo = k === 'cam' || !card;
+    const el = cv[k], todo = k === 'cam' || k === 'din' || !card; // a câmera e a dinamite cobrem o vídeo inteiro
     const w = Math.round((todo ? cssW : K.w * e) * dpr), h = Math.round((todo ? cssH : K.h * e) * dpr);
     if (el.width !== w || el.height !== h){ el.width = w; el.height = h; }
     Object.assign(el.style, todo ? { left: '', top: '', width: '', height: '', borderRadius: '' }
@@ -610,7 +613,7 @@ function fit(){
 function posicionarCartao(){
   if (!emCartao()) return;
   const e = $('#stage').clientHeight / OH, K = cartaoRect();
-  for (const k in cv) if (k !== 'cam') cv[k].style.top = K.y * e + 'px';
+  for (const k in cv) if (k !== 'cam' && k !== 'din') cv[k].style.top = K.y * e + 'px';
   $('#alcaCartao').style.top = K.y * e - 14 + 'px';
 }
 function noiseTile(alphaMax){
@@ -799,6 +802,21 @@ function bPausa(i, s, x, yBottom, w, f){
   b.ring = { cx: x + w - pad - R, cy: y + h / 2, r: R, color: cor, timer: Math.max(1, Number(s.timer) || 5) };
   b.pausa = true; b.h = h; b.footH = h + 22 * f; return b;
 }
+/* Passo dinamite (#45). No 9:16 com a câmera em tela cheia, o pavio queima por fora do cartão e,
+   no estouro, a resposta aparece grande no meio do quadro, por cima do resto da cena esmaecido.
+   Nos outros modos é uma pausa interativa que só mostra a resposta quando a contagem acaba. */
+const segDinamite = s => Math.max(1, Number(s.segundos) || 5);
+function bDinamitePausa(i, s, x, yBottom, w, f){
+  const b = bPausa(i, { texto: semChaves(s.texto), cor: s.cor || 'amarelo', timer: segDinamite(s) }, x, yBottom, w, f);
+  const selo = b.prims.find(p => p.k === 'seal'); if (selo) selo.str = 'RESPOSTA';
+  b.dinamite = true; b.seg = segDinamite(s); return b;
+}
+function bDinamiteCartao(i, s, x, yTop, w, yBottom, f){
+  const b = newBlock(i), cor = s.cor || 'amarelo'; let size = 120 * f, fl;
+  for (;;){ fl = flow(semChaves(s.texto), size, true, w * .92); if ((fl.h <= (yBottom - yTop) * .9 && !fl.over) || size <= 30 * f) break; size -= 4 * f; }
+  placeFlow(b, fl, x, yTop + (yBottom - yTop - fl.h) / 2, cor, 'center', w);
+  b.dinamite = true; b.resposta = true; b.seg = segDinamite(s); b.h = 0; return b;
+}
 
 /* Área livre: canto inferior direito reservado para a câmera ou outro sobreposto do vídeo.
    Frações do quadro inteiro. meta.area_livre aceita {largura, altura}, um objeto por formato ou false. */
@@ -859,7 +877,12 @@ function layoutScene(scene){
   const build = (f, tabelaEstreita) => {
     const gap = 24 * f, blocks = [], extra = []; let y = cTop, over = false, footH = 0, tabelaNaFaixa = false;
     const steps = scene.passos;
-    steps.forEach((s, i) => { if (s.tipo === 'pausa_interativa'){ const b = bPausa(i, s, x0, fundo, Wn, f); blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over; } });
+    steps.forEach((s, i) => {
+      if (s.tipo === 'dinamite' && emCartao()){ const b = bDinamiteCartao(i, s, x0, cTop, W, fundo, f); blocks[i] = b; over = over || b.over; return; }
+      if (s.tipo !== 'pausa_interativa' && s.tipo !== 'dinamite') return;
+      const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, x0, fundo, Wn, f) : bPausa(i, s, x0, fundo, Wn, f);
+      blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over;
+    });
     let cols = null;
     if (scene.layout === 'duas-colunas'){
       const Wt = tabelaEstreita ? Wn : W;
@@ -879,7 +902,7 @@ function layoutScene(scene){
     const make = (s, i, yy, w) => s.tipo === 'destaque' ? bDestaque(i, s, x0, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x0, yy, w, f)
       : s.tipo === 'resumo' ? bResumo(i, s, x0, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x0, yy, w, f, cols) : bCard(i, s, x0, yy, w, f);
     for (let i = 0; i < steps.length; i++){
-      const s = steps[i]; if (s.tipo === 'pausa_interativa') continue;
+      const s = steps[i]; if (s.tipo === 'pausa_interativa' || s.tipo === 'dinamite') continue;
       if (s.tipo === 'card' && scene.layout === 'cards'){
         let j = i; while (j < steps.length && steps[j].tipo === 'card') j++;
         const cnt = j - i, nc = vert ? 1 : (cnt <= 3 ? cnt : cnt === 4 ? 2 : 3), g = 22 * f;
@@ -981,7 +1004,7 @@ function drawBlock(c, b, o){
     for (const l of b.lines){ if (rem <= 0) break; const w = Math.min(l.w, rem); c.rect(l.x, l.y, w, l.h); head = { x: l.x + w, y: l.y + l.h * .55 }; rem -= l.w; }
     c.clip();
   }
-  for (const p of b.prims){
+  if (!o.semTexto) for (const p of b.prims){
     if (p.k === 'text') drawText(c, p);
     else if (p.k === 'cloze') drawCloze(c, p, (o.cq && o.cq.c === p.ci) ? o.cq.q : (p.ci < o.filled ? 1 : 0));
   }
@@ -1012,9 +1035,21 @@ function renderMain(now){
   const { p, vis } = visibleState(L, sc); let lastPausa = -1, busy = false; app.head = null;
   for (const i of vis.keys()) if (L.blocks[i].pausa) lastPausa = Math.max(lastPausa, i);
   const N = L.actions.length, ativo = p > 0 ? L.actions[p - 1].i : -1, pleno = !app.spot || sc.resumo || p >= N;
+  // Dinamite no cartão: depois do estouro, o resto da cena esmaece e a resposta aparece por cima.
+  // Só o que vem antes da dinamite esmaece; um passo depois dela entra normal.
+  let esmaece = 0, iDin = -1;
+  for (const i of vis.keys()){ const b = L.blocks[i]; if (!b.resposta) continue;
+    const q = faseDinamite(b, i, now).depois; if (q >= esmaece){ esmaece = q; iDin = i; } }
   for (const [i, filled] of vis){
     const b = L.blocks[i]; if (b.pausa && i !== lastPausa) continue;
-    const alvo = (pleno || i === ativo) ? 1 : .4;
+    if (b.dinamite){
+      const fd = faseDinamite(b, i, now); if (fd.depois < 1) busy = true;
+      if (b.resposta){ if (fd.depois > 0) drawBlock(c, b, { alpha: fd.depois, pr: 1, filled: 99 }); continue; }
+      const a = app.alphas[i] ?? 1;
+      drawBlock(c, b, { alpha: a, pr: 1, filled: 99, semTexto: fd.depois <= 0 });
+      drawRing(c, b, i, now, a, false); continue;
+    }
+    const alvo = ((pleno || i === ativo) ? 1 : .4) * (i < iDin ? 1 - .88 * esmaece : 1);
     let a = app.alphas[i] ?? 1; if (Math.abs(a - alvo) > .004){ a = lerp(a, alvo, REDUCED ? 1 : .16); busy = true; } else a = alvo; app.alphas[i] = a;
     let pr = 1, cq = null; const an = app.anim;
     if (an && an.i === i){ const u = clamp((now - an.t0) / an.dur, 0, 1); if (an.kind === 'r') pr = u; else cq = { c: an.c, q: u }; }
@@ -1025,8 +1060,16 @@ function renderMain(now){
 }
 
 /* ============================== 9. Apresentador ============================== */
+// Em que ponto está o passo dinamite: queima (0 a 1) e quanto já passou do estouro (0 a 1, em 350 ms).
+// Sem relógio (a cena foi aberta já no fim, por exemplo), conta como estourado.
+function faseDinamite(b, i, now){
+  const t0 = app.timers[i]; if (t0 == null) return { queima: 1, depois: 1 };
+  const u = (now - t0) / (b.seg * 1000);
+  return { queima: clamp(u, 0, 1), depois: clamp((now - t0 - b.seg * 1000) / 350, 0, 1) };
+}
 function startAnim(a){
   const b = layoutScene(curScene()).blocks[a.i];
+  if (b.dinamite){ app.anim = null; app.alphas[a.i] = 1; app.timers[a.i] = performance.now(); dirtyMain = true; return; }
   const dur = REDUCED ? 1 : a.kind === 'r' ? clamp(380 + b.chars * 17, 450, 1600) : 480;
   app.anim = { ...a, t0: performance.now(), dur, pausa: !!b.pausa }; app.alphas[a.i] = 1; dirtyMain = true;
 }
@@ -1212,6 +1255,24 @@ const Snd = {
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = isChalk() ? 650 : 900; const g = ac.createGain();
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .08); g.gain.setValueAtTime(.05, t + .3); g.gain.linearRampToValueAtTime(.07, t + .42); g.gain.linearRampToValueAtTime(0, t + .78);
       src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t, Math.random()); src.stop(t + .85); } catch (_){}
+  },
+  // Chiado do pavio queimando por seg segundos; devolve a função que o corta (voltar um passo).
+  pavio(seg){
+    if (!this.ac || app.muted) return null;
+    try { const ac = this.ac, t = ac.currentTime, src = ac.createBufferSource(); src.buffer = this.buf; src.loop = true;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const g = ac.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .05);
+      src.connect(hp); hp.connect(g); g.connect(this.master); src.start(t, Math.random()); src.stop(t + seg);
+      return () => { try { g.gain.setTargetAtTime(0, ac.currentTime, .02); src.stop(ac.currentTime + .1); } catch (_){} };
+    } catch (_){ return null; }
+  },
+  // Estouro abafado: ruído que decai, passado por um passa-baixa.
+  estouro(){
+    if (!this.ac || app.muted) return;
+    try { const ac = this.ac, t = ac.currentTime, n = Math.floor(ac.sampleRate * .8), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+      const src = ac.createBufferSource(); src.buffer = b; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      const g = ac.createGain(); g.gain.value = 2.2; src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t); } catch (_){}
   },
   mute(m){ if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ac.currentTime, .02); }
 };
@@ -1456,6 +1517,132 @@ const Fundo = {
   }
 };
 
+/* Dinamite do passo "dinamite" (#45), desenhada no canvas cDin, que cobre o vídeo inteiro no modo
+   cartão. Referência: prototipos/dinamite.html, primeira tela. As medidas estão na unidade do
+   protótipo (1 = 12 px do vídeo de 1080x1920). O pavio corre pela base do cartão, sai pela moldura
+   e chega à dinamite em pé, embaixo à direita; sem espaço embaixo, ela fica em cima e o pavio
+   corre pelo topo. Tudo sai do relógio do passo (app.timers): voltar um passo desfaz o estado. */
+const Din = {
+  U: 12, chave: '', estourou: false, tEstouro: 0, pedacos: [], fagulhas: [], chiado: null, sujo: false,
+  // O passo dinamite da cena atual (o primeiro), ou null.
+  passo(){
+    if (!emCartao() || !app.lesson || app.resumo) return null;
+    const sc = curScene(), i = sc.passos.findIndex(s => s.tipo === 'dinamite'); if (i < 0) return null;
+    const L = layoutScene(sc), b = L.blocks[i]; if (!b || !b.resposta) return null;
+    return { i, b, visivel: visibleState(L, sc).vis.has(i), t0: app.timers[i] };
+  },
+  geometria(){
+    const U = this.U, K = cartaoRect(), C = { x: K.x / U, y: K.y / U, w: K.w / U, h: K.h / U };
+    const xb = C.x + C.w, yb = C.y + C.h, embaixo = OH / U - yb >= 25;
+    if (embaixo){
+      const d = { x: xb - 6.6, y: yb + 9.9, s: 1.15, rot: -8 }, pt = this.ponta(d);
+      return { C, d, pt, estouro: { x: d.x, y: d.y - 2 }, segs: [
+        [[C.x + 4.6, yb - 5], [C.x + 24.6, yb - 8], [C.x + 46.6, yb - 2], [C.x + 64.6, yb - 5]],
+        [[C.x + 64.6, yb - 5], [C.x + 70.6, yb - 8], [xb - 1, yb - 3], [xb + 1, yb + 1]],
+        [[xb + 1, yb + 1], [xb + 3, yb + 5], [pt.x + 3, pt.y - 6], [pt.x, pt.y]]] };
+    }
+    const yt = C.y, d = { x: xb - 6.6, y: yt - 13.5, s: 1.15, rot: -8 }, pt = this.ponta(d);
+    return { C, d, pt, estouro: { x: d.x, y: d.y }, segs: [
+      [[C.x + 4.6, yt + 5], [C.x + 24.6, yt + 8], [C.x + 46.6, yt + 2], [C.x + 64.6, yt + 5]],
+      [[C.x + 64.6, yt + 5], [C.x + 70.6, yt + 8], [xb - 1, yt + 3], [xb + 1, yt - 1]],
+      [[xb + 1, yt - 1], [xb + 5, yt - 12], [pt.x + 5, pt.y - 8], [pt.x, pt.y]]] };
+  },
+  ponta(d){ const px = 1.2, py = -14.6, r = d.rot * Math.PI / 180;
+    return { x: d.x + d.s * (px * Math.cos(r) - py * Math.sin(r)), y: d.y + d.s * (px * Math.sin(r) + py * Math.cos(r)) }; },
+  // O pavio vira uma linha de pontos com o comprimento acumulado, para achar a faísca.
+  pontos(segs){
+    const pts = []; let L = 0, ant = null;
+    for (const [a, b, c, d] of segs) for (let k = 0; k <= 24; k++){
+      const t = k / 24, m = 1 - t, x = m*m*m*a[0] + 3*m*m*t*b[0] + 3*m*t*t*c[0] + t*t*t*d[0], y = m*m*m*a[1] + 3*m*m*t*b[1] + 3*m*t*t*c[1] + t*t*t*d[1];
+      if (ant) L += Math.hypot(x - ant.x, y - ant.y); ant = { x, y, L }; pts.push(ant);
+    }
+    return { pts, L };
+  },
+  noPonto(P, a){ const ps = P.pts; let k = 1; while (k < ps.length - 1 && ps[k].L < a) k++;
+    const p0 = ps[k - 1], p1 = ps[k], u = p1.L > p0.L ? clamp((a - p0.L) / (p1.L - p0.L), 0, 1) : 0;
+    return { x: p0.x + (p1.x - p0.x) * u, y: p0.y + (p1.y - p0.y) * u }; },
+  trilha(c, P, ate){ c.beginPath(); let a = 0; for (const p of P.pts){ if (p.L > ate){ const q = this.noPonto(P, ate); c.lineTo(q.x, q.y); break; } a ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); a++; } c.stroke(); },
+  bastao(c, d){
+    const w = 5.2, h = 20, n = 3, larg = n * w;
+    c.save(); c.translate(d.x, d.y); c.rotate(d.rot * Math.PI / 180); c.scale(d.s, d.s);
+    const sb = c.createRadialGradient(1.5, h / 2 + 1.2, 0, 1.5, h / 2 + 1.2, larg / 2 + 2);
+    sb.addColorStop(0, 'rgba(0,0,0,.45)'); sb.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sb; c.beginPath(); c.ellipse(1.5, h / 2 + 1.2, larg / 2 + 2, 1.8, 0, 0, 6.2832); c.fill();
+    for (let i = 0; i < n; i++){
+      const cx = -larg / 2 + w / 2 + i * w, g = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+      [[0, '#6e170f'], [.3, '#c2321f'], [.48, '#ef5a3c'], [.6, '#d23c27'], [1, '#7a1b11']].forEach(([o, cor]) => g.addColorStop(o, cor));
+      c.fillStyle = g; c.strokeStyle = '#4a0f09'; c.lineWidth = .25; rrect(c, cx - w / 2 + .15, -h / 2, w - .3, h, 1.2); c.fill(); c.stroke();
+      c.fillStyle = '#ead7b0'; c.strokeStyle = '#8c6a3c'; c.lineWidth = .2; c.beginPath(); c.ellipse(cx, -h / 2, w / 2 - .15, .9, 0, 0, 6.2832); c.fill(); c.stroke();
+      c.fillStyle = '#b08d5a'; c.beginPath(); c.arc(cx, -h / 2, .35, 0, 6.2832); c.fill();
+    }
+    for (const yy of [-h / 2 + 4, h / 2 - 5]){
+      const g = c.createLinearGradient(0, yy, 0, yy + 2.4); [[0, '#3a3330'], [.5, '#1b1716'], [1, '#2e2826']].forEach(([o, cor]) => g.addColorStop(o, cor));
+      c.fillStyle = g; c.fillRect(-larg / 2 - .2, yy, larg + .4, 2.4); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-larg / 2 - .2, yy + .3, larg + .4, .35);
+    }
+    c.fillStyle = '#efe6cf'; c.strokeStyle = '#8c6a3c'; c.lineWidth = .2; rrect(c, -larg / 2 + 1.2, -2.6, larg - 2.4, 5.2, .4); c.fill(); c.stroke();
+    c.fillStyle = '#7a1b11'; c.font = '700 2.9px "IBM Plex Sans", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('TNT', 0, 1.3);
+    c.strokeStyle = '#c9a46a'; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -h / 2); c.bezierCurveTo(0, -h / 2 - 2, 1.6, -h / 2 - 3, 1.2, -h / 2 - 4.6); c.stroke();
+    c.restore();
+  },
+  // Deslocamento do tremor no estouro, em px do vídeo (o protótipo usa 4 px num celular de ~360 px).
+  tremor(now){
+    if (!this.estourou || REDUCED) return { x: 0, y: 0 };
+    const u = (now - this.tEstouro) / 450; if (u < 0 || u >= 1) return { x: 0, y: 0 };
+    const K = [[0, 0, 0], [.15, -4, 2], [.3, 4, -2], [.45, -3, -2], [.6, 3, 2], [.8, -1, 1], [1, 0, 0]];
+    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 3;
+    return { x: (a[1] + (b[1] - a[1]) * t) * e, y: (a[2] + (b[2] - a[2]) * t) * e };
+  },
+  pararChiado(){ if (this.chiado){ this.chiado(); this.chiado = null; } },
+  // Roda a cada quadro: acompanha o passo, toca o som e desenha. Devolve true enquanto anima.
+  tick(now){
+    const e = this.passo();
+    let fase = 'nada', u = 0;
+    if (e){ if (!e.visivel) fase = 'espera'; else if (e.t0 == null) fase = 'feito'; else { u = (now - e.t0) / (e.b.seg * 1000); fase = u < 1 ? 'queima' : 'estouro'; } }
+    const chave = e ? curScene().id + '|' + e.visivel + '|' + e.t0 : '';
+    if (chave !== this.chave){
+      this.chave = chave; this.pararChiado(); this.pedacos = []; this.fagulhas = []; this.estourou = fase === 'estouro' || fase === 'feito';
+      if (fase === 'queima'){ Snd.init(); this.chiado = Snd.pavio(e.b.seg * (1 - u)); }
+    }
+    const G = e && fase !== 'nada' ? this.geometria() : null;
+    if (fase === 'estouro' && !this.estourou){
+      this.estourou = true; this.tEstouro = e.t0 + e.b.seg * 1000; this.pararChiado(); Snd.estouro();
+      if (!REDUCED) for (let k = 0; k < 80; k++){ const papel = k % 7 === 0;
+        this.pedacos.push({ a: Math.random() * 6.2832, v: 34 * (.25 + Math.random() * .75), papel, r: .4 + Math.random() * 1.5, giro: Math.random() * 12.6 }); }
+    }
+    const c = cx.din, k = cv.din.width / OW * this.U;
+    const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < 1300);
+    if (!desenha && !this.sujo) return false;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.din.width, cv.din.height); this.sujo = false;
+    if (!desenha) return false;
+    c.setTransform(k, 0, 0, k, 0, 0); this.sujo = true;
+    if (fase === 'espera' || fase === 'queima'){
+      const P = this.pontos(G.segs), a = P.L * clamp(u, 0, 1);
+      this.bastao(c, G.d);
+      c.lineCap = 'round'; c.strokeStyle = '#c9a46a'; c.lineWidth = 1; this.trilha(c, P, P.L);
+      c.setLineDash([.6, .9]); c.strokeStyle = '#7d5a2c'; this.trilha(c, P, P.L); c.setLineDash([]);
+      if (fase === 'queima'){
+        if (a > 0){ c.strokeStyle = '#3b3633'; c.lineWidth = 1.15; this.trilha(c, P, a); }
+        const q = this.noPonto(P, a);
+        if (!REDUCED && Math.random() < .45) this.fagulhas.push({ x: q.x, y: q.y, a: Math.random() * 6.2832, v: 2 + Math.random() * 3.5, t0: now });
+        for (let j = this.fagulhas.length - 1; j >= 0; j--){ const f = this.fagulhas[j], t = (now - f.t0) / 320; if (t >= 1){ this.fagulhas.splice(j, 1); continue; }
+          c.globalAlpha = 1 - t; c.fillStyle = '#ffd76a'; c.beginPath(); c.arc(f.x + Math.cos(f.a) * f.v * t, f.y + Math.sin(f.a) * f.v * t + t * t * 2.5, .3, 0, 6.2832); c.fill(); }
+        c.globalAlpha = .35; c.fillStyle = '#f4d35e'; c.beginPath(); c.arc(q.x, q.y, 2.4 + Math.random() * 1.6, 0, 6.2832); c.fill();
+        c.globalAlpha = 1; c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, q.y, .9 + Math.random() * .8, 0, 6.2832); c.fill();
+      }
+      return fase === 'queima';
+    }
+    // estouro: clarão, pó de giz e lascas de papel vermelho
+    const t = clamp((now - this.tEstouro) / 1300, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
+    c.globalAlpha = Math.max(0, 1 - t * 3); c.fillStyle = '#fff8e6'; c.beginPath(); c.arc(x, y, 2 + ee * 34 * .9, 0, 6.2832); c.fill();
+    c.globalAlpha = 1 - t;
+    for (const p of this.pedacos){
+      const px = x + Math.cos(p.a) * p.v * ee, py = y + Math.sin(p.a) * p.v * ee + t * t * 10;
+      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = '#d23c27'; c.fillRect(0, 0, 1.6, .8); c.restore(); }
+      else { c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(px, py, p.r, 0, 6.2832); c.fill(); }
+    }
+    c.globalAlpha = 1; return true;
+  }
+};
 // Opacidade das camadas: só consulta o estilo calculado enquanto há transição CSS rodando,
 // para não forçar recálculo de estilo em todo quadro da gravação.
 const emTransicao = new Set();
@@ -1683,6 +1870,10 @@ const Rec = {
   frame(){
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const tm = Din.tremor(performance.now()), s0 = W / OW; c.save(); c.translate(tm.x * s0, tm.y * s0);
+    try { this.compor(c, W, H); } finally { c.restore(); }
+  },
+  compor(c, W, H){
     if (emCartao()){
       if (Cam.on) c.drawImage(cv.cam, 0, 0, W, H);
       const K = cartaoRect(), s = W / OW, x = K.x * s, y = K.y * s, w = K.w * s, h = K.h * s, raio = CARTAO.raio * s;
@@ -1693,7 +1884,9 @@ const Rec = {
         const el = cv[k], a = k === 'bg' || k === 'fx' ? 1 : opacidade(el);
         if (a > 0.003 && el.width){ c.globalAlpha = a; c.drawImage(el, x, y, w, h); }
       }
-      c.restore(); c.globalAlpha = 1; return;
+      c.restore(); c.globalAlpha = 1;
+      if (Din.sujo && cv.din.width) c.drawImage(cv.din, 0, 0, W, H); // a dinamite sai do cartão
+      return;
     }
     for (const k of ['bg', 'main', 'draw', 'cam', 'trans', 'fx']){
       if ((k === 'cam' && !Cam.on) || (k === 'fx' && !fxLive)) continue;
@@ -1777,6 +1970,9 @@ function frame(now){
     const needFx = particles.length || lasers.length || tr || (app.anim && app.head);
     if (needFx || fxLive) fxLive = !!renderFx(now);
     Snd.write(!!app.anim || (active && now - lastDrawMove < 90));
+    Din.tick(now);
+    const tm = Din.tremor(now), stg = $('#stage').style, e = $('#stage').clientWidth / OW;
+    const desl = tm.x || tm.y ? `${tm.x * e}px ${tm.y * e}px` : ''; if (stg.translate !== desl) stg.translate = desl;
     if (Cam.on) Cam.draw();
     if (Rec.ativo) Rec.frame(now);
   } catch (err){ console.error(err); }
