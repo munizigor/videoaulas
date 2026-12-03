@@ -1,0 +1,302 @@
+<title>Pavio e dinamite</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: quatro telas de celular lado a lado, cada uma com uma variação do pavio; o texto explica embaixo. */
+:root{
+  --bg:#f3f4f1; --fg:#1d2420; --muted:#5b665f; --linha:#d9ddd6; --pg:#ffffff; --acento:#2f6b4f;
+  --lousa:#1f2b25; --lousa2:#26352d; --madeira:#7a4a24; --giz:#f2efe6; --giz-fraco:rgba(242,239,230,.5);
+  --amarelo:#f4d35e; --coral:#f08a74; --verde:#8fd19e; --azul:#8ec5ff; --dina:#d9553f;
+  --f-giz:Kalam,"Segoe Print","Comic Sans MS",cursive; --f-texto:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--pg:#1a201c;--acento:#8fd19e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--pg:#1a201c;--acento:#8fd19e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-texto);line-height:1.55}
+.pagina{max-width:1180px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-giz);font-weight:700;font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 .3em;text-wrap:balance}
+.intro{max-width:68ch;color:var(--muted);margin:0 0 28px}
+.intro strong{color:var(--fg)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px 22px}
+.opcao{display:flex;flex-direction:column;gap:12px;min-width:0}
+.opcao h2{font-size:1.05rem;margin:0}
+.uso{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--acento);font-weight:600}
+.opcao p{margin:0;font-size:.92rem;color:var(--muted)}
+.opcao p strong{color:var(--fg);font-weight:600}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+button{font:500 .85rem var(--f-texto);padding:7px 12px;border-radius:8px;border:1px solid var(--linha);background:var(--pg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--acento)}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+.tela{position:relative;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;perspective:900px;background:radial-gradient(ellipse 55% 30% at 50% 22%,#9a8576 0%,#6d5d52 40%,transparent 72%),radial-gradient(ellipse 80% 45% at 50% 62%,#3d4a57 0%,transparent 70%),linear-gradient(#2b3238,#1c2126);box-shadow:0 1px 0 var(--linha),0 12px 30px rgba(0,0,0,.18)}
+.rotulo-cam{position:absolute;top:9%;left:0;right:0;text-align:center;font:500 .7rem var(--f-texto);color:rgba(255,255,255,.45)}
+.cartao{position:absolute;left:6%;right:6%;top:36%;aspect-ratio:16/9;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,0,.3,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:linear-gradient(160deg,var(--lousa2),var(--lousa));border:6px solid var(--madeira);border-radius:9px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:var(--giz);font-family:var(--f-giz);padding:6% 6% 0;container-type:inline-size;overflow:hidden}
+.verso{transform:rotateY(180deg);display:grid;place-items:center;text-align:center;padding:6%}
+.virado .cartao{transform:rotateY(180deg)}
+.fonte{font-size:5.4cqw;color:var(--azul);margin:0}
+.enun{color:#fbf8f0;text-shadow:0 0 1px rgba(251,248,240,.6);font-size:7cqw;font-weight:700;line-height:1.25;margin:.25em 0 0;transition:transform .9s cubic-bezier(.6,0,.9,.4),opacity .9s}
+.some .enun{opacity:.1}
+.cai .enun{transform:translateY(60%) rotate(4deg);opacity:.08}
+.alvo{border:1.5px solid var(--dina);background:rgba(217,85,63,.18);border-radius:4px;padding:0 .15em;transition:opacity .3s}
+.cai .alvo{opacity:0}
+.fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.veredito{position:absolute;inset:0;display:grid;place-items:center;font:700 12cqw var(--f-giz);opacity:0;transform:scale(.8);transition:opacity .4s,transform .4s}
+.veredito.on{opacity:1;transform:none}
+.veredito small{display:block;font:400 5cqw var(--f-giz);color:var(--giz)}
+.figurinha{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;color:#222;border-radius:12px;padding:8px 10px;font:600 .72rem var(--f-texto);display:flex;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.figurinha span{white-space:nowrap;border:1px solid #ddd;border-radius:999px;padding:3px 10px;font-weight:500}
+.treme{animation:treme .35s}
+@keyframes treme{20%{translate:-2px 1px}40%{translate:2px -1px}60%{translate:-1px -1px}80%{translate:1px 1px}}
+
+.recomendo{margin-top:40px;max-width:70ch;padding:20px 22px;border:1px solid var(--linha);border-radius:12px;background:var(--pg)}
+.recomendo h2{margin:0 0 .4em;font-size:1.1rem}
+.recomendo p{margin:.5em 0 0}
+</style>
+
+<div class="pagina">
+  <h1>Pavio e dinamite</h1>
+  <p class="intro">Quatro variações do pavio de giz, agora com a dinamite à vista. A tensão vem da pergunta que a pessoa se faz enquanto o pavio queima: <strong>o que acontece quando ele chegar lá?</strong> Em todas, a resposta é a recompensa da espera. O estouro é de pó de giz, sem estrondo, e o som é um chiado de pavio e um "puf" abafado. O pavio queima em 5 segundos.</p>
+
+  <div class="grade">
+    <section class="opcao">
+      <div class="tela" id="v1"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><div class="face">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p>
+          <svg class="fx" viewBox="0 0 160 90"></svg>
+          <div class="veredito" style="color:var(--coral)"><span>Errado</span></div>
+        </div></div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta</span>
+      <h2>A dinamite no canto</h2>
+      <p>O pavio corre pela base do cartão até uma dinamite de giz desenhada no canto. Quando chega, ela vira uma nuvem de pó de giz, e <strong>o pó assenta formando a resposta</strong>. É a versão mais direta da sua ideia.</p>
+      <div class="acoes"><button type="button" data-ver="v1">Ver de novo</button><button type="button" data-som="v1">Ver com som</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="v2" data-i="1"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><div class="face">
+          <p class="fonte"></p>
+          <p class="enun"></p>
+          <svg class="fx" viewBox="0 0 160 90"></svg>
+          <div class="veredito"><span></span></div>
+        </div></div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Reel e story</span>
+      <h2>A palavra é a dinamite</h2>
+      <p>O pavio corre até a palavra que decide, marcada como uma banana de dinamite. Se o item é errado, a palavra explode e a frase desaba. Se é certo, <strong>o pavio apaga antes de chegar</strong> e a frase fica de pé. As duas questões se alternam para você ver os dois finais.</p>
+      <div class="acoes"><button type="button" data-ver="v2">Ver de novo</button><button type="button" data-som="v2">Ver com som</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="v3"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao">
+          <div class="face">
+            <p class="fonte">CEBRASPE · MPOG · 2015</p>
+            <p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p>
+            <svg class="fx" viewBox="0 0 160 90"></svg>
+          </div>
+          <div class="face verso"><div><div style="font-size:12cqw;font-weight:700;color:var(--coral)">Errado</div><div style="font-size:6cqw">mais de 15 dias exige licença</div><div style="font-size:5cqw;color:var(--giz-fraco)">art. 83</div></div></div>
+        </div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta, passagem para a resposta</span>
+      <h2>O pavio na moldura</h2>
+      <p>O pavio dá a volta inteira na moldura do cartão até a dinamite presa no canto de baixo. O caminho é longo e se vê de longe, mesmo na tela pequena. Quando chega, o cartão estremece e <strong>vira, mostrando a resposta no verso</strong>.</p>
+      <div class="acoes"><button type="button" data-ver="v3">Ver de novo</button><button type="button" data-som="v3">Ver com som</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="v4"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><div class="face">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun" style="font-size:6.2cqw">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p>
+          <svg class="fx" viewBox="0 0 160 90"></svg>
+        </div></div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta, junto da figurinha</span>
+      <h2>Certo ou errado?</h2>
+      <p>Duas dinamites, uma escrita Certo e outra Errado, e um pavio só que se divide no fim. A faísca vem pelo tronco e <strong>só na bifurcação escolhe o lado</strong>; a outra dinamite fica intacta. Conversa direto com as duas opções da figurinha.</p>
+      <div class="acoes"><button type="button" data-ver="v4">Ver de novo</button><button type="button" data-som="v4">Ver com som</button></div>
+    </section>
+  </div>
+
+  <div class="recomendo">
+    <h2>O que eu recomendo</h2>
+    <p>A palavra é a dinamite. Ela tem a tensão que você quer e acrescenta uma dúvida que as outras não têm: a pessoa não sabe se vai explodir. Isso ensina a lição da série sem dizer nada, porque às vezes a palavra absoluta derruba o item e às vezes não.</p>
+    <p>A segunda escolha é o "Certo ou errado?", para os dias em que a palavra não é o centro da questão. As outras duas funcionam, mas o estouro nelas é só a moldura da resposta.</p>
+  </div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const T = 5000, PAUSA = 3200;
+const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, at, pai) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (pai) pai.appendChild(e); return e; };
+const GIZ = '#f2efe6', DINA = '#d9553f', AMARELO = '#f4d35e';
+
+// Dinamite de giz: três bananas amarradas, com o rótulo opcional
+function dinamite(svg, x, y, s = 1, rot = 0, rotulo = ''){
+  const g = el('g', { transform: `translate(${x} ${y}) rotate(${rot}) scale(${s})` }, svg);
+  for (const dx of [-5.2, 0, 5.2]) el('rect', { x: dx - 2.5, y: -9, width: 5, height: 18, rx: 1.6, fill: DINA, stroke: GIZ, 'stroke-width': .6 }, g);
+  el('rect', { x: -8.4, y: -3, width: 16.8, height: 3, fill: '#2b2b2b', stroke: GIZ, 'stroke-width': .4 }, g);
+  if (rotulo){ const t = el('text', { x: 0, y: 15, 'text-anchor': 'middle', 'font-family': 'Kalam, cursive', 'font-weight': 700, 'font-size': 6, fill: GIZ }, g); t.textContent = rotulo; }
+  return g;
+}
+
+// Pavio que queima de ponta a ponta, com a faísca na frente; chama fim(ponto) ao terminar
+function pavio(svg, d, dur, fim, apagaEm = 1){
+  const corda = el('path', { d, fill: 'none', stroke: GIZ, 'stroke-width': 1.1, 'stroke-dasharray': '2.2 1.3', 'stroke-linecap': 'round' }, svg);
+  const L = corda.getTotalLength();
+  const resto = el('path', { d, fill: 'none', stroke: 'transparent' }, svg);
+  const mascara = el('path', { d, fill: 'none', stroke: '#1f2b25', 'stroke-width': 2.4, 'stroke-dasharray': `0 ${L}` }, svg);
+  const brilho = el('circle', { r: 3.2, fill: AMARELO, opacity: .35 }, svg);
+  const faisca = el('circle', { r: 1.4, fill: '#fff' }, svg);
+  const t0 = performance.now();
+  let vivo = true;
+  function passo(t){
+    if (!vivo) return;
+    let p = Math.min(1, (t - t0) / dur);
+    if (apagaEm < 1 && p > apagaEm * .8) p = apagaEm * .8 + (p - apagaEm * .8) * .35; // desacelera antes de apagar
+    const pr = Math.min(p, apagaEm), q = corda.getPointAtLength(L * pr);
+    mascara.setAttribute('stroke-dasharray', `${L * pr} ${L}`);
+    const tremor = .5 + Math.random() * .7;
+    faisca.setAttribute('cx', q.x); faisca.setAttribute('cy', q.y); faisca.setAttribute('r', 1.1 + Math.random() * .7);
+    brilho.setAttribute('cx', q.x); brilho.setAttribute('cy', q.y); brilho.setAttribute('r', 2.5 + tremor * 1.5);
+    if (Math.random() < .35) faiscas(svg, q.x, q.y);
+    if ((t - t0) >= dur){ vivo = false; faisca.remove(); brilho.remove(); fim(q); return; }
+    requestAnimationFrame(passo);
+  }
+  requestAnimationFrame(passo);
+  return () => { vivo = false; };
+}
+function faiscas(svg, x, y){
+  const c = el('circle', { cx: x, cy: y, r: .35, fill: AMARELO }, svg);
+  const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3, t0 = performance.now();
+  (function f(t){ const k = (t - t0) / 300; if (k >= 1){ c.remove(); return; } c.setAttribute('cx', x + Math.cos(a) * v * k); c.setAttribute('cy', y + Math.sin(a) * v * k + k * k * 2); c.setAttribute('opacity', 1 - k); requestAnimationFrame(f); })(t0);
+}
+// Estouro de pó de giz: um clarão e partículas que se espalham e assentam
+function poeira(svg, x, y, n = 40, raio = 26){
+  const flash = el('circle', { cx: x, cy: y, r: 2, fill: '#fff', opacity: .9 }, svg);
+  const t0 = performance.now(), ps = [];
+  for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, v = raio * (.3 + Math.random() * .7); ps.push({ c: el('circle', { cx: x, cy: y, r: .5 + Math.random() * 1.4, fill: GIZ }, svg), a, v }); }
+  (function f(t){ const k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3);
+    flash.setAttribute('r', 2 + e * 18); flash.setAttribute('opacity', .9 * (1 - k * 2.5 > 0 ? 1 - k * 2.5 : 0));
+    for (const p of ps){ p.c.setAttribute('cx', x + Math.cos(p.a) * p.v * e); p.c.setAttribute('cy', y + Math.sin(p.a) * p.v * e + k * k * 6); p.c.setAttribute('opacity', 1 - k); }
+    if (k < 1) requestAnimationFrame(f); else { flash.remove(); ps.forEach(p => p.c.remove()); } })(t0);
+}
+function fumaca(svg, x, y){
+  for (let i = 0; i < 3; i++){ const c = el('circle', { cx: x, cy: y, r: 1.5, fill: 'none', stroke: GIZ, 'stroke-width': .5, opacity: .7 }, svg); const t0 = performance.now() + i * 250;
+    (function f(t){ const k = (t - t0) / 1400; if (k < 0){ requestAnimationFrame(f); return; } if (k >= 1){ c.remove(); return; } c.setAttribute('cy', y - k * 14); c.setAttribute('cx', x + Math.sin(k * 6) * 2); c.setAttribute('r', 1.5 + k * 4); c.setAttribute('opacity', .7 * (1 - k)); requestAnimationFrame(f); })(performance.now()); }
+}
+
+// Som: chiado de pavio (ruído filtrado) e um puf abafado no fim
+let ac = null;
+function som(dur, estoura){
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  const buf = ac.createBuffer(1, ac.sampleRate * dur / 1000, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (.5 + .5 * Math.random());
+  const n = ac.createBufferSource(); n.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3500;
+  const g = ac.createGain(); g.gain.value = .08;
+  n.connect(f).connect(g).connect(ac.destination); n.start();
+  if (!estoura) { g.gain.setValueAtTime(.08, ac.currentTime + dur / 1000 - .8); g.gain.linearRampToValueAtTime(0, ac.currentTime + dur / 1000); return; }
+  const b2 = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d2 = b2.getChannelData(0);
+  for (let i = 0; i < d2.length; i++) d2[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d2.length, 4);
+  const p = ac.createBufferSource(); p.buffer = b2;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  const g2 = ac.createGain(); g2.gain.value = .9;
+  p.connect(lp).connect(g2).connect(ac.destination); p.start(ac.currentTime + dur / 1000);
+}
+
+const timers = {}, paradas = {};
+function limpar(tela){
+  clearTimeout(timers[tela.id]); if (paradas[tela.id]) paradas[tela.id]();
+  tela.classList.remove('cai', 'virado', 'some');
+  tela.querySelectorAll('.veredito').forEach(v => v.classList.remove('on'));
+  const svg = tela.querySelector('.fx'); while (svg.firstChild) svg.firstChild.remove();
+  return svg;
+}
+function depois(tela, ms, fn){ timers[tela.id] = setTimeout(fn, ms); }
+
+const cenas = {
+  v1(tela, comSom){
+    const svg = limpar(tela);
+    dinamite(svg, 146, 76, .8, -12);
+    if (comSom) som(T, true);
+    paradas.v1 = pavio(svg, 'M8 82 C 40 76, 70 88, 100 80 S 130 78, 140 70', T, q => {
+      svg.querySelectorAll('g').forEach(g => g.remove()); poeira(svg, 144, 74, 55, 40);
+      tela.classList.add('treme'); setTimeout(() => tela.classList.remove('treme'), 400);
+      tela.classList.add('some');
+      depois(tela, 500, () => { tela.querySelector('.veredito').classList.add('on'); depois(tela, PAUSA, () => cenas.v1(tela)); });
+    });
+  },
+  v2(tela, comSom){
+    const svg = limpar(tela);
+    const q = QUESTOES[tela.dataset.i = ((+tela.dataset.i || 0) + 1) % 2];
+    tela.querySelector('.fonte').textContent = q.fonte;
+    tela.querySelector('.enun').innerHTML = q.html;
+    const v = tela.querySelector('.veredito'); v.style.color = q.cor; v.firstChild.textContent = q.gab;
+    requestAnimationFrame(() => {
+      const face = tela.querySelector('.face'), alvo = tela.querySelector('.alvo');
+      const r = face.getBoundingClientRect(), a = alvo.getBoundingClientRect(), k = 160 / r.width, ky = 90 / r.height;
+      const x = (a.left - r.left + a.width / 2) * k, y = (a.bottom - r.top) * ky;
+      if (comSom) som(T, q.explode);
+      paradas.v2 = pavio(svg, `M4 86 C 30 86, ${x - 30} 88, ${x - 6} ${Math.min(86, y + 12)} S ${x} ${y + 4}, ${x} ${y + .5}`, T, p => {
+        if (q.explode){
+          poeira(svg, x, y - 3, 50, 34); tela.classList.add('cai', 'treme'); setTimeout(() => tela.classList.remove('treme'), 400);
+          depois(tela, 900, () => { v.classList.add('on'); depois(tela, PAUSA, () => cenas.v2(tela)); });
+        } else {
+          fumaca(svg, p.x, p.y);
+          depois(tela, 1000, () => { v.classList.add('on'); depois(tela, PAUSA, () => cenas.v2(tela)); });
+        }
+      }, q.explode ? 1 : .82);
+    });
+  },
+  v3(tela, comSom){
+    const svg = limpar(tela);
+    dinamite(svg, 150, 82, .6, 35);
+    if (comSom) som(T, true);
+    paradas.v3 = pavio(svg, 'M146 3 L 4 3 L 4 87 L 140 87', T, () => {
+      svg.querySelectorAll('g').forEach(g => g.remove()); poeira(svg, 148, 80, 45, 30);
+      tela.classList.add('treme'); setTimeout(() => tela.classList.remove('treme'), 400);
+      depois(tela, 450, () => { tela.classList.add('virado'); depois(tela, PAUSA + 800, () => cenas.v3(tela)); });
+    });
+  },
+  v4(tela, comSom){
+    const svg = limpar(tela);
+    const dc = dinamite(svg, 40, 74, .62, 0, 'Certo'), de = dinamite(svg, 120, 74, .62, 0, 'Errado');
+    el('path', { d: 'M80 60 C 60 64, 48 62, 44 66', fill: 'none', stroke: GIZ, 'stroke-width': 1.1, 'stroke-dasharray': '2.2 1.3', opacity: .85 }, svg);
+    if (comSom) som(T, true);
+    paradas.v4 = pavio(svg, 'M80 40 C 74 46, 86 52, 80 60 C 100 64, 112 62, 116 66', T, () => {
+      de.remove(); poeira(svg, 120, 72, 50, 34);
+      tela.classList.add('treme'); setTimeout(() => tela.classList.remove('treme'), 400);
+      const t = el('text', { x: 120, y: 78, 'text-anchor': 'middle', 'font-family': 'Kalam, cursive', 'font-weight': 700, 'font-size': 14, fill: '#f08a74', opacity: 0 }, svg); t.textContent = 'Errado';
+      depois(tela, 500, () => { t.setAttribute('opacity', 1); depois(tela, PAUSA, () => cenas.v4(tela)); });
+    });
+  }
+};
+const QUESTOES = [
+  { fonte: 'CEBRASPE · MPOG · 2015', html: 'O presidente poderá ausentar-se do país por <span class="alvo">qualquer tempo</span>, sem licença do Congresso.', gab: 'Errado', cor: 'var(--coral)', explode: true },
+  { fonte: 'CEBRASPE · TCE-RN · 2026', html: '<span class="alvo">Qualquer cidadão</span> é parte legítima para propor ação popular.', gab: 'Certo', cor: 'var(--verde)', explode: false }
+];
+
+function rodar(id, comSom){ const tela = document.getElementById(id); cenas[id](tela, comSom); }
+document.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => rodar(b.dataset.ver)));
+document.querySelectorAll('[data-som]').forEach(b => b.addEventListener('click', () => rodar(b.dataset.som, true)));
+function iniciar(){
+  if (reduz){ // sem movimento: mostra o estado final de cada uma
+    document.querySelectorAll('.veredito').forEach(v => v.classList.add('on'));
+    document.getElementById('v3').classList.add('virado');
+    const v2 = document.getElementById('v2'), q = QUESTOES[0];
+    v2.querySelector('.fonte').textContent = q.fonte; v2.querySelector('.enun').innerHTML = q.html; v2.querySelector('.veredito span').textContent = q.gab; v2.querySelector('.veredito').style.color = q.cor;
+    return;
+  }
+  ['v1', 'v2', 'v3', 'v4'].forEach((id, i) => setTimeout(() => rodar(id), i * 350));
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(iniciar);
+</script>
