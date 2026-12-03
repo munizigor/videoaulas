@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "titulo": "Qualquer cidadão",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Na segunda, o qualquer derrubou a questão. Hoje eu quero saber se você caiu nessa armadilha de novo.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "CEBRASPE · TCE-RN · 2026",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Responda na figurinha: certo ou errado? A resposta sai hoje à noite.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "A palavra que decide",
+      "layout": "lista",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "{{Qualquer cidadão}} é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, {{se comprovada sua má-fé}}, pagar as custas judiciais e arcar com o ônus da sucumbência.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "item",
+          "texto": "De novo um “todo”. A pergunta certa é: existe um cidadão que não pode propor?",
+          "cor": "branco",
+          "fala": "Palavra absoluta não é sinônimo de errado. O que a lógica manda é procurar o contraexemplo."
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Quem propõe (art. 5º, LXXIII)",
+          "direita": "{{qualquer cidadão}}",
+          "cor": "verde"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Custas",
+          "direita": "isento, {{salvo má-fé}}",
+          "cor": "verde"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Sem contraexemplo, o “todo” fica de pé.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Certo",
+          "cor": "verde"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Na sexta: o que quer dizer “nem sempre”? Pense nisso até lá.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}

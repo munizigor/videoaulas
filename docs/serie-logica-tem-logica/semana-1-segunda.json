@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "titulo": "Por qualquer tempo",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Leia comigo e repare numa palavra só. Ela decide a questão.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "CEBRASPE · MPOG · 2015",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por qualquer tempo, independentemente da obtenção de licença junto ao Congresso Nacional.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Responda na figurinha: certo ou errado? A resposta sai hoje à noite.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "A palavra que decide",
+      "layout": "lista",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por {{qualquer tempo}}, independentemente da obtenção de licença junto ao Congresso Nacional.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "item",
+          "texto": "“Qualquer tempo” quer dizer toda duração possível: um dia, um mês, um ano.",
+          "cor": "branco",
+          "fala": "Qualquer tempo é um todo disfarçado. Vale para toda duração."
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Para derrubar um “todo”, basta {{um caso}} em que ele falha.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Art. 83: mais de",
+          "direita": "{{15 dias}} sem licença",
+          "cor": "coral"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Errado",
+          "cor": "coral"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Na quarta: “qualquer cidadão” também derruba a questão? Responda por mensagem.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}

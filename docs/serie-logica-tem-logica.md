@@ -1,0 +1,69 @@
+# Série Lógica Tem Lógica: proposta para o grill
+
+Este documento é a proposta da série de stories e reels do perfil de professor do Igor. Ele serve de base para o grill e ainda não é decisão. O que sobreviver ao grill vira cartão pela `/demanda` e entra em "Decisões tomadas" no `docs/negocio.md`.
+
+## A ideia
+
+A série resolve questões de concurso usando lógica. Ela não é aula de raciocínio lógico nem de constitucional. Ela mostra um jeito de ler a questão que serve em qualquer matéria, e o fio da meada são as palavras que decidem o item: "todo", "qualquer", "nenhum", "algum", "somente", "apenas", "salvo", "exceto", "nem sempre". A banca usa essas palavras em constitucional e em penal do mesmo jeito que em raciocínio lógico, e o aluno quase nunca percebe.
+
+O público tem duas partes. Quem ainda não conhece o perfil chega pelo reel, que o Instagram mostra para fora dos seguidores. Quem já segue vê os stories, e é ali que o curioso vira aluno. O perfil tem o link da Didatum na bio, e é para lá que a série leva, sem pedir a compra em cada vídeo.
+
+## O ritmo
+
+São três questões por semana em stories e um reel por semana. Cada questão vira dois stories.
+
+- **Segunda, quarta e sexta, de manhã:** o story da pergunta. A questão no quadro, com a figurinha de quiz do Instagram (Certo ou Errado, ou as alternativas) e um convite para quem quiser explicar o raciocínio por mensagem.
+- **No mesmo dia, à noite:** o story da resposta. Quantos acertaram na figurinha, a palavra que decidia e a lógica por trás, e no fim uma pergunta que puxa a próxima questão.
+- **Fim de semana:** o reel. A questão da semana em que mais gente errou, ou uma de lógica pura que funcione sem contexto, resolvida em 30 a 45 segundos, com o enunciado na tela desde o primeiro segundo e sem vinheta.
+- **Gravação:** as três questões da semana gravadas de uma vez, num dia fixo. Cada questão é uma aula do quadro com duas cenas, a pergunta e a resposta, e cada cena vira um story. O Instagram corta o story em trechos de 60 segundos, então cada cena deve caber nisso.
+
+A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40 seguidores, a conversa pessoal vale mais que a automática. O ManyChat (gatilho de resposta ao story) entra quando ler tudo à mão começar a pesar.
+
+## As doze primeiras questões
+
+A busca saiu das aulas de constitucional da Aprobatum (2.714 questões, com gabarito e comentário) e do banco de questões de prova da Didatum (6.780 questões, 1.860 com gabarito oficial). A busca acha candidatas, e a escolha final é do Igor. Estas doze foram escolhidas à mão e cobrem quatro semanas.
+
+| Semana | Questão | A palavra | Gabarito | A lógica em uma frase |
+|---|---|---|---|---|
+| 1 | CEBRASPE, MPOG 2015: o presidente pode se ausentar do país "por qualquer tempo" sem licença | qualquer | Errado | Um "todo" cai com um caso só: mais de 15 dias exige licença (art. 83). |
+| 1 | CEBRASPE, TCE-RN 2026: "qualquer cidadão" propõe ação popular, pagando custas só se houver má-fé | qualquer | Certo | Palavra absoluta não é sinônimo de errado; sem contraexemplo, o "todo" fica de pé. |
+| 1 | VUNESP, São José dos Campos 2017: o veto "nem sempre" precisa ser motivado | nem sempre | Errado | "Nem sempre" quer dizer "algum não", e não há veto sem motivo (art. 66, § 1º). |
+| 1, reel | AOCP, CBM-PA 2022: qual alternativa é a única logicamente coerente ("A resposta certa não é A", "A resposta certa não é E"...) | não | D | Testar cada resposta possível e ver qual não se contradiz. |
+| 2 | CEBRASPE, SEBRAE 2024: o presidente pede urgência em projeto "iniciado em qualquer das casas" | qualquer | Errado | A urgência é só nos projetos de iniciativa dele (art. 64, § 1º). |
+| 2 | CEBRASPE, SERES-PE 2022: o veto parcial "somente" abrange texto integral de artigo, parágrafo, inciso ou alínea | somente | Certo | O "somente" aqui é o da Constituição (art. 66, § 2º). |
+| 2 | FCC, SEAD-PI 2024: a integração "apenas econômica, política e social" da América Latina | apenas | Errado | O "apenas" fecha uma lista que tem mais um item, o cultural (art. 4º). |
+| 2, reel | IBFC, PM-RN 2023: quantas proposições simples há em uma frase com "se, e somente se" e "ou não" | se e somente se | 4 | Conectivos não contam, e "não foi à festividade" conta como uma: é "foi à festividade" negada. |
+| 3 | CEBRASPE, FINEP 2024: ação popular por qualquer cidadão, "excetuada a defesa do meio ambiente" | excetuada | Errado | A exceção foi inventada: o meio ambiente está no art. 5º, LXXIII. |
+| 3 | IDECAN, PM-CE 2023: concurso de pessoas, itens com "salvo quando elementares" e "salvo disposição expressa" | salvo | I, II e III | O "salvo" não deixa o item errado; ele é a exceção que a lei prevê (arts. 29 a 31 do CP). |
+| 3 | AOCP, PMDF 2023: a alternativa que tem "somente penas principais" do Código Penal Militar | somente | A | Um item só já tira a alternativa: a perda da função pública é pena acessória. |
+| 3, reel | IBFC, PM-RN 2023: 38 gostam de flexão, 53 de abdominal, 27 das duas; quantos gostam de "somente uma" | somente | 37 | "Somente uma" tira a interseção duas vezes: 38 + 53 menos 2 vezes 27. |
+
+A semana 4 sai do grill e do que a figurinha mostrar nas três primeiras: a questão em que mais gente errou ganha uma prima no mesmo tema.
+
+As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, com a pergunta e a resposta como cenas. As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro no 9:16 e cabem na tela.
+
+## O que falta no quadro de aulas
+
+Talvez nada. O story da pergunta precisa de um espaço vazio para a figurinha de quiz, e o quadro já deixa a pausa interativa e a área livre no pé da tela. A figurinha pode ir por cima da pausa, que serve só para quem assiste sem a figurinha. No modo câmera em tela cheia, com o cartão no alto, a parte de baixo fica livre para ela. A primeira gravação vai dizer se isso basta. Se a figurinha cobrir texto, o cartão é uma "zona da figurinha" no 9:16.
+
+O aviso de que a pausa interativa fica na faixa coberta vale para o reel, onde a legenda e os comentários cobrem a base. No story, a base é livre.
+
+## Como saberemos que funciona
+
+Com 40 seguidores não há linha de base para comparar, então a medida é de hábito e de resposta, olhada a cada domingo durante quatro semanas:
+
+- quantas pessoas responderam à figurinha em cada pergunta;
+- quantas mensagens chegaram com o raciocínio;
+- quantos seguidores novos vieram na semana do reel;
+- quantos cliques o link da bio recebeu;
+- se as três questões e o reel saíram toda semana, e quanto tempo levou o dia de gravação.
+
+A última linha serve às hipóteses H1 e H2 do `docs/negocio.md`: o vídeo sai só do quadro e em menos tempo que no fluxo antigo.
+
+## Perguntas para o grill
+
+- O story da pergunta deve ter a câmera, ou só o quadro? O rosto cria vínculo, mas a questão precisa de espaço.
+- A figurinha de quiz entrega o acerto na hora. Isso tira o motivo para voltar à noite, ou a explicação basta para trazer a pessoa de volta?
+- Questões de outros concursos ou só da PMDF? A PMDF é o piloto da Didatum, mas o público que chega pelo reel é mais amplo.
+- O que o story pede no fim: responder por mensagem, ver a aula aberta da Didatum ou só esperar a próxima? Um pedido por story, e qual em cada dia?
+- Como a questão chega ao quadro daqui para frente: à mão, como nesta semana, ou uma exportação da plataforma que gere o JSON da aula?
