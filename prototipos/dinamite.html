@@ -1,0 +1,252 @@
+<title>Dinamite fora do quadro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: três telas de celular lado a lado; a dinamite sai do quadro e fica sobre a câmera. */
+:root{
+  --bg:#f3f4f1; --fg:#1d2420; --muted:#5b665f; --linha:#d9ddd6; --pg:#ffffff; --acento:#2f6b4f;
+  --lousa:#1f2b25; --lousa2:#26352d; --madeira:#7a4a24; --giz:#f2efe6; --coral:#f08a74; --azul:#8ec5ff;
+  --f-giz:Kalam,"Segoe Print","Comic Sans MS",cursive; --f-texto:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--pg:#1a201c;--acento:#8fd19e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--pg:#1a201c;--acento:#8fd19e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-texto);line-height:1.55}
+.pagina{max-width:1000px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-giz);font-weight:700;font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 .3em;text-wrap:balance}
+.intro{max-width:68ch;color:var(--muted);margin:0 0 28px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 24px}
+.opcao{display:flex;flex-direction:column;gap:12px;min-width:0}
+.opcao h2{font-size:1.05rem;margin:0}
+.uso{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--acento);font-weight:600}
+.opcao p{margin:0;font-size:.92rem;color:var(--muted)}
+.opcao p strong{color:var(--fg);font-weight:600}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+button{font:500 .85rem var(--f-texto);padding:7px 12px;border-radius:8px;border:1px solid var(--linha);background:var(--pg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--acento)}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+.tela{position:relative;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse 55% 30% at 50% 22%,#9a8576 0%,#6d5d52 40%,transparent 72%),radial-gradient(ellipse 80% 45% at 50% 62%,#3d4a57 0%,transparent 70%),linear-gradient(#2b3238,#1c2126);box-shadow:0 1px 0 var(--linha),0 12px 30px rgba(0,0,0,.18)}
+.rotulo-cam{position:absolute;top:9%;left:0;right:0;text-align:center;font:500 .7rem var(--f-texto);color:rgba(255,255,255,.45)}
+.cartao{position:absolute;left:6%;right:6%;top:36%;aspect-ratio:16/9;background:linear-gradient(160deg,var(--lousa2),var(--lousa));border:6px solid var(--madeira);border-radius:9px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:var(--giz);font-family:var(--f-giz);padding:6% 6% 0;container-type:inline-size;overflow:hidden}
+.fonte{font-size:5.4cqw;color:var(--azul);margin:0}
+.enun{color:#fbf8f0;font-size:7cqw;font-weight:700;line-height:1.25;margin:.25em 0 0;transition:opacity .5s}
+.some .enun,.some .fonte{opacity:.08}
+.veredito{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 13cqw/1.1 var(--f-giz);color:var(--coral);opacity:0;transform:scale(.85);transition:opacity .45s,transform .45s}
+.veredito small{display:block;font:400 5.5cqw var(--f-giz);color:var(--giz)}
+.revela .veredito{opacity:1;transform:none}
+.cena{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.figurinha{position:absolute;bottom:7%;background:#fff;color:#222;border-radius:12px;padding:8px 10px;font:600 .72rem var(--f-texto);display:flex;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.figurinha span{white-space:nowrap;border:1px solid #ddd;border-radius:999px;padding:3px 10px;font-weight:500}
+.treme{animation:treme .45s}
+@keyframes treme{15%{translate:-4px 2px}30%{translate:4px -2px}45%{translate:-3px -2px}60%{translate:3px 2px}80%{translate:-1px 1px}}
+
+.recomendo{margin-top:40px;max-width:70ch;padding:20px 22px;border:1px solid var(--linha);border-radius:12px;background:var(--pg)}
+.recomendo h2{margin:0 0 .4em;font-size:1.1rem}
+.recomendo p{margin:.5em 0 0}
+</style>
+
+<div class="pagina">
+  <h1>Dinamite fora do quadro</h1>
+  <p class="intro">Três variações a partir da dinamite no canto. A dinamite agora tem cara de dinamite (bananas vermelhas, fita preta e pavio trançado), é maior e sai do quadro, ficando sobre a câmera. O pavio começa no giz, dentro do quadro, e atravessa a moldura até ela. O pavio queima em 5 segundos.</p>
+
+  <div class="grade">
+    <section class="opcao">
+      <div class="tela" id="d1"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><p class="fonte">CEBRASPE · MPOG · 2015</p><p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p><div class="veredito"><span>Errado<small>mais de 15 dias exige licença</small></span></div></div>
+        <svg class="cena" viewBox="0 0 90 160"></svg>
+        <div class="figurinha" style="left:8%"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta</span>
+      <h2>Encostada no quadro</h2>
+      <p>A dinamite fica em pé, encostada no canto de baixo do quadro, do lado de fora. O pavio corre pela base do cartão e <strong>sai pela moldura</strong> até ela. A figurinha vai para o lado esquerdo.</p>
+      <div class="acoes"><button type="button" data-ver="d1">Ver de novo</button><button type="button" data-som="d1">Ver com som</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="d2"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><p class="fonte">CEBRASPE · MPOG · 2015</p><p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p><div class="veredito"><span>Errado<small>mais de 15 dias exige licença</small></span></div></div>
+        <svg class="cena" viewBox="0 0 90 160"></svg>
+        <div class="figurinha" style="left:50%;transform:translateX(-50%)"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta</span>
+      <h2>Em cima do quadro</h2>
+      <p>A dinamite fica deitada sobre a moldura de cima, entre o seu rosto e o quadro. O pavio vem da outra ponta da moldura. No estouro, <strong>o pó de giz chove sobre o quadro</strong> e a resposta aparece por baixo dele. A base da tela fica livre para a figurinha.</p>
+      <div class="acoes"><button type="button" data-ver="d2">Ver de novo</button><button type="button" data-som="d2">Ver com som</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="d3"><div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao"><p class="fonte">CEBRASPE · MPOG · 2015</p><p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p><div class="veredito"><span>Errado<small>mais de 15 dias exige licença</small></span></div></div>
+        <svg class="cena" viewBox="0 0 90 160"></svg>
+        <div class="figurinha" style="left:50%;transform:translateX(-50%);bottom:4%"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Reel, abertura</span>
+      <h2>O feixe embaixo</h2>
+      <p>Um feixe grande, deitado logo abaixo do quadro e quase da largura dele. É a mais impactante: <strong>a dinamite ocupa a tela</strong> e o estouro sacode tudo. Por ser grande, eu usaria no reel, onde a figurinha não existe.</p>
+      <div class="acoes"><button type="button" data-ver="d3">Ver de novo</button><button type="button" data-som="d3">Ver com som</button></div>
+    </section>
+  </div>
+
+  <div class="recomendo">
+    <h2>O que eu acho</h2>
+    <p>Concordo com tirar a dinamite do quadro. Fora dele, ela deixa de disputar espaço com o enunciado e passa a ser um objeto na sua cena, como se estivesse na mesa ao seu lado. O pavio atravessando a moldura liga as duas coisas.</p>
+    <p>Para o story, eu fico com a dinamite encostada no quadro. Ela é grande sem cobrir nada importante. O feixe embaixo é o melhor para o reel, mas grande demais para repetir três vezes por semana.</p>
+  </div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const T = 5000, PAUSA = 3400;
+const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, at, pai) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (pai) pai.appendChild(e); return e; };
+const GIZ = '#f2efe6';
+// Cartão em coordenadas da tela (viewBox 90 x 160): left 6%, top 36%, largura 88%
+const C = { x: 5.4, y: 57.6, w: 79.2, h: 44.55 };
+
+function defs(svg){
+  if (svg.querySelector('defs')) return;
+  const d = el('defs', {}, svg);
+  const g = el('linearGradient', { id: svg.id + 'v', x1: 0, x2: 1, y1: 0, y2: 0 }, d);
+  [['0', '#6e170f'], ['.3', '#c2321f'], ['.48', '#ef5a3c'], ['.6', '#d23c27'], ['1', '#7a1b11']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g));
+  const f = el('linearGradient', { id: svg.id + 'f', x1: 0, x2: 0, y1: 0, y2: 1 }, d);
+  [['0', '#3a3330'], ['.5', '#1b1716'], ['1', '#2e2826']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, f));
+  const s = el('radialGradient', { id: svg.id + 's' }, d);
+  [['0', 'rgba(0,0,0,.45)'], ['1', 'rgba(0,0,0,0)']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, s));
+}
+// Dinamite: n bananas com tampa de papel, fita preta com etiqueta, e a ponta do pavio saindo da do meio.
+// (x, y) é o centro do feixe; devolve o grupo e o ponto onde o pavio entra, já em coordenadas da tela.
+function dinamite(svg, x, y, { n = 3, s = 1, rot = 0 } = {}){
+  defs(svg);
+  const g = el('g', { transform: `translate(${x} ${y}) rotate(${rot}) scale(${s})` }, svg);
+  const w = 5.2, h = 20, larg = n * w;
+  el('ellipse', { cx: 1.5, cy: h / 2 + 1.2, rx: larg / 2 + 2, ry: 1.8, fill: `url(#${svg.id}s)` }, g);
+  for (let i = 0; i < n; i++){
+    const cx = -larg / 2 + w / 2 + i * w;
+    el('rect', { x: cx - w / 2 + .15, y: -h / 2, width: w - .3, height: h, rx: 1.2, fill: `url(#${svg.id}v)`, stroke: '#4a0f09', 'stroke-width': .25 }, g);
+    el('ellipse', { cx, cy: -h / 2, rx: w / 2 - .15, ry: .9, fill: '#ead7b0', stroke: '#8c6a3c', 'stroke-width': .2 }, g);
+    el('circle', { cx, cy: -h / 2, r: .35, fill: '#b08d5a' }, g);
+  }
+  for (const yy of [-h / 2 + 4, h / 2 - 5]){
+    el('rect', { x: -larg / 2 - .2, y: yy, width: larg + .4, height: 2.4, fill: `url(#${svg.id}f)` }, g);
+    el('rect', { x: -larg / 2 - .2, y: yy + .3, width: larg + .4, height: .35, fill: 'rgba(255,255,255,.18)' }, g);
+  }
+  const et = el('rect', { x: -larg / 2 + 1.2, y: -2.6, width: larg - 2.4, height: 5.2, rx: .4, fill: '#efe6cf', stroke: '#8c6a3c', 'stroke-width': .2 }, g);
+  const t = el('text', { x: 0, y: 1.3, 'text-anchor': 'middle', 'font-family': 'Inter, sans-serif', 'font-weight': 700, 'font-size': 2.9, 'letter-spacing': .3, fill: '#7a1b11' }, g); t.textContent = 'TNT';
+  // ponta do pavio na tampa da banana do meio, com uma volta
+  el('path', { d: `M0 ${-h / 2} c 0 -2, 1.6 -3, 1.2 -4.6`, fill: 'none', stroke: '#c9a46a', 'stroke-width': .9, 'stroke-linecap': 'round' }, g);
+  const ponta = { x: 1.2, y: -h / 2 - 4.6 };
+  const r = rot * Math.PI / 180;
+  return { g, ponta: { x: x + s * (ponta.x * Math.cos(r) - ponta.y * Math.sin(r)), y: y + s * (ponta.x * Math.sin(r) + ponta.y * Math.cos(r)) } };
+}
+
+// Pavio trançado que queima de ponta a ponta: o que já queimou vira cinza, a faísca vai na frente
+function pavio(svg, d, dur, fim){
+  const base = el('path', { d, fill: 'none', stroke: '#c9a46a', 'stroke-width': 1, 'stroke-linecap': 'round' }, svg);
+  const L = base.getTotalLength();
+  const trama = el('path', { d, fill: 'none', stroke: '#7d5a2c', 'stroke-width': 1, 'stroke-dasharray': '.6 .9' }, svg);
+  const cinza = el('path', { d, fill: 'none', stroke: '#3b3633', 'stroke-width': 1.15, 'stroke-dasharray': `0 ${L}` }, svg);
+  const brilho = el('circle', { r: 3, fill: '#f4d35e', opacity: .35 }, svg);
+  const faisca = el('circle', { r: 1.2, fill: '#fff' }, svg);
+  const t0 = performance.now(); let vivo = true;
+  (function passo(t){
+    if (!vivo) return;
+    const p = Math.min(1, (t - t0) / dur), a = L * p, q = base.getPointAtLength(a);
+    cinza.setAttribute('stroke-dasharray', `${a} ${L}`);
+    faisca.setAttribute('cx', q.x); faisca.setAttribute('cy', q.y); faisca.setAttribute('r', .9 + Math.random() * .8);
+    brilho.setAttribute('cx', q.x); brilho.setAttribute('cy', q.y); brilho.setAttribute('r', 2.4 + Math.random() * 1.6);
+    if (Math.random() < .45) fagulha(svg, q.x, q.y);
+    if (p >= 1){ vivo = false; faisca.remove(); brilho.remove(); fim(); return; }
+    requestAnimationFrame(passo);
+  })(t0);
+  return () => { vivo = false; };
+}
+function fagulha(svg, x, y){
+  const c = el('circle', { cx: x, cy: y, r: .3, fill: '#ffd76a' }, svg);
+  const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3.5, t0 = performance.now();
+  (function f(t){ const k = (t - t0) / 320; if (k >= 1){ c.remove(); return; } c.setAttribute('cx', x + Math.cos(a) * v * k); c.setAttribute('cy', y + Math.sin(a) * v * k + k * k * 2.5); c.setAttribute('opacity', 1 - k); requestAnimationFrame(f); })(t0);
+}
+// Estouro: clarão, pó de giz e lascas de papel vermelho; cai = quanto o pó desce no fim
+function estouro(svg, x, y, { n = 70, raio = 30, cai = 8 } = {}){
+  const flash = el('circle', { cx: x, cy: y, r: 2, fill: '#fff8e6', opacity: 1 }, svg);
+  const t0 = performance.now(), ps = [];
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = raio * (.25 + Math.random() * .75), papel = i % 7 === 0;
+    ps.push({ c: papel ? el('rect', { width: 1.6, height: .8, fill: '#d23c27' }, svg) : el('circle', { r: .4 + Math.random() * 1.5, fill: GIZ }, svg), a, v, papel, giro: Math.random() * 720 });
+  }
+  (function f(t){
+    const k = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - k, 3);
+    flash.setAttribute('r', 2 + e * raio * .9); flash.setAttribute('opacity', Math.max(0, 1 - k * 3));
+    for (const p of ps){
+      const px = x + Math.cos(p.a) * p.v * e, py = y + Math.sin(p.a) * p.v * e + k * k * cai;
+      if (p.papel) p.c.setAttribute('transform', `translate(${px} ${py}) rotate(${p.giro * k})`); else { p.c.setAttribute('cx', px); p.c.setAttribute('cy', py); }
+      p.c.setAttribute('opacity', 1 - k);
+    }
+    if (k < 1) requestAnimationFrame(f); else { flash.remove(); ps.forEach(p => p.c.remove()); }
+  })(t0);
+}
+
+let ac = null;
+function som(dur){
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  const ruido = (seg, forma) => { const b = ac.createBuffer(1, ac.sampleRate * seg, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * forma(i / d.length); const s = ac.createBufferSource(); s.buffer = b; return s; };
+  const chiado = ruido(dur / 1000, () => .5 + .5 * Math.random());
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500;
+  const g = ac.createGain(); g.gain.value = .07;
+  chiado.connect(hp).connect(g).connect(ac.destination); chiado.start();
+  const puf = ruido(.8, k => Math.pow(1 - k, 4));
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+  const g2 = ac.createGain(); g2.gain.value = 1;
+  puf.connect(lp).connect(g2).connect(ac.destination); puf.start(ac.currentTime + dur / 1000);
+}
+
+const timers = {}, paradas = {};
+function preparar(tela){
+  clearTimeout(timers[tela.id]); if (paradas[tela.id]) paradas[tela.id]();
+  tela.classList.remove('some', 'revela', 'treme');
+  const svg = tela.querySelector('.cena'); svg.id = 'svg-' + tela.id;
+  [...svg.childNodes].forEach(c => { if (c.nodeName !== 'defs') c.remove(); });
+  return svg;
+}
+function bum(tela, svg, d, x, y, opc, voltar){
+  d.g.remove(); estouro(svg, x, y, opc);
+  tela.classList.add('treme', 'some'); setTimeout(() => tela.classList.remove('treme'), 500);
+  timers[tela.id] = setTimeout(() => { tela.classList.add('revela'); timers[tela.id] = setTimeout(voltar, PAUSA); }, 550);
+}
+const cenas = {
+  d1(tela, comSom){
+    const svg = preparar(tela);
+    const d = dinamite(svg, 78, 112, { s: 1.15, rot: -8 });
+    const xb = C.x + C.w, yb = C.y + C.h;
+    const caminho = `M10 ${yb - 5} C 30 ${yb - 8}, 52 ${yb - 2}, 70 ${yb - 5} S ${xb - 1} ${yb - 3}, ${xb + 1} ${yb + 1} S ${d.ponta.x + 3} ${d.ponta.y - 6}, ${d.ponta.x} ${d.ponta.y}`;
+    if (comSom) som(T);
+    paradas.d1 = pavio(svg, caminho, T, () => bum(tela, svg, d, 78, 110, { n: 80, raio: 34, cai: 10 }, () => cenas.d1(tela)));
+  },
+  d2(tela, comSom){
+    const svg = preparar(tela);
+    const d = dinamite(svg, 22, C.y - 4.5, { s: 1, rot: 90 });
+    const caminho = `M${C.x + C.w - 4} ${C.y + 6} C ${C.x + C.w + 2} ${C.y}, ${C.x + C.w - 6} ${C.y - 2}, 62 ${C.y - 1.5} S 42 ${C.y - 3}, ${d.ponta.x} ${d.ponta.y}`;
+    if (comSom) som(T);
+    paradas.d2 = pavio(svg, caminho, T, () => bum(tela, svg, d, 22, C.y - 4, { n: 90, raio: 28, cai: 40 }, () => cenas.d2(tela)));
+  },
+  d3(tela, comSom){
+    const svg = preparar(tela);
+    const d = dinamite(svg, 47, 122, { n: 3, s: 1.65, rot: 90 });
+    const caminho = `M${C.x + 6} ${C.y + C.h - 5} C ${C.x - 1} ${C.y + C.h}, ${C.x - 2} ${C.y + C.h + 6}, ${C.x + 4} 112 S ${d.ponta.x - 4} ${d.ponta.y + 4}, ${d.ponta.x} ${d.ponta.y}`;
+    if (comSom) som(T);
+    paradas.d3 = pavio(svg, caminho, T, () => bum(tela, svg, d, 47, 122, { n: 130, raio: 48, cai: 12 }, () => cenas.d3(tela)));
+  }
+};
+function rodar(id, comSom){ cenas[id](document.getElementById(id), comSom); }
+document.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => rodar(b.dataset.ver)));
+document.querySelectorAll('[data-som]').forEach(b => b.addEventListener('click', () => rodar(b.dataset.som, true)));
+function iniciar(){
+  if (reduz){ // sem movimento: a dinamite parada e a resposta já à vista
+    ['d1', 'd2', 'd3'].forEach(id => { const t = document.getElementById(id), svg = preparar(t);
+      if (id === 'd1') dinamite(svg, 78, 112, { s: 1.15, rot: -8 }); else if (id === 'd2') dinamite(svg, 22, C.y - 4.5, { rot: 90 }); else dinamite(svg, 47, 122, { n: 3, s: 1.65, rot: 90 }); });
+    return;
+  }
+  ['d1', 'd2', 'd3'].forEach((id, i) => setTimeout(() => rodar(id), i * 400));
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(iniciar);
+</script>
