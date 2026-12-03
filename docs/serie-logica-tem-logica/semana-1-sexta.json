@@ -8,49 +8,21 @@
   "cenas": [
     {
       "id": "pergunta",
-      "titulo": "Certo ou errado?",
+      "titulo": "VUNESP · São José dos Campos · 2017",
+      "cor_titulo": "azul",
       "layout": "lista",
-      "fala": "Hoje o truque está numa negação.",
+      "fala": "Hoje o truque está numa negação. Responda antes de explodir.",
       "passos": [
         {
           "tipo": "item",
-          "texto": "VUNESP · São José dos Campos · 2017",
-          "cor": "azul"
-        },
-        {
-          "tipo": "item",
-          "texto": "O veto caracteriza-se por ser sempre expresso, mas nem sempre precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público.",
-          "cor": "branco"
-        },
-        {
-          "tipo": "pausa_interativa",
-          "texto": "Responda na figurinha. A resposta sai à noite.",
-          "cor": "amarelo",
-          "timer": 5
-        }
-      ]
-    },
-    {
-      "id": "estouro",
-      "titulo": "Certo ou errado?",
-      "layout": "lista",
-      "fala": "Você votou de manhã. Agora o pavio queima e a resposta sai no estouro.",
-      "passos": [
-        {
-          "tipo": "item",
-          "texto": "VUNESP · São José dos Campos · 2017",
-          "cor": "azul"
-        },
-        {
-          "tipo": "item",
-          "texto": "O veto caracteriza-se por ser sempre expresso, mas nem sempre precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público.",
+          "texto": "O veto caracteriza-se por ser sempre expresso, mas nem sempre precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público?",
           "cor": "branco"
         },
         {
           "tipo": "dinamite",
           "texto": "Errado",
           "cor": "coral",
-          "segundos": 5
+          "segundos": 8
         }
       ]
     },

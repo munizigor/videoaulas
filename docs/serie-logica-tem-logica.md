@@ -10,20 +10,20 @@ O público tem duas partes. Quem ainda não conhece o perfil chega pelo reel, qu
 
 ## O ritmo
 
-São três questões por semana em stories e um reel por semana. Cada questão vira dois stories.
+São três questões por semana, e cada questão vira um reel completo. O reel é o formato que o Instagram mostra a quem ainda não segue o perfil, e o story fica com quem já segue (decisão de 03/12/2026, abaixo).
 
-- **Segunda, quarta e sexta, de manhã:** o story da pergunta. A questão no quadro, com a figurinha de quiz do Instagram (Certo ou Errado, ou as alternativas) e um convite para quem quiser explicar o raciocínio por mensagem.
-- **No mesmo dia, à noite:** o story da resposta. Quantos acertaram na figurinha, a palavra que decidia e a lógica por trás, e no fim uma pergunta que puxa a próxima questão.
-- **Fim de semana:** o reel, alternando entre os dois formatos (abaixo). Numa semana, a questão em que mais gente errou, ou uma de lógica pura que funcione sem contexto, resolvida em 30 a 45 segundos, com o enunciado na tela desde o primeiro segundo e sem vinheta. Na outra, a frase da semana.
-- **Gravação:** as três questões da semana gravadas de uma vez, num dia fixo. Cada questão é uma aula do quadro com duas cenas, a pergunta e a resposta, e cada cena vira um story. O Instagram corta o story em trechos de 60 segundos, então cada cena deve caber nisso.
+- **Segunda, quarta e sexta, de manhã:** o story da pergunta, só para os seguidores. É um trecho curto da mesma gravação, que para antes de a dinamite acender, com a figurinha de enquete Certo ou Errado.
+- **No mesmo dia, à noite:** o reel da questão. A pergunta aparece no quadro, o pavio queima por 8 segundos enquanto o professor pede "responda antes de explodir", e o estouro mostra a resposta. Depois vêm a palavra que decide, a lógica por trás e a pergunta que puxa a próxima questão. O reel é compartilhado no story com a porcentagem da enquete ("X% de vocês erraram, veja por quê").
+- **Fim de semana:** a frase da semana, nas semanas ímpares (abaixo).
+- **Gravação:** as três questões da semana gravadas de uma vez, num dia fixo. Cada questão é uma aula do quadro com três cenas, e a gravação inteira vira o reel. O reel deve ficar entre 30 e 60 segundos.
 
 A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40 seguidores, a conversa pessoal vale mais que a automática. O ManyChat (gatilho de resposta ao story) entra quando ler tudo à mão começar a pesar.
 
 ## O que já está decidido (03/12/2026)
 
-**O visual do story.** O story usa o modo câmera em tela cheia, com o quadro num cartão. A aula é escrita para o cartão, com no máximo três ou quatro passos por cena, e a explicação vai na fala. As aulas da semana 1 já seguem esse formato: a pergunta, a palavra que decide e a resposta, em três cenas.
+**O visual do vídeo.** O vídeo usa o modo câmera em tela cheia, com o quadro num cartão. A aula é escrita para o cartão, com no máximo três ou quatro passos por cena, e a explicação vai na fala. As aulas da semana 1 já seguem esse formato: a pergunta, a palavra que decide e a resposta, em três cenas.
 
-**A contagem.** A contagem é a dinamite encostada no quadro: o pavio corre pela base do cartão, sai pela moldura e chega a uma dinamite em pé do lado de fora, no canto de baixo. No estouro, pó de giz, a tela treme e a resposta aparece. O pavio queima em cerca de 5 segundos, e a figurinha de quiz fica à esquerda. Referência: `prototipos/dinamite.html`, a primeira tela. A dinamite deve aparecer em momentos da série, e não em todo vídeo, para o impacto não se gastar. No quadro, é o passo `dinamite` da aula (#45), com `texto` (a resposta), `cor` e `segundos`: com a câmera em tela cheia, a dinamite fica do lado de fora do cartão e o estouro revela a resposta; nos outros modos, vira uma pausa com contagem.
+**A contagem.** A contagem é a dinamite encostada no quadro: o pavio corre pela base do cartão, sai pela moldura e chega a uma dinamite em pé do lado de fora, no canto de baixo. No estouro, pó de giz, a tela treme e a resposta aparece. Referência: `prototipos/dinamite.html`, a primeira tela. A ideia inicial era usar a dinamite só em alguns momentos; com o reel por questão, ela passou a ser a assinatura da série e aparece em toda questão (03/12/2026). No quadro, é o passo `dinamite` da aula (#45), com `texto` (a resposta), `cor` e `segundos`: com a câmera em tela cheia, a dinamite fica do lado de fora do cartão e o estouro revela a resposta; nos outros modos, vira uma pausa com contagem.
 
 **A frase da semana.** É o segundo formato da série, e alterna com a questão no reel. Uma frase de alguém conhecido, que fere a lógica, vai no quadro com a fonte. Embaixo vem um fato que a contradiz, e o fecho é "não sou eu, é a lógica". O formato não precisa de questão de prova. As regras são estas:
 
@@ -32,11 +32,21 @@ A resposta por mensagem fica, no começo, com leitura e resposta à mão. Com 40
 - a frase é citada exatamente, com a fonte e a data, e escrita no quadro, sem recortar o vídeo ou a arte de outra pessoa;
 - figuras públicas e políticas entram dos dois lados, sempre que alguém ferir a lógica, e nunca de um lado só.
 
+## Um reel por questão (03/12/2026)
+
+A primeira versão da série punha a questão em dois stories, a pergunta de manhã e a resposta à noite. O story só chega a quem já segue, e o perfil tem poucos seguidores, então a série trocou o canal: cada questão vira um reel completo. A ideia de dois reels, um só com a pergunta de manhã e outro com a resposta à noite, foi descartada. Quem não segue o perfil vê um reel só e não volta à noite para o desfecho; quem segue veria dois vídeos quase iguais no perfil; e uma pergunta sem resposta quase ninguém salva nem compartilha. Por isso:
+
+- o suspense fica dentro do próprio reel, com a dinamite no meio como contagem regressiva de 8 segundos;
+- o story da manhã continua, só com a pergunta e a enquete, para quem já segue;
+- a referência da questão (banca, órgão e ano) vai no título da cena, em azul (`cor_titulo`), e o enunciado termina com interrogação;
+- o quadro usa a letra Lexend, e a pergunta cresce até encher o cartão, parando acima do pavio (#48).
+
+Fica em aberto o reel de fim de semana nas semanas pares. Com um reel por questão, a questão de reel do fim de semana perdeu o motivo; a semana 2 pode ter só a frase, ou uma quarta questão.
+
 ## O que saiu do grill (03/12/2026)
 
 - **Enquete, e não quiz.** O story da manhã usa a figurinha de enquete (Certo ou Errado). Ela mostra só as porcentagens e guarda a resposta para a noite.
-- **A dinamite fica no story da noite e no reel.** O story da noite abre com a questão e o pavio queimando, e a explosão revela o gabarito. A explicação vem depois.
-- **Gravação em lote no domingo.** O lote da semana chega até sexta para revisão. A porcentagem da enquete entra como texto no editor do Instagram na hora de postar o story da noite.
+- **Gravação em lote no domingo.** O lote da semana chega até sexta para revisão. A porcentagem da enquete entra como texto no editor do Instagram na hora de compartilhar o reel no story.
 - **Concursos variados**, com pelo menos uma questão da PMDF ou de concurso policial por semana.
 - **Um pedido por story.** De manhã, votar na enquete; à noite, a pergunta que puxa a próxima questão. Na sexta, um story a mais com o link da aula aberta da Didatum, "Raciocínio Lógico serve pra quê?" (`didatum.com/aberta/raciocinio-logico/`).
 - **O lote é preparado à mão por quatro semanas**, a partir do banco, com a revisão do Navegador. A exportação da plataforma para o quadro só vem se a série pegar.
@@ -67,13 +77,11 @@ A semana 4 sai do grill e do que a figurinha mostrar nas três primeiras: a ques
 
 O reel alterna os formatos a partir da frase: nas semanas ímpares vai a frase da semana (a da Mariana na semana 1) e nas pares, a questão. Por isso a questão de reel da AOCP passou para a semana 2, a das proposições simples para a semana 4, e a do "somente uma" ficou de reserva, para a semana em que a questão mais errada não render um reel.
 
-As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, escritas para o cartão. A cena `pergunta` é o story da manhã. O story da noite são as outras três: `estouro` (a questão de novo, com o pavio, e o gabarito no estouro), `palavra` (a palavra que decide) e `resposta` (a lógica em uma frase e a pergunta que puxa a próxima). As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro, no 9:16 com a câmera em tela cheia, e cabem no cartão.
+As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, escritas para o cartão. Cada aula é um reel com três cenas: `pergunta` (a referência no título, a questão e a dinamite de 8 segundos, com o gabarito no estouro), `palavra` (a palavra que decide) e `resposta` (a lógica em uma frase e a pergunta que puxa a próxima). O story da manhã é o começo da cena `pergunta`, até antes de a dinamite acender. As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro, no 9:16 com a câmera em tela cheia, e cabem no cartão.
 
 ## O que falta no quadro de aulas
 
-Talvez nada. O story da pergunta precisa de um espaço vazio para a figurinha de quiz, e o quadro já deixa a pausa interativa e a área livre no pé da tela. A figurinha pode ir por cima da pausa, que serve só para quem assiste sem a figurinha. No modo câmera em tela cheia, com o cartão no alto, a parte de baixo fica livre para ela. A primeira gravação vai dizer se isso basta. Se a figurinha cobrir texto, o cartão é uma "zona da figurinha" no 9:16.
-
-O aviso de que a pausa interativa fica na faixa coberta vale para o reel, onde a legenda e os comentários cobrem a base. No story, a base é livre.
+Talvez nada. No modo câmera em tela cheia, com o cartão no meio, a parte de baixo fica livre para a figurinha de enquete do story, e no reel o cartão fica fora da base que a legenda cobre. A primeira gravação vai dizer se isso basta.
 
 ## Como gravar e publicar
 
@@ -84,27 +92,28 @@ O lote da semana chega até sexta, com as três aulas, o reel e duas ou três ca
 1. Abrir o quadro no celular e carregar a aula: Aula, Avançado, colar o JSON e aplicar.
 2. Escolher o 9:16, ligar a câmera (W) e a câmera em tela cheia (D), e ajustar a altura do cartão pela alça.
 3. Ligar o roteiro (O), se quiser a fala junto da lente; ele não entra no vídeo.
-4. Gravar o story da manhã: G, a cena `pergunta` passo a passo, G. A base da tela fica livre para a enquete.
-5. Gravar o story da noite: G, a cena `estouro` (avançar até acender o pavio e esperar o estouro), depois `palavra` e `resposta`, G. Cada vídeo cabe em 60 segundos, onde o Instagram corta; se passar, gravar `estouro` sozinho e `palavra` com `resposta` em outro.
+4. Gravar o story da manhã: G, avançar até a pergunta e lê-la, G antes de avançar para a dinamite. A base da tela fica livre para a enquete.
+5. Voltar ao começo da aula e gravar o reel: G, a pergunta, a dinamite (avançar, pedir "responda antes de explodir" e esperar o estouro), depois `palavra` e `resposta`, G. O reel deve ficar entre 30 e 60 segundos.
 6. Salvar os vídeos no aparelho, ou mandar pelo botão Compartilhar vídeo.
 
-Depois, gravar o reel da semana do mesmo jeito.
+Nas semanas ímpares, gravar a frase da semana do mesmo jeito.
 
 **Nos dias de postar** (segunda, quarta e sexta):
 
 1. De manhã, o story da pergunta, com a figurinha de enquete Certo ou Errado na área livre embaixo do cartão.
-2. À noite, ver a porcentagem da enquete, escrevê-la como texto na edição do Instagram e postar o story da noite.
-3. Responder à mão quem mandar o raciocínio por mensagem.
+2. À noite, postar o reel da questão, com a legenda pedindo C ou E nos comentários. Depois, compartilhar o reel no story, com a porcentagem da enquete escrita como texto.
+3. Responder à mão os comentários e quem mandar o raciocínio por mensagem.
 4. Na sexta, um story a mais com a figurinha de link para a aula aberta.
-5. No fim de semana, o reel.
+5. No fim de semana das semanas ímpares, o reel da frase.
 
-**No domingo, a conferência**, nas abas da planilha de métricas e no que foi anotado: o alcance, os toques para sair e as respostas de cada story; os seguidores novos e os cliques no link da bio na semana; o resultado de cada enquete; e o tempo da gravação.
+**No domingo, a conferência**, nas abas da planilha de métricas e no que foi anotado: o alcance de não seguidores, a retenção e os comentários de cada reel; o alcance e as respostas de cada story; os seguidores novos e os cliques no link da bio na semana; o resultado de cada enquete; e o tempo da gravação.
 
 ## Como saberemos que funciona
 
 Com 40 seguidores não há linha de base para comparar, então a medida é de hábito e de resposta, olhada a cada domingo durante quatro semanas:
 
-- quantas pessoas responderam à figurinha em cada pergunta;
+- quantas pessoas responderam à figurinha em cada pergunta e quantas comentaram C ou E em cada reel;
+- quantas pessoas de fora dos seguidores cada reel alcançou;
 - quantas mensagens chegaram com o raciocínio;
 - quantos seguidores novos vieram na semana do reel;
 - quantos cliques o link da bio recebeu;

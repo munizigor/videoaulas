@@ -8,49 +8,21 @@
   "cenas": [
     {
       "id": "pergunta",
-      "titulo": "Certo ou errado?",
+      "titulo": "CEBRASPE · TCE-RN · 2026",
+      "cor_titulo": "azul",
       "layout": "lista",
-      "fala": "Na segunda, o qualquer derrubou a questão. Será que hoje derruba de novo?",
+      "fala": "Na segunda, o qualquer derrubou a questão. Será que hoje derruba de novo? Responda antes de explodir.",
       "passos": [
         {
           "tipo": "item",
-          "texto": "CEBRASPE · TCE-RN · 2026",
-          "cor": "azul"
-        },
-        {
-          "tipo": "item",
-          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência.",
-          "cor": "branco"
-        },
-        {
-          "tipo": "pausa_interativa",
-          "texto": "Responda na figurinha. A resposta sai à noite.",
-          "cor": "amarelo",
-          "timer": 5
-        }
-      ]
-    },
-    {
-      "id": "estouro",
-      "titulo": "Certo ou errado?",
-      "layout": "lista",
-      "fala": "Você votou de manhã. Agora o pavio queima e a resposta sai no estouro.",
-      "passos": [
-        {
-          "tipo": "item",
-          "texto": "CEBRASPE · TCE-RN · 2026",
-          "cor": "azul"
-        },
-        {
-          "tipo": "item",
-          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência.",
+          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência?",
           "cor": "branco"
         },
         {
           "tipo": "dinamite",
           "texto": "Certo",
           "cor": "verde",
-          "segundos": 5
+          "segundos": 8
         }
       ]
     },
