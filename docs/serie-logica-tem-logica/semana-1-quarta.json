@@ -11,7 +11,7 @@
       "titulo": "CEBRASPE · TCE-RN · 2026",
       "cor_titulo": "azul",
       "layout": "lista",
-      "fala": "Na segunda, o qualquer derrubou a questão. Será que hoje derruba de novo? Responda antes de explodir.",
+      "fala": "Na quinta, o qualquer derrubou a questão. Será que hoje derruba de novo? Responda antes de explodir.",
       "passos": [
         {
           "tipo": "item",
@@ -64,7 +64,7 @@
         },
         {
           "tipo": "pausa_interativa",
-          "texto": "Na sexta: o que quer dizer “nem sempre”?",
+          "texto": "Na quarta: o que quer dizer “nem sempre”?",
           "cor": "amarelo",
           "timer": 5
         }
