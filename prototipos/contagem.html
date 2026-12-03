@@ -1,0 +1,209 @@
+<title>Contagem no quadro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: uma faixa de telas de celular lado a lado, cada uma com um mecanismo; o texto explica embaixo de cada tela. */
+:root{
+  --bg:#f3f4f1; --fg:#1d2420; --muted:#5b665f; --linha:#d9ddd6; --cartao-pg:#ffffff;
+  --acento:#2f6b4f;
+  /* o quadro é sempre escuro, como no app */
+  --lousa:#1f2b25; --lousa2:#26352d; --madeira:#7a4a24; --giz:#f2efe6; --giz-fraco:rgba(242,239,230,.55);
+  --amarelo:#f4d35e; --coral:#f08a74; --verde:#8fd19e; --azul:#8ec5ff;
+  --f-giz:Kalam,"Segoe Print","Comic Sans MS",cursive; --f-texto:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--cartao-pg:#1a201c;--acento:#8fd19e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121614;--fg:#e8ece9;--muted:#9aa59e;--linha:#2a322d;--cartao-pg:#1a201c;--acento:#8fd19e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-texto);line-height:1.55}
+.pagina{max-width:1180px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-giz);font-weight:700;font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 .3em;text-wrap:balance}
+.intro{max-width:68ch;color:var(--muted);margin:0 0 28px}
+.intro strong{color:var(--fg)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px 22px}
+.opcao{display:flex;flex-direction:column;gap:12px;min-width:0}
+.opcao h2{font-size:1.05rem;margin:0}
+.opcao .uso{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--acento);font-weight:600}
+.opcao p{margin:0;font-size:.92rem;color:var(--muted)}
+.opcao p strong{color:var(--fg);font-weight:600}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+button{font:500 .85rem var(--f-texto);padding:7px 12px;border-radius:8px;border:1px solid var(--linha);background:var(--cartao-pg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--acento)}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+/* Tela do celular, 9:16: câmera em tela cheia e o quadro num cartão */
+.tela{position:relative;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse 55% 30% at 50% 22%,#9a8576 0%,#6d5d52 40%,transparent 72%),radial-gradient(ellipse 80% 45% at 50% 62%,#3d4a57 0%,transparent 70%),linear-gradient(#2b3238,#1c2126);box-shadow:0 1px 0 var(--linha),0 12px 30px rgba(0,0,0,.18)}
+.tela::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:none}
+.rotulo-cam{position:absolute;top:9%;left:0;right:0;text-align:center;font:500 .7rem var(--f-texto);color:rgba(255,255,255,.45)}
+.cartao{position:absolute;left:6%;right:6%;top:36%;aspect-ratio:16/9;background:linear-gradient(160deg,var(--lousa2),var(--lousa));border:6px solid var(--madeira);border-radius:9px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:var(--giz);font-family:var(--f-giz);padding:6% 6% 0;overflow:hidden;container-type:inline-size}
+.cartao .fonte{font-size:5.4cqw;color:var(--azul);margin:0}
+.cartao .enun{font-size:7cqw;font-weight:700;line-height:1.25;margin:.25em 0 0;color:var(--giz)}
+.figurinha{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;color:#222;border-radius:12px;padding:8px 10px;font:600 .72rem var(--f-texto);display:flex;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.figurinha span{white-space:nowrap;border:1px solid #ddd;border-radius:999px;padding:3px 10px;font-weight:500}
+.gab{font-weight:700;color:var(--coral);opacity:0;transition:opacity .5s}
+.revelado .gab{opacity:1}
+
+/* 1. Pavio de giz: uma linha de giz na base do cartão que queima até o fim */
+.pavio{position:absolute;left:6%;right:6%;bottom:9%;height:3px}
+.pavio .corda{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--giz) 0 7px,transparent 7px 10px);transform-origin:left;transform:scaleX(1)}
+.pavio .faisca{position:absolute;top:50%;right:0;width:10px;height:10px;margin:-5px -5px 0 0;border-radius:50%;background:radial-gradient(circle,#fff 0 25%,var(--amarelo) 40%,rgba(244,211,94,0) 70%);box-shadow:0 0 10px 3px rgba(244,211,94,.6)}
+.rodando .pavio .corda{animation:queima var(--t) linear forwards}
+.rodando .pavio .faisca{animation:anda var(--t) linear forwards,pisca .18s infinite alternate}
+@keyframes queima{to{transform:scaleX(0)}}
+@keyframes anda{to{right:100%}}
+@keyframes pisca{to{transform:scale(.7);opacity:.75}}
+.poeira{position:absolute;left:6%;bottom:9%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:radial-gradient(circle,rgba(242,239,230,.8),rgba(242,239,230,0) 70%);opacity:0}
+.revelado .poeira{animation:puf .7s ease-out}
+@keyframes puf{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+
+/* 2. A palavra coberta: a palavra que decide fica sob uma mancha de giz até a contagem acabar */
+.coberta{position:relative;display:inline-block}
+.coberta .mancha{position:absolute;inset:-2px -4px;border-radius:6px;background:repeating-linear-gradient(-20deg,rgba(242,239,230,.85) 0 3px,rgba(242,239,230,.6) 3px 6px);filter:blur(.6px);transform-origin:right;transition:transform .7s ease-in}
+.revelado .coberta .mancha{transform:scaleX(0)}
+.coberta .palavra{color:var(--coral);text-decoration:underline;text-underline-offset:3px}
+.pontos{position:absolute;left:6%;bottom:8%;display:flex;gap:6px}
+.pontos i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--giz-fraco);display:block}
+.pontos i.cheio{background:var(--giz);border-color:var(--giz)}
+
+/* 3. Relógio de giz: um círculo que se desenha em volta dos segundos, com o tique do giz */
+.relogio{position:absolute;right:5%;bottom:6%;width:15cqw;height:15cqw}
+.relogio svg{width:100%;height:100%;transform:rotate(-90deg)}
+.relogio circle{fill:none;stroke:var(--giz);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.rodando .relogio circle{animation:desenha var(--t) linear forwards}
+@keyframes desenha{to{stroke-dashoffset:0}}
+.relogio b{position:absolute;inset:0;display:grid;place-items:center;font:700 6.5cqw var(--f-giz);color:var(--amarelo)}
+
+/* 4. O apagador: o apagador atravessa o quadro devagar e leva o enunciado embora */
+.apagador{position:absolute;top:-4%;bottom:-4%;width:20%;right:-24%;background:linear-gradient(90deg,#c9b48f 0 62%,#3b3b3b 62% 100%);border-radius:6px;box-shadow:-10px 0 18px 6px rgba(242,239,230,.18)}
+.rodando .apagador{animation:passa var(--t) linear forwards}
+@keyframes passa{to{right:104%}}
+.vela{position:absolute;inset:0;background:linear-gradient(90deg,rgba(38,53,45,.96),rgba(31,43,37,.96));transform-origin:right;transform:scaleX(0)}
+.rodando .vela{animation:cobre var(--t) linear forwards}
+@keyframes cobre{to{transform:scaleX(1)}}
+.resposta-quadro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 9cqw var(--f-giz);color:var(--coral);opacity:0;transition:opacity .6s .2s}
+.revelado .resposta-quadro{opacity:1}
+.resposta-quadro small{display:block;font:400 5cqw var(--f-giz);color:var(--giz)}
+
+.recomendo{margin-top:40px;max-width:70ch;padding:20px 22px;border:1px solid var(--linha);border-radius:12px;background:var(--cartao-pg)}
+.recomendo h2{margin:0 0 .4em;font-size:1.1rem}
+.recomendo p{margin:.5em 0 0}
+@media (prefers-reduced-motion:reduce){.rodando *{animation-duration:.01s!important}}
+</style>
+
+<div class="pagina">
+  <h1>Contagem no quadro</h1>
+  <p class="intro">Quatro jeitos de criar urgência sem música dramática nem voz empostada. Em todos, a contagem dura <strong>5 segundos</strong> e termina mostrando a resposta, então quem está passando tem um motivo concreto para esperar. As telas seguem o modo câmera em tela cheia, com o quadro num cartão, e a figurinha de quiz fica embaixo. A questão é a de segunda-feira da semana 1.</p>
+
+  <div class="grade">
+    <section class="opcao">
+      <div class="tela" id="t-pavio" style="--t:5s">
+        <div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso. <span class="gab">Errado.</span></p>
+          <div class="pavio"><div class="corda"></div><div class="faisca"></div></div>
+          <div class="poeira"></div>
+        </div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta</span>
+      <h2>O pavio de giz</h2>
+      <p>É a sua dinamite, sem a explosão. Uma linha de giz tracejada na base do cartão queima com uma faísca pequena, e no fim sobe um pouco de pó de giz. <strong>A tensão vem do pavio, e o estouro fica por conta da resposta.</strong></p>
+      <div class="acoes"><button type="button" data-repetir="t-pavio">Ver de novo</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="t-palavra" style="--t:5s">
+        <div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun">O presidente poderá ausentar-se do país por <span class="coberta"><span class="palavra">qualquer tempo</span><span class="mancha"></span></span>, sem licença do Congresso.</p>
+          <div class="pontos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="figurinha"><span>Que palavra decide?</span></div>
+      </div>
+      <span class="uso">Reel, primeiro segundo</span>
+      <h2>A palavra coberta</h2>
+      <p>A palavra que decide a questão fica sob uma mancha de giz, e cinco pontos marcam o tempo. No fim, o apagador passa e a palavra aparece sublinhada. <strong>A curiosidade é a própria identidade da série</strong>, e não um efeito colado nela.</p>
+      <div class="acoes"><button type="button" data-repetir="t-palavra">Ver de novo</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="t-relogio" style="--t:5s">
+        <div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso. <span class="gab">Errado.</span></p>
+          <div class="relogio"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" pathLength="100"/></svg><b>5</b></div>
+        </div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Story da pergunta ou reel</span>
+      <h2>O relógio de giz</h2>
+      <p>Um círculo se desenha em volta dos segundos, como se o giz contornasse o número. Em vez de música, o som é um tique curto de giz no quadro a cada segundo. <strong>É o mais discreto dos quatro</strong> e o que menos disputa espaço com o rosto.</p>
+      <div class="acoes"><button type="button" data-repetir="t-relogio">Ver de novo</button><button type="button" id="ouvir">Ouvir o tique</button></div>
+    </section>
+
+    <section class="opcao">
+      <div class="tela" id="t-apagador" style="--t:5s">
+        <div class="rotulo-cam">seu rosto aqui</div>
+        <div class="cartao">
+          <p class="fonte">CEBRASPE · MPOG · 2015</p>
+          <p class="enun">O presidente poderá ausentar-se do país por qualquer tempo, sem licença do Congresso.</p>
+          <div class="vela"></div>
+          <div class="apagador"></div>
+          <div class="resposta-quadro"><span>Errado<small>mais de 15 dias exige licença</small></span></div>
+        </div>
+        <div class="figurinha"><span>Certo</span><span>Errado</span></div>
+      </div>
+      <span class="uso">Transição da pergunta para a resposta</span>
+      <h2>O apagador</h2>
+      <p>O apagador atravessa o quadro devagar e leva o enunciado embora; quando termina, a resposta está escrita. <strong>Funciona bem como passagem</strong>, mas apagar a questão enquanto a pessoa ainda lê pode irritar, então eu usaria só depois da pausa.</p>
+      <div class="acoes"><button type="button" data-repetir="t-apagador">Ver de novo</button></div>
+    </section>
+  </div>
+
+  <div class="recomendo">
+    <h2>O que eu recomendo</h2>
+    <p>Para o reel, a palavra coberta. Ela segura quem não conhece você por um motivo que tem a ver com a série, e a revelação já é o começo da explicação.</p>
+    <p>Para o story da pergunta, o pavio de giz ou o relógio. A figurinha já pede a ação, e a contagem só dá o prazo para responder antes da resposta aparecer.</p>
+    <p>Em todos, cinco segundos bastam. Uma contagem longa faz a pessoa passar para o próximo story, e a urgência perde a graça se aparece em todo vídeo; o ideal é ela ser um momento da série, e não a série inteira.</p>
+  </div>
+</div>
+
+<script>
+const telas = ['t-pavio','t-palavra','t-relogio','t-apagador'];
+const T = 5000, PAUSA = 3000;
+const relogios = {};
+function rodar(id){
+  const el = document.getElementById(id); if (!el) return;
+  clearTimeout(relogios[id]); clearInterval(relogios[id + 'i']);
+  el.classList.remove('rodando','revelado'); void el.offsetWidth; el.classList.add('rodando');
+  const pontos = el.querySelectorAll('.pontos i'); pontos.forEach(p => p.classList.remove('cheio'));
+  const num = el.querySelector('.relogio b'); let s = 5; if (num) num.textContent = s;
+  relogios[id + 'i'] = setInterval(() => {
+    s--; if (num && s > 0) num.textContent = s;
+    const k = 5 - s; if (pontos[k - 1]) pontos[k - 1].classList.add('cheio');
+    if (s <= 0) clearInterval(relogios[id + 'i']);
+  }, 1000);
+  relogios[id] = setTimeout(() => { el.classList.add('revelado'); if (num) num.textContent = '0'; relogios[id] = setTimeout(() => rodar(id), PAUSA); }, T);
+}
+const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduz) telas.forEach(id => { const el = document.getElementById(id); el.classList.add('rodando','revelado'); });
+else telas.forEach((id, i) => setTimeout(() => rodar(id), i * 300));
+document.querySelectorAll('[data-repetir]').forEach(b => b.addEventListener('click', () => rodar(b.dataset.repetir)));
+
+// Tique de giz: um estalo curto de ruído filtrado, cinco vezes, um por segundo.
+document.getElementById('ouvir').addEventListener('click', () => {
+  rodar('t-relogio');
+  const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+  const ac = new Ctx();
+  for (let i = 0; i < 5; i++){
+    const n = ac.createBufferSource(), buf = ac.createBuffer(1, ac.sampleRate * .04, ac.sampleRate), d = buf.getChannelData(0);
+    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
+    n.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2;
+    const g = ac.createGain(); g.gain.value = .5;
+    n.connect(f).connect(g).connect(ac.destination); n.start(ac.currentTime + i);
+  }
+});
+</script>
