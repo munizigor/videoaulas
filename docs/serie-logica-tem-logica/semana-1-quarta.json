@@ -31,6 +31,30 @@
       ]
     },
     {
+      "id": "estouro",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Você votou de manhã. Agora o pavio queima e a resposta sai no estouro.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "CEBRASPE · TCE-RN · 2026",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Certo",
+          "cor": "verde",
+          "segundos": 5
+        }
+      ]
+    },
+    {
       "id": "palavra",
       "titulo": "A palavra que decide",
       "layout": "lista",
@@ -65,11 +89,6 @@
           "tipo": "destaque",
           "texto": "Sem contraexemplo, o “todo” {{fica de pé}}.",
           "cor": "amarelo"
-        },
-        {
-          "tipo": "destaque",
-          "texto": "Certo",
-          "cor": "verde"
         },
         {
           "tipo": "pausa_interativa",

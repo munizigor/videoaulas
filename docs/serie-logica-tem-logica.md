@@ -53,25 +53,52 @@ A busca saiu das aulas de constitucional da Aprobatum (2.714 questões, com gaba
 | 1 | CEBRASPE, MPOG 2015: o presidente pode se ausentar do país "por qualquer tempo" sem licença | qualquer | Errado | Um "todo" cai com um caso só: mais de 15 dias exige licença (art. 83). |
 | 1 | CEBRASPE, TCE-RN 2026: "qualquer cidadão" propõe ação popular, pagando custas só se houver má-fé | qualquer | Certo | Palavra absoluta não é sinônimo de errado; sem contraexemplo, o "todo" fica de pé. |
 | 1 | VUNESP, São José dos Campos 2017: o veto "nem sempre" precisa ser motivado | nem sempre | Errado | "Nem sempre" quer dizer "algum não", e não há veto sem motivo (art. 66, § 1º). |
-| 1, reel | AOCP, CBM-PA 2022: qual alternativa é a única logicamente coerente ("A resposta certa não é A", "A resposta certa não é E"...) | não | D | Testar cada resposta possível e ver qual não se contradiz. |
+| 2, reel | AOCP, CBM-PA 2022: qual alternativa é a única logicamente coerente ("A resposta certa não é A", "A resposta certa não é E"...) | não | D | Testar cada resposta possível e ver qual não se contradiz. |
 | 2 | CEBRASPE, SEBRAE 2024: o presidente pede urgência em projeto "iniciado em qualquer das casas" | qualquer | Errado | A urgência é só nos projetos de iniciativa dele (art. 64, § 1º). |
 | 2 | CEBRASPE, SERES-PE 2022: o veto parcial "somente" abrange texto integral de artigo, parágrafo, inciso ou alínea | somente | Certo | O "somente" aqui é o da Constituição (art. 66, § 2º). |
 | 2 | FCC, SEAD-PI 2024: a integração "apenas econômica, política e social" da América Latina | apenas | Errado | O "apenas" fecha uma lista que tem mais um item, o cultural (art. 4º). |
-| 2, reel | IBFC, PM-RN 2023: quantas proposições simples há em uma frase com "se, e somente se" e "ou não" | se e somente se | 4 | Conectivos não contam, e "não foi à festividade" conta como uma: é "foi à festividade" negada. |
+| 4, reel | IBFC, PM-RN 2023: quantas proposições simples há em uma frase com "se, e somente se" e "ou não" | se e somente se | 4 | Conectivos não contam, e "não foi à festividade" conta como uma: é "foi à festividade" negada. |
 | 3 | CEBRASPE, FINEP 2024: ação popular por qualquer cidadão, "excetuada a defesa do meio ambiente" | excetuada | Errado | A exceção foi inventada: o meio ambiente está no art. 5º, LXXIII. |
 | 3 | IDECAN, PM-CE 2023: concurso de pessoas, itens com "salvo quando elementares" e "salvo disposição expressa" | salvo | I, II e III | O "salvo" não deixa o item errado; ele é a exceção que a lei prevê (arts. 29 a 31 do CP). |
 | 3 | AOCP, PMDF 2023: a alternativa que tem "somente penas principais" do Código Penal Militar | somente | A | Um item só já tira a alternativa: a perda da função pública é pena acessória. |
-| 3, reel | IBFC, PM-RN 2023: 38 gostam de flexão, 53 de abdominal, 27 das duas; quantos gostam de "somente uma" | somente | 37 | "Somente uma" tira a interseção duas vezes: 38 + 53 menos 2 vezes 27. |
+| reserva | IBFC, PM-RN 2023: 38 gostam de flexão, 53 de abdominal, 27 das duas; quantos gostam de "somente uma" | somente | 37 | "Somente uma" tira a interseção duas vezes: 38 + 53 menos 2 vezes 27. |
 
 A semana 4 sai do grill e do que a figurinha mostrar nas três primeiras: a questão em que mais gente errou ganha uma prima no mesmo tema.
 
-As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, escritas para o cartão: a pergunta é um story e a palavra que decide e a resposta formam o story da noite. As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro, no 9:16 com a câmera em tela cheia, e cabem no cartão.
+O reel alterna os formatos a partir da frase: nas semanas ímpares vai a frase da semana (a da Mariana na semana 1) e nas pares, a questão. Por isso a questão de reel da AOCP passou para a semana 2, a das proposições simples para a semana 4, e a do "somente uma" ficou de reserva, para a semana em que a questão mais errada não render um reel.
+
+As três questões da semana 1 já estão no formato do quadro, em `docs/serie-logica-tem-logica/`, uma aula por dia, escritas para o cartão. A cena `pergunta` é o story da manhã. O story da noite são as outras três: `estouro` (a questão de novo, com o pavio, e o gabarito no estouro), `palavra` (a palavra que decide) e `resposta` (a lógica em uma frase e a pergunta que puxa a próxima). As resoluções foram escritas no olhar da lógica, e não copiadas do comentário da aula. Elas foram abertas no quadro, no 9:16 com a câmera em tela cheia, e cabem no cartão.
 
 ## O que falta no quadro de aulas
 
 Talvez nada. O story da pergunta precisa de um espaço vazio para a figurinha de quiz, e o quadro já deixa a pausa interativa e a área livre no pé da tela. A figurinha pode ir por cima da pausa, que serve só para quem assiste sem a figurinha. No modo câmera em tela cheia, com o cartão no alto, a parte de baixo fica livre para ela. A primeira gravação vai dizer se isso basta. Se a figurinha cobrir texto, o cartão é uma "zona da figurinha" no 9:16.
 
 O aviso de que a pausa interativa fica na faixa coberta vale para o reel, onde a legenda e os comentários cobrem a base. No story, a base é livre.
+
+## Como gravar e publicar
+
+O lote da semana chega até sexta, com as três aulas, o reel e duas ou três candidatas a frase. O Navegador revisa e escolhe a frase.
+
+**No domingo, a gravação.** Para cada aula:
+
+1. Abrir o quadro no celular e carregar a aula: Aula, Avançado, colar o JSON e aplicar.
+2. Escolher o 9:16, ligar a câmera (W) e a câmera em tela cheia (D), e ajustar a altura do cartão pela alça.
+3. Ligar o roteiro (O), se quiser a fala junto da lente; ele não entra no vídeo.
+4. Gravar o story da manhã: G, a cena `pergunta` passo a passo, G. A base da tela fica livre para a enquete.
+5. Gravar o story da noite: G, a cena `estouro` (avançar até acender o pavio e esperar o estouro), depois `palavra` e `resposta`, G. Cada vídeo cabe em 60 segundos, onde o Instagram corta; se passar, gravar `estouro` sozinho e `palavra` com `resposta` em outro.
+6. Salvar os vídeos no aparelho, ou mandar pelo botão Compartilhar vídeo.
+
+Depois, gravar o reel da semana do mesmo jeito.
+
+**Nos dias de postar** (segunda, quarta e sexta):
+
+1. De manhã, o story da pergunta, com a figurinha de enquete Certo ou Errado na área livre embaixo do cartão.
+2. À noite, ver a porcentagem da enquete, escrevê-la como texto na edição do Instagram e postar o story da noite.
+3. Responder à mão quem mandar o raciocínio por mensagem.
+4. Na sexta, um story a mais com a figurinha de link para a aula aberta.
+5. No fim de semana, o reel.
+
+**No domingo, a conferência**, nas abas da planilha de métricas e no que foi anotado: o alcance, os toques para sair e as respostas de cada story; os seguidores novos e os cliques no link da bio na semana; o resultado de cada enquete; e o tempo da gravação.
 
 ## Como saberemos que funciona
 
