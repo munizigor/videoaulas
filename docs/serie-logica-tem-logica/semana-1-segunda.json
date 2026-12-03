@@ -31,6 +31,30 @@
       ]
     },
     {
+      "id": "estouro",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Você votou de manhã. Agora o pavio queima e a resposta sai no estouro.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "CEBRASPE · MPOG · 2015",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por qualquer tempo, independentemente da obtenção de licença junto ao Congresso Nacional.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 5
+        }
+      ]
+    },
+    {
       "id": "palavra",
       "titulo": "A palavra que decide",
       "layout": "lista",
@@ -59,11 +83,6 @@
           "tipo": "destaque",
           "texto": "Para derrubar um “todo”, basta {{um caso}}.",
           "cor": "amarelo"
-        },
-        {
-          "tipo": "destaque",
-          "texto": "Errado",
-          "cor": "coral"
         },
         {
           "tipo": "pausa_interativa",
