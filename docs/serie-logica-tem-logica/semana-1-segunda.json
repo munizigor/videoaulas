@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "titulo": "Por qualquer tempo",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Leia comigo e repare numa palavra só. Ela decide a questão.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "CEBRASPE · MPOG · 2015",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por qualquer tempo, independentemente da obtenção de licença junto ao Congresso Nacional.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Responda na figurinha. A resposta sai à noite.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "palavra",
+      "titulo": "A palavra que decide",
+      "layout": "lista",
+      "fala": "Qualquer tempo é um todo disfarçado: vale para um dia, um mês, um ano. E a Constituição tem um caso em que não vale. Mais de quinze dias fora do país exige licença do Congresso, sob pena de perder o cargo.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por {{qualquer tempo}}, independentemente da obtenção de licença junto ao Congresso Nacional.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Art. 83: mais de",
+          "direita": "{{15 dias}} sem licença",
+          "cor": "coral"
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "Basta um caso",
+      "layout": "lista",
+      "fala": "Não precisa provar que nenhuma viagem é livre. Basta um caso contrário, e o qualquer cai.",
+      "passos": [
+        {
+          "tipo": "destaque",
+          "texto": "Para derrubar um “todo”, basta {{um caso}}.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Errado",
+          "cor": "coral"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Na quarta: “qualquer cidadão” também derruba a questão?",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}

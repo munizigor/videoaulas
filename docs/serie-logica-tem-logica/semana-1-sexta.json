@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "titulo": "Nem sempre",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "Certo ou errado?",
+      "layout": "lista",
+      "fala": "Hoje o truque está numa negação.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "VUNESP · São José dos Campos · 2017",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "O veto caracteriza-se por ser sempre expresso, mas nem sempre precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Responda na figurinha. A resposta sai à noite.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "palavra",
+      "titulo": "A palavra que decide",
+      "layout": "lista",
+      "fala": "Negar o sempre não é dizer nunca. É dizer que existe pelo menos um veto sem motivação. Só que a Constituição manda o presidente comunicar os motivos de todo veto, jurídico ou político, em quarenta e oito horas.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "O veto caracteriza-se por ser sempre expresso, mas {{nem sempre}} precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "“Nem sempre” quer dizer",
+          "direita": "{{algum}} não é",
+          "cor": "azul"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Art. 66, § 1º",
+          "direita": "{{todo}} veto é motivado",
+          "cor": "coral"
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "Nem sempre é algum não",
+      "layout": "lista",
+      "fala": "Para o item estar certo, precisaria existir um veto sem motivo. Ele não existe.",
+      "passos": [
+        {
+          "tipo": "destaque",
+          "texto": "Não existe o caso. O “algum” {{não se sustenta}}.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Errado",
+          "cor": "coral"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Qual das três desta semana você errou? Me conta por mensagem.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "titulo": "Todo mundo que trabalha na justiça",
+    "disciplina": "Lógica Tem Lógica · a frase da semana",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "frase",
+      "titulo": "A frase da semana",
+      "layout": "lista",
+      "fala": "Essa frase é da defensora pública Mariana Salomão Carrara, no podcast Fio da Meada, da Rádio Novelo. Vamos ver se ela se sustenta na lógica.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Mariana Salomão Carrara, defensora pública · Fio da Meada, Rádio Novelo",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "“Eu percebo que todo mundo que trabalha na justiça está frustrado.”",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "O que seria preciso para essa frase ser falsa?",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "negacao",
+      "titulo": "O que derruba um “todo”",
+      "layout": "lista",
+      "fala": "Não precisa que ninguém na justiça esteja frustrado. Basta uma pessoa. A negação de todo mundo está frustrado é alguém não está frustrado.",
+      "passos": [
+        {
+          "tipo": "linha",
+          "esquerda": "Negar “todo mundo está frustrado”",
+          "direita": "{{alguém}} não está",
+          "cor": "verde"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "E não",
+          "direita": "“ninguém está”",
+          "cor": "coral"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Basta {{uma pessoa}}.",
+          "cor": "amarelo"
+        }
+      ]
+    },
+    {
+      "id": "candidato",
+      "titulo": "Achei um candidato",
+      "layout": "lista",
+      "fala": "Em março de 2025, o então presidente do Tribunal de Justiça do Acre disse isto num podcast. Será que derruba a frase?",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Des. Laudivon Nogueira, então presidente do TJAC · podcast Em Cena, março de 2025",
+          "cor": "azul"
+        },
+        {
+          "tipo": "item",
+          "texto": "“Posso dizer que eu sou feliz fazendo o que estou fazendo.”",
+          "cor": "branco"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Derruba a frase? Responda na enquete.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    },
+    {
+      "id": "ainda-nao",
+      "titulo": "Ainda não",
+      "layout": "lista",
+      "fala": "Feliz não é o contrário de frustrado. Dá para ser feliz na carreira e frustrado com o que a justiça consegue entregar, e é dessa frustração que ela fala. O contraexemplo precisa negar exatamente a frase.",
+      "passos": [
+        {
+          "tipo": "linha",
+          "esquerda": "“Sou feliz”",
+          "direita": "não nega {{“frustrado”}}",
+          "cor": "coral"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "O contraexemplo precisa negar {{exatamente}} a frase.",
+          "cor": "amarelo"
+        }
+      ]
+    },
+    {
+      "id": "fecho",
+      "titulo": "Não sou eu, é a lógica",
+      "layout": "lista",
+      "fala": "No Censo do Judiciário de 2023, do CNJ, sessenta e nove por cento dos juízes se dizem felizes na magistratura, e oito em cada dez dizem que a carga de trabalho não é adequada. Felicidade e frustração convivem. Na conversa, todo mundo quer dizer muita gente. Na prova, conta o que está escrito.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Censo do Judiciário 2023 (CNJ): 69% dos juízes felizes na carreira; 8 em 10 dizem que a carga não é adequada.",
+          "cor": "azul"
+        },
+        {
+          "tipo": "destaque",
+          "texto": "Na conversa, “todo mundo” é {{muita gente}}. Na prova, conta {{o que está escrito}}.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "Achou alguém da justiça que diz não estar frustrado? Me manda.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}
