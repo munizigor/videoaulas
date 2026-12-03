@@ -12,12 +12,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quadro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Um quadro no centro, uma barra discreta embaixo. O quadro é o assunto; a interface some. */
   --fundo:#0e1113; --barra:#171b1e; --borda:#2a3136; --tinta:#e6e9eb; --tinta-2:#98a2a9; --acento:#f2a03d;
   --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* letra do quadro: a Lexend se lê bem no celular; sem internet, cai numa sem serifa do sistema */
+  --quadro:Lexend,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -424,6 +426,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
       <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, a resposta aparece e o resto da cena esmaece. Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+      <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
@@ -708,7 +711,7 @@ const strokeKey = () => curScene().id + '|' + app.format + (emCartao() ? '|carta
 const strokes = () => strokeStore[strokeKey()] || (strokeStore[strokeKey()] = []);
 
 /* ============================== 7. Layout automático ============================== */
-const FONT_STACK = 'Kalam, "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const FONT_STACK = getComputedStyle(document.documentElement).getPropertyValue('--quadro').trim() || 'system-ui, sans-serif';
 const fontOf = (size, bold) => `${bold ? 700 : 400} ${size}px ${FONT_STACK}`;
 const mctx = document.createElement('canvas').getContext('2d');
 
@@ -843,6 +846,8 @@ function redeSocial(){
   return (Array.isArray(v) ? v.filter(Boolean).join('  ·  ') : String(v || '')).trim();
 }
 
+// Maior escala do layout antes do #48. Acima dela, a cena só cresce se continuar legível e fora das faixas.
+const F_ANTES = 1.3;
 function layoutScene(scene){
   const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
@@ -869,18 +874,22 @@ function layoutScene(scene){
   if (tagW(tagSize) > W - rsW) tag = pag;
   if (rs) stat.prims.push({ k: 'social', str: rs, x: x0, y: top + 22, size: 30 });
   stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
-  const tagH = 40; placeFlow(stat, tf, x0, top + tagH, 'branco');
+  const tagH = 40; placeFlow(stat, tf, x0, top + tagH, scene.cor_titulo || 'branco');
   const uy = top + tagH + tf.h + 8;
   stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 });
   const cTop = uy + 34;
 
+  // Com a dinamite no cartão, o pavio corre pela base do quadro: o texto para acima dele e da faísca.
+  const fundoTexto = emCartao() && scene.passos.some(s => s.tipo === 'dinamite') ? Math.min(fundo, SH - 130) : fundo;
   const build = (f, tabelaEstreita) => {
+    // a pausa e a resposta da dinamite ficam no tamanho de antes: só o texto da cena cresce
+    const fr = Math.min(f, F_ANTES);
     const gap = 24 * f, blocks = [], extra = []; let y = cTop, over = false, footH = 0, tabelaNaFaixa = false;
     const steps = scene.passos;
     steps.forEach((s, i) => {
-      if (s.tipo === 'dinamite' && emCartao()){ const b = bDinamiteCartao(i, s, x0, cTop, W, fundo, f); blocks[i] = b; over = over || b.over; return; }
+      if (s.tipo === 'dinamite' && emCartao()){ const b = bDinamiteCartao(i, s, x0, cTop, W, fundo, fr); blocks[i] = b; over = over || b.over; return; }
       if (s.tipo !== 'pausa_interativa' && s.tipo !== 'dinamite') return;
-      const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, x0, fundo, Wn, f) : bPausa(i, s, x0, fundo, Wn, f);
+      const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, x0, fundo, Wn, fr) : bPausa(i, s, x0, fundo, Wn, fr);
       blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over;
     });
     let cols = null;
@@ -923,10 +932,13 @@ function layoutScene(scene){
       else { b = make(s, i, y, W); if (naFaixa(y, b.h)) b = make(s, i, y, Wn); }
       blocks[i] = b; over = over || b.over; y += b.h + gap;
     }
-    return { blocks, extra, tabelaNaFaixa, fits: (y - gap) <= (fundo - footH) && !over };
+    // No 9:16 de tela cheia, crescer além do tamanho de antes não pode levar o texto à base que o Instagram cobre.
+    const cobre = f > F_ANTES && app.format === '9:16' && !emCartao() && (y - gap) > OH * (1 - FAIXA_REDES.base);
+    return { blocks, extra, tabelaNaFaixa, fits: (y - gap) <= (fundoTexto - footH) && !over && !cobre };
   };
   const tenta = f => { const r = build(f, false); return r.tabelaNaFaixa ? build(f, true) : r; };
-  let lo = .42, hi = 1.3, res = tenta(hi);
+  // Cena curta cresce até encher o quadro (até 3 vezes o tamanho base); cena longa encolhe para caber.
+  let lo = .42, hi = 3, res = tenta(hi);
   if (!res.fits){
     for (let k = 0; k < 11; k++){ const mid = (lo + hi) / 2; const r = tenta(mid); if (r.fits){ lo = mid; res = r; } else hi = mid; }
     if (!res.fits) res = tenta(lo);
@@ -2539,7 +2551,7 @@ try {
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
 if (document.fonts && document.fonts.load){
-  Promise.all([document.fonts.load('400 40px Kalam'), document.fonts.load('700 40px Kalam')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
+  Promise.all([document.fonts.load('400 40px Lexend'), document.fonts.load('700 40px Lexend')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
 }
 if (/^#mesa=/.test(location.hash)) Mesa.iniciarMesa(location.hash.slice(6));
 requestAnimationFrame(frame);
