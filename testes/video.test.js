@@ -58,7 +58,7 @@ test('o vídeo do aparelho toma o lugar da câmera nos dois modos do 9:16, e a c
     await p.click('#bCam'); await p.click('#bCamLiga'); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
     const cam = await corDaTela(p, s.x + s.width * .85, s.y + s.height * .85, 10, 10);
     assert.ok(verde(cam), `a câmera ao vivo deveria voltar: ${cam}`);
-    assert.strictEqual(await p.locator('#bVideo').textContent(), 'Usar um vídeo do aparelho');
+    assert.strictEqual(await p.locator('#bVideo').textContent(), 'Usar foto ou vídeo do aparelho'); // #72: o botão aceita foto também
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
