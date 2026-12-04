@@ -51,7 +51,7 @@ Esse modelo é só de Reels. Cada questão é publicada como reel, com a legenda
 
 O texto do quadro leva só a banca, o órgão e o ano no título e o enunciado embaixo, sem "Questão 1 de 6". O cabeçalho com a disciplina e a página ("Lógica Tem Lógica · 1/6") fica desligado por padrão; quem quiser marca a opção no balão Aula. O quadro do cartão ficou maior (1000 por 640, em vez de 1200 por 675), para o enunciado ficar legível no celular.
 
-As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco, e em texto simples em `docs/serie-logica-tem-logica/seis-questoes.md`, com o título, a questão e o comentário fixado de cada uma. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
+Para gravar uma questão nesse modelo, basta o balão Aula: o título, a questão e o modelo "Contagem e resposta nos comentários" (#52). As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco, e em texto simples em `docs/serie-logica-tem-logica/seis-questoes.md`, com o título, a questão e o comentário fixado de cada uma. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
 
 ## O grill de 04/12/2026
 

@@ -176,7 +176,7 @@ test('atalhos não disparam ao digitar no painel, a tela limpa esconde topo e ca
     await p.click('#bAula'); await p.keyboard.type('texto com t e a');
     assert.strictEqual(await p.textContent('#nomeTema'), tema, 'digitar "t" no painel não troca o tema');
     assert.strictEqual(await p.textContent('#segFormato [aria-pressed="true"]'), '16:9', 'digitar "a" no painel não troca o formato');
-    assert.strictEqual(await p.inputValue('#taTexto'), 'texto com t e a');
+    assert.strictEqual(await p.inputValue('#inTitulo'), 'texto com t e a', 'o painel abre com o foco no título');
     await p.keyboard.press('Escape');
     await p.keyboard.press('t');
     assert.notStrictEqual(await p.textContent('#nomeTema'), tema, 'fora do painel, a tecla T continua trocando o tema');

@@ -53,6 +53,10 @@ body.mesa #roteiro{display:none}
 #tbTopo{display:none}
 #pAula{width:min(92vw,440px)}
 #pAula p{margin:0 0 8px;color:var(--tinta-2);font-size:13px}
+#pAula .campo{display:block;font-size:13px;color:var(--tinta-2);margin:0 0 4px}
+#inTitulo{width:100%;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:8px;padding:9px 10px;font:14px/1.3 var(--ui);margin-bottom:10px}
+#pAula .modelos{display:flex;width:100%;margin-bottom:10px}
+#pAula .modelos button{flex:1;padding:9px 6px;font-size:13px;line-height:1.25}
 #pAula .opcao{display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-size:13px;cursor:pointer}
 #taTexto{width:100%;min-height:110px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:8px;padding:10px;font:14px/1.45 var(--ui);resize:vertical;margin-bottom:8px;-webkit-user-select:text;user-select:text}
 .balao .primario{background:var(--acento);border-color:var(--acento);color:#1a1205;font-weight:600}
@@ -241,11 +245,18 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 <div id="roteiro" hidden aria-live="polite"><div id="roteiroTexto"></div><span id="roteiroPos"></span><div id="roteiroMedida" aria-hidden="true"></div></div>
 <header id="topo" role="toolbar" aria-label="Aula">
  <div class="tem-balao">
-  <button data-act="balaoAula" id="bAula" aria-expanded="false" aria-controls="pAula" title="Trocar a aula: colar um texto, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button data-act="balaoAula" id="bAula" aria-expanded="false" aria-controls="pAula" title="Trocar a aula: inserir uma questão, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="balao baixo" id="pAula" role="group" aria-label="Aula">
-   <div class="rot">Colar um texto</div>
-   <p>A primeira linha vira o título e o resto aparece inteiro no quadro.</p>
-   <textarea id="taTexto" spellcheck="false" placeholder="Questão 1 | Banca | Cargo | Ano&#10;O enunciado da questão..."></textarea>
+   <div class="rot">Nova questão</div>
+   <label class="campo" for="inTitulo">Título (banca, órgão, ano)</label>
+   <input id="inTitulo" type="text" spellcheck="false" autocomplete="off" placeholder="CEBRASPE · MPOG · 2015">
+   <label class="campo" for="taTexto">Questão</label>
+   <textarea id="taTexto" spellcheck="false" placeholder="O enunciado da questão..."></textarea>
+   <div class="rot">Modelo</div>
+   <div class="seg modelos" id="segModelo" role="group" aria-label="Modelo">
+    <button data-act="modelo_aula" data-modelo="texto" title="O título e a questão, parados no quadro">Só o texto</button>
+    <button data-act="modelo_aula" data-modelo="contagem" title="A questão, a dinamite de 8 segundos e, no estouro, Resposta nos comentários">Contagem e resposta nos comentários</button>
+   </div>
    <div class="linha"><button data-act="textoAplicar" id="bTextoAplicar" class="primario">Mostrar no quadro</button></div>
    <div class="rot">Ou escolher uma aula</div>
    <div class="linha"><button data-act="load" title="Carregar aula de um arquivo .json">Abrir arquivo .json</button><button data-act="modelo">Aula modelo</button></div>
@@ -427,6 +438,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
+      <div><span>Nova questão</span><span>No balão Aula, preencha o título (banca, órgão, ano) e a questão e escolha o modelo. "Só o texto" mostra os dois parados. "Contagem e resposta nos comentários" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". A escolha do modelo fica guardada. Sem título, a primeira linha da questão vira o título</span></div>
       <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o resto da cena esmaece. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
       <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada no balão Aula. Por padrão, ficam de fora</span></div>
       <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
@@ -696,6 +708,19 @@ function normalize(json){
 }
 // Texto comum vira uma aula de uma cena: a primeira linha é o título e o resto, um passo só.
 // O desenho do texto não quebra linha no "\n", então as linhas do resto se juntam com espaço.
+/* Entrada por texto (#52): o título e a questão em dois campos, e o modelo da cena. "Só o texto" é a
+   aula de uma cena de sempre; "contagem" acrescenta a dinamite de 8 segundos com "Resposta nos
+   comentários", o modelo de reel decidido em 04/12/2026. Sem título, a primeira linha da questão vira o título. */
+const MODELOS_AULA = ['texto', 'contagem'];
+let modeloAula = (() => { try { const v = localStorage.getItem('quadro-aulas:modelo'); return MODELOS_AULA.includes(v) ? v : 'texto'; } catch (_){ return 'texto'; } })();
+function questaoParaAula(titulo, questao, modelo){
+  const t = String(titulo ?? '').trim(), aula = textoParaAula(t ? t + '\n' + String(questao ?? '') : questao);
+  if (modelo === 'contagem'){
+    const c = aula.cenas[0]; c.cor_titulo = 'azul';
+    c.passos.push({ tipo: 'dinamite', texto: 'Resposta nos comentários 👇', cor: 'coral', segundos: 8 });
+  }
+  return aula;
+}
 function textoParaAula(texto){
   const linhas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
   if (!linhas.length) throw new Error('Cole um texto ou o JSON da aula.');
@@ -2317,6 +2342,7 @@ function avisarZona(){
 function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classList.toggle('erro', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), erro ? 5200 : 2600); }
 function updateUI(){
   const sc = curScene(), L = layoutScene(sc);
+  for (const b of document.querySelectorAll('#segModelo button')) b.setAttribute('aria-pressed', String(b.dataset.modelo === modeloAula));
   const cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
   $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? (Rec.ativo ? `Cena ${cena}` : `Cena ${cena} · ${passo}`) : `Cena ${cena} · passo ${passo}`; // no celular, gravando, só a cena: cabe ao lado do trocar câmera
   $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
@@ -2365,11 +2391,14 @@ function loadLesson(json, quiet){
   if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
 }
 // Carrega o que o professor colou. Texto comum já entra com tudo à vista, sem precisar avançar.
-function carregarColado(texto){
-  if (ehJson(texto)){ loadLesson(JSON.parse(texto)); return; }
-  loadLesson(textoParaAula(texto), true);
-  app.p = layoutScene(curScene()).actions.length; dirtyMain = true; updateUI(); save();
-  toast(`Texto no quadro: ${app.lesson.meta.titulo}.`);
+function carregarColado(texto, titulo = '', modelo = 'texto'){
+  if (!String(titulo).trim() && ehJson(texto)){ loadLesson(JSON.parse(texto)); return; }
+  const aula = questaoParaAula(titulo, texto, modelo);
+  loadLesson(aula, true);
+  // a questão já aparece; com a contagem, o pavio espera o próximo avanço para acender
+  const n = layoutScene(curScene()).actions.length, comDinamite = aula.cenas[0].passos.some(s => s.tipo === 'dinamite');
+  app.p = comDinamite ? n - 1 : n; dirtyMain = true; updateUI(); save();
+  toast(comDinamite ? `Questão no quadro. Avance (→) para acender o pavio.` : `Texto no quadro: ${app.lesson.meta.titulo}.`);
 }
 function readFile(file){
   if (!file) return;
@@ -2476,11 +2505,12 @@ const acts = {
     roteiro.ligado = !roteiro.ligado; try { localStorage.setItem(ROTEIRO_CHAVE, roteiro.ligado ? '1' : '0'); } catch (_){}
     updateUI(); toast(roteiro.ligado ? 'Roteiro ligado: a fala aparece no alto da tela e nunca entra no vídeo.' : 'Roteiro desligado.');
   },
-  balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) setTimeout(() => $('#taTexto').focus(), 0); },
+  balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) setTimeout(() => $('#inTitulo').focus(), 0); },
   balaoTopo: () => alternarBalao('pTopo'),
   balaoCores: () => alternarBalao('pCores'),
   balaoCarimbos: () => alternarBalao('pCarimbos'),
-  textoAplicar: () => { const t = $('#taTexto').value; try { carregarColado(t); fecharBaloes(); $('#taTexto').value = ''; } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
+  modelo_aula: b => { modeloAula = b.dataset.modelo; try { localStorage.setItem('quadro-aulas:modelo', modeloAula); } catch (_){} updateUI(); },
+  textoAplicar: () => { const t = $('#taTexto').value; try { carregarColado(t, $('#inTitulo').value, modeloAula); fecharBaloes(); $('#taTexto').value = ''; $('#inTitulo').value = ''; } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   modelo: () => { loadLesson(JSON.parse(JSON.stringify(AULA_MODELO))); fecharBaloes(); },
   formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
