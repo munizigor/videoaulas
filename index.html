@@ -150,6 +150,22 @@ body.rec #stage{box-shadow:none}
 #barMais #gMenu{display:none}
 #bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #bCam,#bMais,#bZona{display:inline-flex;align-items:center;gap:6px}
+#rotAvancar{margin-left:6px;font-size:13px;font-weight:600}
+#rotAvancar:empty{display:none}
+/* No celular a base é estreita (#68): o rótulo do avançar toma o lugar do indicador de cena, que volta
+   gravando; e, enquanto a partida está na base, ela é o convite e o rótulo espera. */
+@media (max-width:900px),(max-height:520px){
+  body:not(.gravando) #gNav #status{display:none}
+  body.gravando #rotAvancar,body.partida #rotAvancar{display:none}
+  #bAvancar{min-width:44px;overflow:hidden}
+  #rotAvancar{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  #bPartida{padding:6px 10px;font-size:13px}
+  #bPartida svg{display:none}
+}
+/* Abaixo de 380 px, a partida só cabe com os botões da base mais justos. */
+@media (max-width:380px){body.partida #bPartida{padding:6px 6px;font-size:12px}body.partida #bGravar{padding:8px 9px}body.partida #gRec{gap:3px}}
+#bPartida{border-color:var(--acento);color:var(--acento);font-weight:600;gap:6px}
+#bPartida[hidden]{display:none}
 #bGravar{background:#d93a3a;border-color:#d93a3a;color:#fff;font-weight:600;font-size:14px;padding:6px 16px;min-height:36px;font-variant-numeric:tabular-nums}
 #bGravar:hover{background:#e54949}
 .tem-balao{position:relative;display:inline-flex}
@@ -170,7 +186,7 @@ body.rec #stage{box-shadow:none}
 @media (max-width:900px),(max-height:520px){
   #bar{position:relative;padding:6px 8px;gap:6px}
   #gNav{flex:1;min-width:0;border-right:0;padding-right:0;margin-right:0}
-  .rotulo{display:none}
+  .rotulo,.so-pc{display:none}
   button{min-height:42px;padding:8px 12px;font-size:14px}
   button.nav{min-width:44px;font-size:16px}
   #bPausar{padding:8px 10px;min-width:44px}
@@ -338,7 +354,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 <div id="bar" role="toolbar" aria-label="Ferramentas do quadro">
  <div class="grp" id="gNav">
   <button data-act="prev" class="nav" title="Voltar (←)" aria-label="Voltar">◀</button>
-  <button data-act="next" class="nav" title="Avançar (Espaço ou →)" aria-label="Avançar">▶</button>
+  <button data-act="next" class="nav" id="bAvancar" title="Avançar (Espaço ou →)" aria-label="Avançar">▶<span id="rotAvancar"></span></button>
   <span id="status"></span>
  </div>
  <!-- Espaço entre a navegação e Gravar; no celular vira o painel "Mais" (menu e faixas das redes). -->
@@ -352,6 +368,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
   </div>
  </div>
  <div class="grp" id="gRec">
+  <button data-act="partida" id="bPartida" title="Arma o vídeo para o Instagram, o TikTok e o WhatsApp: formato 9:16, câmera ligada e em tela cheia, com o quadro num cartão"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="11" r="3"/></svg><span class="so-pc">Vídeo para o&nbsp;</span>Instagram</button>
   <div class="tem-balao">
    <button data-act="balaoCam" id="bCam" aria-expanded="false" aria-controls="pCam" title="Câmera: ligar e ajustar (W liga e desliga)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="rotulo">Câmera</span></button>
    <div class="balao" id="pCam" role="group" aria-label="Câmera">
@@ -451,7 +468,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada no balão Aula. Por padrão, ficam de fora</span></div>
       <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
-      <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
+      <div><span>Instagram</span><span>O botão "Vídeo para o Instagram", na base, deixa tudo pronto de uma vez: formato 9:16, câmera ligada e em tela cheia, com o quadro num cartão. Depois de armado, ele sai da base. O botão de avançar diz o que o próximo toque faz, como "Acender o pavio" ou "Fim da aula"</span></div>
+      <div><kbd>G</kbd><span>Começa ou termina a gravação. Ela sempre parte do início da cena, mesmo que a aula tenha sido avançada no ensaio, e os rabiscos ficam; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
       <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
       <div><span>Mesa</span><span>No painel Mais: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro</span></div>
       <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
@@ -470,6 +488,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 /* ============================== 1. Utilidades ============================== */
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Aparelho de toque: os avisos falam em tocar nos botões, e não em teclas (#68).
+const ehToque = () => window.matchMedia('(pointer: coarse)').matches;
 const lerp = (a, b, t) => a + (b - a) * t;
 function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1231,7 +1251,7 @@ function next(){
   const L = layoutScene(curScene()); finishAnim();
   if (app.p < L.actions.length){ const a = L.actions[app.p]; app.p++; startAnim(a); }
   else if (app.scene < app.lesson.cenas.length - 1) goScene(app.scene + 1, 0);
-  else toast('Fim da aula. A tecla S abre o resumo para o print.');
+  else toast(ehToque() ? 'Fim da aula. O resumo para o print fica em Mais.' : 'Fim da aula. A tecla S abre o resumo para o print.');
   updateUI();
 }
 function prev(){
@@ -1242,7 +1262,21 @@ function prev(){
   else if (app.scene > 0) goScene(app.scene - 1, 'end');
   updateUI();
 }
-function resetScene(){ if (app.resumo) return; finishAnim(); app.p = 0; app.timers = {}; app.alphas = []; dirtyMain = true; updateUI(); }
+// O início da cena é o ponto de onde a gravação parte (#68): o passo 0, ou o que a cena guarda em "inicio"
+// (a questão inserida começa já à vista, com o pavio apagado). Os rabiscos ficam.
+function inicioDaCena(){ const sc = curScene(); return clamp(sc.inicio | 0, 0, layoutScene(sc).actions.length); }
+function resetScene(){ if (app.resumo) return; finishAnim(); app.p = inicioDaCena(); app.timers = {}; app.alphas = []; dirtyMain = true; updateUI(); }
+function voltarAoInicio(){ if (app.resumo) toggleResumo(); resetScene(); }
+// O que o próximo avanço faz, escrito no botão de avançar.
+function rotuloAvancar(){
+  if (app.resumo) return 'Voltar ao quadro';
+  const sc = curScene(), L = layoutScene(sc);
+  if (app.p < L.actions.length){
+    if (L.blocks[L.actions[app.p].i].dinamite) return 'Acender o pavio';
+    return sc.id === 'texto' && app.p === 0 ? 'Mostrar a questão' : 'Próximo passo';
+  }
+  return app.scene < app.lesson.cenas.length - 1 ? 'Próxima cena' : 'Fim da aula';
+}
 function enterScene(){
   app.anim = null; app.timers = {}; app.alphas = []; dirtyMain = true; dirtyStrokes = true;
   const L = layoutScene(curScene());
@@ -1488,7 +1522,7 @@ const Cam = {
     const S = cv.cam.width / OW, K = cartaoRect(); c.setTransform(S, 0, 0, S, 0, 0);
     c.fillStyle = 'rgba(255,255,255,.45)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '600 40px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('Sua câmera aparece aqui', OW / 2, K.y / 2 - 26);
-    c.font = '400 30px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ligue com o botão Câmera ou a tecla W', OW / 2, K.y / 2 + 26);
+    c.font = '400 30px "IBM Plex Sans", system-ui, sans-serif'; c.fillText(ehToque() ? 'ligue com o botão Câmera' : 'ligue com o botão Câmera ou a tecla W', OW / 2, K.y / 2 + 26);
   },
   alternar(){ this.on ? this.parar() : this.ligar(); },
   // Vídeo já gravado no lugar da câmera (#54). Ele toca num elemento próprio, sem espelho, e o som
@@ -2181,6 +2215,7 @@ const Rec = {
       catch (err){ toast(explicaErroMidia(err, 'Microfone') + ' A gravação segue sem a sua voz.', true); }
     } else toast('Microfone indisponível aqui. A gravação segue sem a sua voz.', true);
     this.mic = mic;
+    voltarAoInicio(); // o ensaio não entra no vídeo: a gravação parte do início da cena
     // contagem regressiva fora do vídeo
     const cont = $('#contagem'); cont.classList.add('on');
     for (const n of ['3', '2', '1']){ cont.textContent = n; await new Promise(r => setTimeout(r, 800)); }
@@ -2563,7 +2598,7 @@ function avisarZona(){
   if (t.classList.contains('on') && t.textContent !== zonaMsg){ zonaT = setTimeout(avisarZona, 600); return; }
   zonaVista = chave;
   const onde = inv.faixas.map(f => f === 'base' ? 'a base (legenda e comentários)' : 'as laterais').join(' e ');
-  zonaMsg = `No Instagram e no TikTok, ${inv.oque.join(' e ')} fica na faixa coberta: ${onde}. Tecla Y mostra as faixas.`;
+  zonaMsg = `No Instagram e no TikTok, ${inv.oque.join(' e ')} fica na faixa coberta: ${onde}. ${ehToque() ? 'O botão Faixas das redes' : 'A tecla Y'} mostra as faixas.`;
   toast(zonaMsg);
 }
 function toast(msg, erro){ const t = $('#toast'); t.textContent = msg; t.classList.toggle('erro', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), erro ? 5200 : 2600); }
@@ -2573,6 +2608,9 @@ function updateUI(){
   for (const b of document.querySelectorAll('[data-act="destaque"]')) b.setAttribute('aria-pressed', String(b.dataset.cor === destaque));
   const cena = `${app.scene + 1}/${app.lesson.cenas.length}`, passo = `${Math.min(app.p, L.actions.length)}/${L.actions.length}`;
   $('#status').textContent = app.resumo ? 'Resumo' + (compacto() ? '' : ' da aula') : compacto() ? (Rec.ativo ? `Cena ${cena}` : `Cena ${cena} · ${passo}`) : `Cena ${cena} · passo ${passo}`; // no celular, gravando, só a cena: cabe ao lado do trocar câmera
+  const rot = rotuloAvancar(); $('#rotAvancar').textContent = rot; $('#bAvancar').setAttribute('aria-label', 'Avançar: ' + rot);
+  $('#bPartida').hidden = Rec.ativo || Cam.on; // com a câmera ligada, o professor já escolheu o caminho (ou já está armado)
+  document.body.classList.toggle('partida', !$('#bPartida').hidden);
   $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
   $('#nomeTema').textContent = THEMES[app.theme].nome; $('#bTheme').setAttribute('aria-label', 'Tema: ' + THEMES[app.theme].nome); $('#nomeAula').textContent = app.lesson.meta.titulo || 'Aula sem título';
   document.querySelectorAll('#segFormato button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === app.format));
@@ -2609,7 +2647,7 @@ mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if 
 function save(){ if (Mesa.ehMesa()) return; try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
-function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast('Tela limpa. H ou Esc para sair.'); }
+function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast(ehToque() ? 'Tela limpa. Segure o canto superior esquerdo do quadro por um segundo para sair.' : 'Tela limpa. H ou Esc para sair.'); }
 function loadLesson(json, quiet){
   const L = normalize(json);
   app.lesson = L; aulaVer++; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
@@ -2626,8 +2664,8 @@ function carregarColado(texto, titulo = '', modelo = 'texto'){
   loadLesson(aula, true);
   // a questão já aparece; com a contagem, o pavio espera o próximo avanço para acender
   const n = layoutScene(curScene()).actions.length, comDinamite = aula.cenas[0].passos.some(s => s.tipo === 'dinamite');
-  app.p = comDinamite ? n - 1 : n; dirtyMain = true; updateUI(); save();
-  toast(comDinamite ? `Questão no quadro. Avance (→) para acender o pavio.` : `Texto no quadro: ${app.lesson.meta.titulo}.`);
+  app.p = curScene().inicio = comDinamite ? n - 1 : n; dirtyMain = true; updateUI(); save();
+  toast(!comDinamite ? `Texto no quadro: ${app.lesson.meta.titulo}.` : ehToque() ? 'Questão no quadro. Toque em ▶ Acender o pavio para começar a contagem.' : 'Questão no quadro. Avance (→) para acender o pavio.');
 }
 function readFile(file){
   if (!file) return;
@@ -2745,6 +2783,16 @@ const acts = {
   formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
   camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
+  // Partida (#68): o vídeo do Instagram num toque, com 9:16, câmera em tela cheia e o quadro no cartão.
+  partida: async () => {
+    if (Rec.ativo) return;
+    fecharBaloes();
+    if (app.format !== '9:16') setFormat('9:16');
+    if (!emCartao()){ app.cartao = true; active = null; fit(); updateUI(); save(); }
+    if (!Cam.on) await Cam.ligar();
+    updateUI();
+    if (Cam.on) toast('Pronto para o Instagram: câmera em tela cheia, com o quadro num cartão.');
+  },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
   compartilhar: () => Rec.compartilhar(),
@@ -2759,11 +2807,11 @@ const acts = {
     if (Cam.on && !Cam.arquivo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); // resolução muda entre os modos
     const cabe = layoutScene(curScene()).fits;
     if (!liga) toast('Câmera no canto do quadro.');
-    else toast(!cabe ? 'Câmera em tela cheia. Esta cena não cabe inteira no cartão: divida em duas cenas.' : Cam.on ? 'Câmera em tela cheia, com o quadro num cartão.' : 'Câmera em tela cheia. Ligue a câmera com o botão Câmera ou a tecla W.', !cabe);
+    else toast(!cabe ? 'Câmera em tela cheia. Esta cena não cabe inteira no cartão: divida em duas cenas.' : Cam.on ? 'Câmera em tela cheia, com o quadro num cartão.' : `Câmera em tela cheia. Ligue a câmera com o botão Câmera${ehToque() ? '' : ' ou a tecla W'}.`, !cabe);
   },
   spot: () => { app.spot = !app.spot; dirtyMain = true; updateUI(); },
   zona: () => {
-    if (app.format !== '9:16'){ toast('As faixas das redes valem para o formato 9:16 (tecla A).'); return; }
+    if (app.format !== '9:16'){ toast(`As faixas das redes valem para o formato 9:16${ehToque() ? '' : ' (tecla A)'}.`); return; }
     zonaRedes = !zonaRedes; try { localStorage.setItem(ZONA_CHAVE, zonaRedes ? '1' : '0'); } catch (_){}
     updateUI();
   },
