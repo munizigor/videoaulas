@@ -286,6 +286,16 @@ body.rec #toast,body.aviso-solto #toast{left:50%;right:auto;top:auto;bottom:20px
 #mPrev .lado .discreto{background:none;border:0;color:var(--tinta-2);text-decoration:underline;text-underline-offset:3px;min-height:36px;font-size:13px}
 @media (max-width:700px){ #mPrev .dois{flex-direction:column} #vPrev{flex:none;max-height:46vh} #bPrevDeNovo{margin-top:0} }
 #cCam{pointer-events:none}
+/* Convite da primeira tela (#69): escrito no quadro com a letra e a cor do giz do tema; os tamanhos acompanham o quadro */
+#convite{position:absolute;z-index:4;container-type:size}
+#convite[hidden],body.mesa #convite,body.rec #convite{display:none}
+#convite .cv{height:100%;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2.2cqmin,18px);padding:0 9cqw}
+#convite h1{margin:0;font:700 clamp(22px,9cqmin,64px)/1.12 var(--quadro);max-width:14ch}
+#convite p{margin:0;font:400 clamp(13px,3.6cqmin,26px)/1.4 var(--quadro);max-width:34ch;opacity:.82}
+#convite .cv-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:clamp(4px,1.4cqmin,12px)}
+#convite button{min-height:44px;padding:8px 16px;font-size:14px}
+#convite .sec{background:transparent;border-color:currentColor;color:inherit}
+@container (max-height:230px){ #convite .cv{padding:0 6cqw;gap:8px} #convite h1{font-size:clamp(15px,11cqh,24px);max-width:none} #convite p{display:none} #convite button{min-height:36px;padding:6px 12px;font-size:13px} }
 /* Modo cartão: a câmera ocupa o palco inteiro, atrás; o quadro fica num cartão por cima dela */
 body.cartao #stage{background:#14181a}
 body.cartao #stage canvas{z-index:1}
@@ -312,7 +322,20 @@ body.gravando #recDot{display:flex}
 .card p{margin:0;color:var(--tinta-2)}
 .card textarea{flex:1;min-height:260px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:6px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;overflow:auto}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px}
+.keys h3{grid-column:1/-1;margin:10px 0 0;font:600 12.5px var(--ui);color:var(--tinta-2)}
+.keys.json{grid-template-columns:1fr;gap:10px}
+.keys.json div>span:first-child{flex:none;width:92px;font-weight:600}
+/* Ajuda (#69): primeiro o passo a passo do uso comum; os atalhos e o resto vêm depois, recolhidos */
+.ajuda{overflow:auto;gap:14px}
+.passos{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:passo}
+.passos li{display:grid;grid-template-columns:26px 1fr;column-gap:10px;counter-increment:passo}
+.passos li::before{content:counter(passo);grid-row:1/3;width:26px;height:26px;border-radius:50%;background:var(--acento);color:#1a1205;font-weight:700;font-size:13px;display:grid;place-items:center}
+.passos b{font-weight:600}
+.passos span{grid-column:2;color:var(--tinta-2);font-size:13.5px}
+.ajuda details{border-top:1px solid var(--borda);padding-top:10px}
+.ajuda summary{font:600 14px var(--ui);cursor:pointer;padding:4px 0}
+.ajuda details p{margin-top:8px;font-size:13.5px}
 .keys div{display:flex;gap:10px;align-items:baseline}
 kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;border:1px solid var(--borda);border-radius:4px;padding:2px 6px;min-width:26px;text-align:center;flex:none}
 </style>
@@ -411,6 +434,12 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <canvas id="cFx"></canvas>
     <canvas id="cDin"></canvas>
     <div id="zonaRedes" aria-hidden="true" hidden><i class="zt"></i><i class="ze"></i><i class="zd"></i><i class="zb"></i><span>Instagram e TikTok cobrem as faixas listradas</span></div>
+    <!-- Primeira tela (#69): o quadro vazio convida a inserir a questão. É HTML por cima dos canvas: nunca entra no vídeo. -->
+    <div id="convite" hidden><div class="cv">
+      <h1>Comece pela questão</h1>
+      <p>Cole o enunciado, escolha como ele aparece e grave. O que está em volta do quadro nunca entra no vídeo.</p>
+      <div class="cv-b"><button data-act="conviteQuestao" class="primario">Inserir a questão</button><button data-act="conviteModelo" class="sec">Ver a aula modelo</button></div>
+    </div></div>
     <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
 </div>
@@ -521,46 +550,74 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </div>
 
 <div class="modal" id="mHelp">
-  <div class="card">
-    <h2>Atalhos de teclado</h2>
-    <div class="keys">
-      <div><kbd>Espaço</kbd><kbd>→</kbd><span>Avança um passo ou lacuna</span></div>
-      <div><kbd>←</kbd><span>Volta um passo</span></div>
-      <div><kbd>R</kbd><span>Reinicia a cena</span></div>
-      <div><kbd>S</kbd><span>Print do resumo</span></div>
-      <div><kbd>T</kbd><span>Troca o tema: quadro-negro, quadro-branco, folha de prova ou placa de alerta. No cartão, a contagem segue o tema (TNT, cronômetro de fiscal ou números), e a cor de destaque se escolhe no balão Aula</span></div>
-      <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
-      <div><kbd>Y</kbd><span>Mostra as faixas que o Instagram e o TikTok cobrem no 9:16 (só na tela, nunca no vídeo); o quadro avisa quando o conteúdo entra na base ou nas laterais</span></div>
-      <div><kbd>D</kbd><span>Câmera em tela cheia com o quadro num cartão (9:16); arraste a alça acima do cartão para subir ou descer, ou escolha a posição (no alto, no meio, embaixo) no balão do botão Câmera</span></div>
-      <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
-      <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
-      <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
-      <div><kbd>E</kbd><span>Borracha</span></div>
-      <div><span>S Pen</span><span>Segure o botão lateral e passe a caneta para apagar</span></div>
-      <div><kbd>Z</kbd><span>Desfaz (também Ctrl+Z)</span></div>
-      <div><kbd>Ctrl</kbd><kbd>V</kbd><span>Cola um texto no quadro: a primeira linha vira o título e o resto aparece inteiro</span></div>
-      <div><kbd>C</kbd><span>Limpa os rabiscos da cena</span></div>
-      <div><kbd>Shift</kbd><span>Segure e desenhe: giz efêmero</span></div>
-      <div><kbd>V</kbd><kbd>X</kbd><span>Carimba V verde ou F coral</span></div>
-      <div><span>Na barra</span><span>Giz efêmero liga o traço que some; os botões V, F, ✓ e ✗ carimbam no próximo toque no quadro</span></div>
-      <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
-      <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
-      <div><kbd>W</kbd><span>Liga ou desliga a câmera; no balão do botão Câmera, "Usar um vídeo do aparelho" põe um vídeo já gravado no lugar dela</span></div>
-      <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
-      <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
-      <div><span>Nova questão</span><span>No balão Aula, preencha o título (banca, órgão, ano) e a questão e escolha o modelo. "Só o texto" mostra os dois parados. "Contagem e resposta nos comentários" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". "Alternativas com eliminação" pede o enunciado e as alternativas em linhas que começam com "A)" a "E)"; um * no fim da linha marca as que caem: durante os 10 segundos da contagem elas são riscadas uma a uma, e no estouro uma faixa na base pede "Comenta a letra 👇". A escolha do modelo fica guardada. Sem título, a primeira linha da questão vira o título</span></div>
-      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
-      <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada no balão Aula. Por padrão, ficam de fora</span></div>
-      <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
-      <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
-      <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
-      <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
-      <div><span>Mesa</span><span>No painel Mais: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro</span></div>
-      <div><kbd>H</kbd><span>Tela limpa, sem a barra (Esc também sai)</span></div>
-      <div><kbd>F</kbd><span>Tela cheia</span></div>
-      <div><kbd>?</kbd><span>Esta lista</span></div>
-    </div>
-    <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa. A gravação registra só o quadro, a câmera e o som: a barra nunca aparece no vídeo, então dá para gravar com ela visível. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai. Os rabiscos ficam guardados por cena e por formato. O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> no JSON e é multiplicado pelo tamanho escolhido no balão do botão Câmera (pequena, média ou grande: 70%, 100% ou 140%, guardado por formato; no 9:16, o grande ocupa a largura toda), e o perfil exibido no topo vem de <code>meta.rede_social</code>.</p>
+  <div class="card ajuda">
+    <h2>Como gravar uma questão</h2>
+    <ol class="passos">
+      <li><b>Insira a questão</b><span>Toque no nome da aula, no alto, preencha o título e o enunciado e escolha como a questão aparece.</span></li>
+      <li><b>Escolha o formato e a aparência</b><span>9:16 para o Instagram, o TikTok e o WhatsApp, 16:9 para o YouTube. Em Aparência ficam o tema do quadro e a cor de destaque.</span></li>
+      <li><b>Ligue a câmera</b><span>No botão Câmera você decide se aparece no canto do quadro ou em tela cheia, com o quadro num cartão.</span></li>
+      <li><b>Grave e avance</b><span>Toque em Gravar e use ▶ para mostrar cada passo. Risque o quadro com a caneta enquanto explica. As barras em volta do quadro nunca entram no vídeo.</span></li>
+      <li><b>Confira e salve</b><span>Ao parar, o vídeo abre para você conferir. Salve no aparelho, compartilhe ou grave de novo.</span></li>
+    </ol>
+    <details id="dAtalhos" open>
+      <summary>Atalhos de teclado</summary>
+      <div class="keys">
+        <h3>Apresentar</h3>
+        <div><kbd>Espaço</kbd><kbd>→</kbd><span>Avança um passo ou lacuna</span></div>
+        <div><kbd>←</kbd><span>Volta um passo</span></div>
+        <div><kbd>R</kbd><span>Reinicia a cena</span></div>
+        <div><kbd>S</kbd><span>Print do resumo</span></div>
+        <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
+        <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
+        <div><kbd>O</kbd><span>Roteiro no alto da tela</span></div>
+        <div><kbd>Ctrl</kbd><kbd>V</kbd><span>Cola um texto no quadro</span></div>
+        <h3>Caneta</h3>
+        <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
+        <div><kbd>[</kbd><kbd>]</kbd><span>Espessura do traço</span></div>
+        <div><kbd>E</kbd><span>Borracha</span></div>
+        <div><kbd>Shift</kbd><span>Segure e desenhe para apontar: o traço some</span></div>
+        <div><kbd>V</kbd><kbd>X</kbd><span>Carimba V verde ou F coral</span></div>
+        <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
+        <div><kbd>Z</kbd><span>Desfaz (também Ctrl+Z)</span></div>
+        <div><kbd>C</kbd><span>Limpa os rabiscos da cena</span></div>
+        <h3>Câmera e gravação</h3>
+        <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+        <div><kbd>D</kbd><span>Câmera em tela cheia, com o quadro num cartão</span></div>
+        <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás</span></div>
+        <div><kbd>B</kbd><span>Câmera sem fundo, só você</span></div>
+        <div><kbd>G</kbd><span>Começa ou termina a gravação</span></div>
+        <div><kbd>P</kbd><span>Pausa ou retoma a gravação</span></div>
+        <h3>Tela</h3>
+        <div><kbd>A</kbd><span>Formato 16:9 ou 9:16</span></div>
+        <div><kbd>T</kbd><span>Passa para o próximo tema</span></div>
+        <div><kbd>Y</kbd><span>Faixas que as redes cobrem no 9:16</span></div>
+        <div><kbd>H</kbd><span>Tela limpa, sem as barras (Esc também sai)</span></div>
+        <div><kbd>F</kbd><span>Tela cheia</span></div>
+        <div><kbd>?</kbd><span>Esta ajuda</span></div>
+      </div>
+      <p>PageDown e PageUp também avançam e voltam, para uso com passador de slides. No toque, segure o canto superior esquerdo do quadro por um segundo para sair da tela limpa.</p>
+    </details>
+    <details>
+      <summary>Questão: os três modos de aparecer</summary>
+      <p>"Só o texto" mostra o título e a questão parados. "Contagem" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". "Alternativas" pede o enunciado e as alternativas em linhas que começam com "A)" a "E)"; um * no fim da linha marca as que caem: durante os 10 segundos da contagem elas são riscadas uma a uma, e no estouro uma faixa na base pede "Comenta a letra 👇". A escolha fica guardada. Sem título, a primeira linha da questão vira o título. No computador, Ctrl+V com o quadro aberto cola um texto direto: a primeira linha vira o título e o resto aparece inteiro.</p>
+    </details>
+    <details>
+      <summary>Aparência, câmera, caneta e mesa</summary>
+      <p>Em Aparência, o tema muda também a contagem no cartão (TNT, cronômetro de fiscal ou números), e a cor de destaque pinta o marca-texto, a faixa de atenção e a barra da contagem. As faixas das redes (no Mais, ou tecla Y) mostram o que o Instagram e o TikTok cobrem no 9:16, só na tela; o quadro avisa quando o conteúdo entra na base ou nas laterais.</p>
+      <p>Com a câmera em tela cheia (9:16), arraste a alça acima do cartão para subir ou descer o quadro, ou escolha a posição (no alto, no meio, embaixo) no botão Câmera. No canto do quadro, o tamanho da câmera (pequena, média ou grande: 70%, 100% ou 140%) fica guardado por formato; no 9:16, o grande ocupa a largura toda. "Usar um vídeo do aparelho" põe um vídeo já gravado no lugar da câmera. A câmera de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo, e dá para trocar de câmera no meio da gravação (no celular, gravando, há um botão na base). A câmera sem fundo precisa de internet na primeira vez. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai.</p>
+      <p>Na caneta, Apontar liga o traço que some sozinho, e o Carimbo marca V, F, ✓ ou ✗ no próximo toque no quadro. Limpar pede um segundo toque, e Desfazer traz os rabiscos de volta. Com a S Pen, segure o botão lateral e passe a caneta para apagar. Os rabiscos ficam guardados por cena e por formato.</p>
+      <p>Mesa: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro.</p>
+    </details>
+    <details>
+      <summary>Para quem monta a aula em JSON</summary>
+      <div class="keys json">
+        <div><span>Dinamite</span><span>Passo <code>dinamite</code> (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+        <div><span>Roteiro</span><span>Campo <code>fala</code> do passo, ou da cena para a abertura. Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
+        <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada em Aparência. O perfil exibido no topo vem de <code>meta.rede_social</code></span></div>
+        <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
+        <div><span>Área livre</span><span>O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> e é multiplicado pelo tamanho escolhido no botão Câmera</span></div>
+      </div>
+    </details>
     <div class="row"><button data-act="close">Fechar</button></div>
   </div>
 </div>
@@ -753,7 +810,13 @@ function fit(){
   renderBg(); dirtyMain = true; dirtyStrokes = true;
 }
 // Só a altura do cartão e da alça, sem redimensionar nada: é o que roda enquanto se arrasta.
+// O convite da primeira tela ocupa a caixa do quadro, que no modo cartão é só uma parte do palco.
+function lugarDoConvite(){
+  const c = $('#convite'); if (c.hidden) return;
+  const b = cv.bg; Object.assign(c.style, { left: b.offsetLeft + 'px', top: b.offsetTop + 'px', width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', color: resolveColor('branco') });
+}
 function posicionarCartao(){
+  lugarDoConvite();
   if (!emCartao()) return;
   const e = $('#stage').clientHeight / OH, K = cartaoRect();
   for (const k in cv) if (k !== 'cam' && k !== 'din') cv[k].style.top = K.y * e + 'px';
@@ -1093,7 +1156,7 @@ function layoutScene(scene){
   if (tag) stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
   const tagH = tag || rs ? 40 : 0; placeFlow(stat, tf, x0, top + tagH, scene.cor_titulo || 'branco');
   const uy = top + tagH + tf.h + 8;
-  stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 });
+  if (scene.titulo) stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 }); // sem título (o quadro vazio da primeira tela), não há o que sublinhar
   const cTop = uy + 34;
 
   // Com a dinamite no cartão, o pavio corre pela base do quadro: o texto para acima dele e da faísca.
@@ -2718,7 +2781,8 @@ function updateUI(){
   $('#bMais').setAttribute('aria-expanded', document.body.classList.contains('mais'));
   $('#nomeTema').textContent = THEMES[app.theme].nome; $('#bTheme').setAttribute('aria-label', 'Aparência. Tema: ' + THEMES[app.theme].nome); $('#bTheme .amostra-tema').style.background = THEMES[app.theme].bg;
   for (const b of document.querySelectorAll('#gTemas button')) b.setAttribute('aria-pressed', String(b.dataset.tema === app.theme));
-  $('#pApar').style.setProperty('--d', destaque); $('#nomeAula').textContent = app.lesson.meta.titulo || 'Aula sem título';
+  $('#pApar').style.setProperty('--d', destaque); $('#nomeAula').textContent = convite ? 'Nenhuma questão ainda' : app.lesson.meta.titulo || 'Aula sem título';
+  $('#convite').hidden = !convite; lugarDoConvite();
   document.querySelectorAll('#segFormato button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === app.format));
   $('#bCorAtual i').style.background = resolveColor(CORES_RAPIDAS[app.tool.color]);
   $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
@@ -2755,12 +2819,17 @@ const mqCompacto = window.matchMedia('(max-width:900px),(max-height:520px)');
 const compacto = () => mqCompacto.matches;
 function painelMais(on){ document.body.classList.toggle('mais', on); updateUI(); }
 mqCompacto.addEventListener && mqCompacto.addEventListener('change', () => { if (!compacto()) document.body.classList.remove('mais'); lugarDoMenu(); updateUI(); });
-function save(){ if (Mesa.ehMesa()) return; try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao })); } catch (_){} }
+function save(){ if (Mesa.ehMesa()) return; try { localStorage.setItem('quadro-aulas:v2', JSON.stringify({ lesson: app.lesson, theme: app.theme, format: app.format, cartao: app.cartao, convite })); } catch (_){} }
+// Primeira tela (#69): quem nunca pôs uma aula no quadro abre num quadro vazio, com o convite por cima.
+// O quadro está vazio de verdade (uma aula sem passos), então a tela e a gravação mostram a mesma coisa.
+let convite = false;
+const AULA_VAZIA = { meta: { titulo: '' }, cenas: [{ titulo: '', passos: [] }] };
+function mostrarConvite(){ loadLesson(JSON.parse(JSON.stringify(AULA_VAZIA)), true); convite = true; updateUI(); save(); }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
 function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast('Tela limpa. H ou Esc para sair.'); }
 function loadLesson(json, quiet){
-  const L = normalize(json);
+  const L = normalize(json); convite = false;
   app.lesson = L; aulaVer++; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
   app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
   if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
@@ -2896,7 +2965,7 @@ const acts = {
     roteiro.ligado = !roteiro.ligado; try { localStorage.setItem(ROTEIRO_CHAVE, roteiro.ligado ? '1' : '0'); } catch (_){}
     updateUI(); toast(roteiro.ligado ? 'Roteiro ligado: a fala aparece no alto da tela e nunca entra no vídeo.' : 'Roteiro desligado.');
   },
-  balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) setTimeout(() => $('#inTitulo').focus(), 0); },
+  balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) $('#inTitulo').focus(); }, // na hora: quem digita logo depois do toque já escreve no título
   balaoAparencia: () => alternarBalao('pApar'),
   tema: b => setTheme(b.dataset.tema),
   prevSalvar: () => Previa.salvar(), prevDeNovo: b => Previa.deNovo(b), prevFechar: b => Previa.fechar(b),
@@ -2905,6 +2974,8 @@ const acts = {
   modelo_aula: b => { modeloAula = b.dataset.modelo; try { localStorage.setItem('quadro-aulas:modelo', modeloAula); } catch (_){} updateUI(); },
   textoAplicar: () => { const t = $('#taTexto').value; try { carregarColado(t, $('#inTitulo').value, modeloAula); fecharBaloes(); $('#taTexto').value = ''; $('#inTitulo').value = ''; } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   modelo: () => { loadLesson(JSON.parse(JSON.stringify(AULA_MODELO))); fecharBaloes(); },
+  conviteModelo: () => loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true),
+  conviteQuestao: () => setTimeout(() => { if (!$('#pAula').classList.contains('on')) acts.balaoAula(); }, 0), // depois do toque, que fecharia o balão recém-aberto
   formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
   camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
@@ -2939,7 +3010,7 @@ const acts = {
   export: () => { fecharBaloes(); $('#taJson').value = lessonJson(); openModal('#mJson'); },
   rec: () => setRec(!app.rec),
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
-  help: () => { painelMais(false); openModal('#mHelp'); }, close: closeModals,
+  help: () => { painelMais(false); $('#dAtalhos').open = !compacto(); openModal('#mHelp'); }, close: closeModals, // no celular o teclado é raro: os atalhos abrem recolhidos
   mais: () => compacto() ? (fecharBaloes(), painelMais(!document.body.classList.contains('mais'))) : alternarBalao('pMais'),
   jsonApply: () => { const t = $('#taJson').value; try { carregarColado(t); closeModals(); } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
@@ -3055,8 +3126,8 @@ let boot = null;
 lugarDoMenu();
 try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
 try {
-  if (boot && boot.lesson){ loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
-  else loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true);
+  if (boot && boot.lesson){ if (boot.convite) mostrarConvite(); else loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
+  else mostrarConvite();
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
 $('#inVideo').addEventListener('change', e => Cam.usarVideo(e.target.files[0]));

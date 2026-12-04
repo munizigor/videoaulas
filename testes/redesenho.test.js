@@ -223,3 +223,67 @@ test('na prévia, Gravar de novo e Descartar pedem um segundo toque enquanto o v
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
+
+for (const [nome, tela] of TELAS){
+  test(`no ${nome}, a primeira tela é o quadro vazio com o convite para inserir a questão`, async () => {
+    const app = await abrir(srv.url, { ...tela, primeiraTela: true });
+    try {
+      const p = app.pagina;
+      await p.waitForTimeout(500);
+      assert.match(await p.textContent('#convite h1'), /Comece pela questão/);
+      assert.strictEqual(await p.textContent('#nomeAula'), 'Nenhuma questão ainda');
+      const quadro = await caixa(p, '#cBg');
+      for (const sel of ['#convite h1', '#convite [data-act="conviteQuestao"]', '#convite [data-act="conviteModelo"]']){
+        const r = await caixa(p, sel);
+        assert.ok(await naTela(p, sel) && r.x >= quadro.x && r.d <= quadro.d + 0.5 && r.y >= quadro.y && r.b <= quadro.b + 0.5, `${sel} deveria caber no quadro: ${JSON.stringify(r)} em ${JSON.stringify(quadro)}`);
+      }
+      // o convite é HTML por cima; o quadro está vazio de verdade, então o vídeo também sairia vazio
+      assert.strictEqual(await p.evaluate(() => document.querySelector('#convite').tagName), 'DIV');
+      assert.strictEqual(await tinta(p, '#cMain'), 0, 'o quadro da primeira tela não tem nada desenhado');
+      // sem inserir nada, reabrir continua no convite
+      await p.reload(); await p.waitForTimeout(600);
+      assert.strictEqual(await p.isVisible('#convite'), true, 'sem aula inserida, o convite continua ao reabrir');
+      // o botão principal abre o balão da questão, pronto para digitar
+      await p.click('#convite [data-act="conviteQuestao"]');
+      await p.waitForSelector('#pAula.on');
+      assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'inTitulo');
+      await p.fill('#inTitulo', 'FGV · 2024'); await p.fill('#taTexto', 'Todo número par é divisível por dois.');
+      await p.click('#bTextoAplicar');
+      assert.strictEqual(await p.isVisible('#convite'), false, 'com a questão no quadro, o convite sai');
+      assert.ok(await tinta(p, '#cMain') > 500, 'a questão aparece no quadro');
+      await p.reload(); await p.waitForTimeout(600);
+      assert.strictEqual(await p.isVisible('#convite'), false, 'quem já tem uma aula guardada abre nela');
+      assert.strictEqual(await p.textContent('#nomeAula'), 'FGV · 2024');
+      assert.deepStrictEqual(app.erros, []);
+    } finally { await app.fechar(); }
+  });
+
+  test(`no ${nome}, a ajuda começa pelo passo a passo, e os atalhos vêm depois`, async () => {
+    const app = await abrir(srv.url, tela);
+    try {
+      const p = app.pagina;
+      await p.click('[data-act="help"]');
+      assert.strictEqual((await p.textContent('#mHelp h2')).trim(), 'Como gravar uma questão');
+      const passos = await p.$$eval('#mHelp .passos li b', bs => bs.map(b => b.textContent));
+      assert.deepStrictEqual(passos, ['Insira a questão', 'Escolha o formato e a aparência', 'Ligue a câmera', 'Grave e avance', 'Confira e salve']);
+      assert.ok(await naTela(p, '#mHelp .passos li:first-child'), 'o primeiro passo fica à vista ao abrir');
+      const ordem = await p.evaluate(() => !!(document.querySelector('#mHelp .passos').compareDocumentPosition(document.querySelector('#dAtalhos')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      assert.ok(ordem, 'os atalhos de teclado vêm depois do passo a passo');
+      assert.ok((await caixa(p, '#dAtalhos')).y > (await caixa(p, '#mHelp .passos li:last-child')).y, 'os atalhos ficam abaixo do último passo');
+      assert.strictEqual(await p.evaluate(() => document.querySelector('#dAtalhos').open), nome === 'computador', 'os atalhos abrem à vista no computador e recolhidos no celular');
+      assert.match(await p.textContent('#dAtalhos'), /Começa ou termina a gravação/);
+      assert.deepStrictEqual(app.erros, []);
+    } finally { await app.fechar(); }
+  });
+}
+
+test('na primeira tela, "Ver a aula modelo" põe a aula modelo no quadro', async () => {
+  const app = await abrir(srv.url, { ...COMPUTADOR, primeiraTela: true });
+  try {
+    const p = app.pagina;
+    await p.click('#convite [data-act="conviteModelo"]');
+    assert.strictEqual(await p.isVisible('#convite'), false);
+    assert.match(await p.textContent('#status'), /Cena 1\/5/);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});

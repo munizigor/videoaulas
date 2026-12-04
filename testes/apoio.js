@@ -23,7 +23,7 @@ function servir(){
 // console.error; falha ao baixar recurso externo (fontes, CDN) não conta, porque depende da rede,
 // e nem o aviso "INFO:" que o MediaPipe (recorte de fundo) escreve pelo console.error ao carregar.
 const NAO_E_ERRO = [/Failed to load resource/, /^INFO: /];
-async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null } = {}){
+async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null, primeiraTela = false } = {}){
   const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, permissions: ['camera', 'microphone'], acceptDownloads: true });
   const pagina = await contexto.newPage();
@@ -41,6 +41,9 @@ async function abrir(url, { largura = 1000, altura = 1100, antes = null, prepara
   if (preparar) await preparar(pagina); // rotas e escutas que precisam valer desde o primeiro pedido
   await pagina.goto(url);
   await pagina.waitForFunction(() => document.querySelector('#status') && document.querySelector('#status').textContent.length > 0);
+  // Desde o #69 o quadro abre vazio, com o convite. A bateria parte da aula modelo, como o professor que
+  // toca em "Ver a aula modelo"; o teste da primeira tela pede primeiraTela para ficar no convite.
+  if (!primeiraTela){ const b = pagina.locator('#convite [data-act="conviteModelo"]'); if (await b.isVisible()) await b.click(); }
   return { navegador, pagina, erros, fechar: () => navegador.close() };
 }
 
