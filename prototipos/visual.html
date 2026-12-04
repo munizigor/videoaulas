@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Três visuais para o cartão do Reels</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Kalam:wght@700&display=swap">
+<style>
+/* Protótipo do #53: as três direções do cartão, com a mesma questão e o mesmo fundo de câmera.
+   Cada tela roda em ciclo: a pergunta, a contagem, o desfecho e "Resposta nos comentários". */
+:root{
+  --bg:#f3f2ee; --fg:#1d2126; --muted:#5d636b; --linha:#dcdad3; --pg:#fff;
+  --destaque:#f59e0b;
+  --f-ui:"IBM Plex Sans",system-ui,sans-serif; --f-q:Lexend,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e9ebee;--muted:#a0a6ae;--linha:#2a2e33;--pg:#1a1d21;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--f-ui)}
+.pagina{max-width:1180px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left,0px)) 56px max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(1.5rem,3.4vw,2.2rem)/1.2 var(--f-q);margin:0 0 .35em}
+.intro{max-width:72ch;color:var(--muted);margin:0 0 18px}
+.controles{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 24px;font-size:.9rem}
+.controles .grupo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{font:500 .85rem var(--f-ui);padding:7px 12px;border-radius:8px;border:1px solid var(--linha);background:var(--pg);color:var(--fg);cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--fg);font-weight:600}
+button:focus-visible{outline:2px solid var(--destaque);outline-offset:2px}
+.amostra{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px 24px}
+.opcao{display:flex;flex-direction:column;gap:10px;min-width:0}
+.opcao h2{font:700 1.1rem var(--f-q);margin:0}
+.opcao>p{margin:0;font-size:.92rem;color:var(--muted)}
+.opcao>p strong{color:var(--fg)}
+
+/* ---------- a tela do celular, com a câmera simulada ---------- */
+.tela{position:relative;aspect-ratio:9/16;border-radius:24px;overflow:hidden;isolation:isolate;container-type:inline-size;
+  background:
+    radial-gradient(ellipse 22% 13% at 50% 25%,#c99a7d 0 60%,transparent 62%),
+    radial-gradient(ellipse 44% 22% at 50% 52%,#2b3442 0 64%,transparent 66%),
+    linear-gradient(180deg,#d8cfc3 0%,#bdb2a5 55%,#8f857a 100%)}
+.tela::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 30%,transparent 62%,rgba(0,0,0,.45));pointer-events:none;z-index:5}
+.faixa-ig{position:absolute;left:5%;right:18%;bottom:4%;z-index:6;color:#fff;font:500 .62rem var(--f-ui);opacity:.85}
+.faixa-ig b{display:block;font-weight:600;font-size:.68rem}
+.tremer{animation:tremor .45s linear}
+@keyframes tremor{15%{transform:translate(-4px,2px)}30%{transform:translate(4px,-2px)}45%{transform:translate(-3px,-2px)}60%{transform:translate(3px,2px)}80%{transform:translate(-1px,1px)}}
+
+/* O cartão ocupa a faixa do meio, como no quadro (topo a 33%, 88% da largura). */
+.cartao{position:absolute;left:6%;right:6%;top:30%;aspect-ratio:1000/700;z-index:2;display:flex;flex-direction:column;padding:6.5% 6.5% 5%;overflow:hidden;container-type:inline-size}
+.ref{font:700 4.1cqw/1.2 var(--f-q);letter-spacing:.06em;text-transform:uppercase}
+.q{font:700 7cqw/1.26 var(--f-q);margin:3.2cqw 0 0;transition:opacity .35s}
+.fim .q{opacity:.1}
+.giz .fim .q{opacity:0}
+.final{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.8);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.fim .final{opacity:1;transform:scale(1)}
+.objeto{position:absolute;z-index:3;transition:opacity .25s}
+.fim .objeto,.estouro .objeto{opacity:0}
+.estilhaco{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+
+/* ---------- 1. Folha de prova ---------- */
+.prova .cartao{background:
+    linear-gradient(90deg,transparent 0 8.5%,rgba(220,70,70,.55) 8.5% calc(8.5% + 1.5px),transparent 0),
+    repeating-linear-gradient(180deg,transparent 0 calc(7.2cqw - 1px),rgba(70,110,170,.18) calc(7.2cqw - 1px) 7.2cqw),
+    #fbf8ef;
+  border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.08);color:#1c2433;padding-left:12%}
+.prova .ref{color:#24427a;font-size:3.6cqw}
+.prova .ref::before{content:"Questão de prova · ";color:#8a93a3}
+.prova .q mark{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--destaque) 75%,#ffe680) 55%) no-repeat 0 0/0% 100%;color:inherit;transition:background-size .8s ease-out}
+.prova .marcar .q mark{background-size:100% 100%}
+.prova .final .carimbo{font:800 7.6cqw/1.05 var(--f-q);color:#c62828;text-transform:uppercase;letter-spacing:.02em;border:1.1cqw solid #c62828;border-radius:3cqw;padding:3cqw 4.5cqw;transform:rotate(-7deg);
+  -webkit-mask:radial-gradient(circle at 30% 40%,#000 0 60%,rgba(0,0,0,.75) 61%) ;background:rgba(255,255,255,.4)}
+.prova .final .carimbo small{display:block;font-size:4.2cqw;letter-spacing:.08em;margin-top:1.5cqw}
+.prova .objeto{right:5%;top:calc(30% + 88cqw * .7 + 14px);width:26%}
+.prova .rodape{margin-top:auto;font:500 3cqw var(--f-ui);color:#7a8496;display:flex;justify-content:space-between}
+
+/* ---------- 2. Quadro de giz ---------- */
+.giz .cartao{background:radial-gradient(ellipse at 30% 20%,#2c3b34,#1f2b26 70%);border:2.2cqw solid #7a4a24;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 0 40px rgba(0,0,0,.35);color:#f3efe4}
+.giz .ref{color:#9fd3ff}
+.giz .q{font-weight:600;text-shadow:0 0 1px rgba(255,255,255,.4)}
+.giz .q mark{background:none;color:#ffe169;text-decoration:underline;text-decoration-thickness:.6cqw;text-underline-offset:1.4cqw;text-decoration-color:transparent;transition:text-decoration-color .5s}
+.giz .marcar .q mark{text-decoration-color:#ffe169}
+.giz .final span{font:700 9.5cqw/1.08 Kalam,var(--f-q);color:#ff9480;text-shadow:0 0 2px rgba(255,148,128,.5)}
+.giz .objeto{right:4%;top:calc(30% + 88cqw * .7 + 2px);width:20%}
+
+/* ---------- 3. Placa de alerta ---------- */
+.alerta .cartao{background:#101114;border-radius:14px;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45);padding-top:9%}
+.alerta .cartao::before{content:"";position:absolute;left:0;right:0;top:0;height:3.6%;min-height:7px;background:repeating-linear-gradient(-45deg,var(--destaque) 0 14px,#101114 14px 28px)}
+.alerta .ref{color:var(--destaque);font-size:3.8cqw}
+.alerta .q{font:800 8.4cqw/1.16 var(--f-q);text-transform:none;letter-spacing:-.01em}
+.alerta .q mark{background:var(--destaque);color:#101114;padding:0 .15em;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;background-size:0 100%;background-repeat:no-repeat;background-image:linear-gradient(var(--destaque),var(--destaque));background-color:transparent;color:inherit;transition:background-size .5s,color .5s}
+.alerta .marcar .q mark{background-size:100% 100%;color:#101114}
+.alerta .final{background:var(--destaque);flex-direction:column;gap:2cqw}
+.alerta .final b{font:800 10cqw/1 var(--f-q);color:#101114;text-transform:uppercase;letter-spacing:-.02em}
+.alerta .final small{font:600 4.2cqw var(--f-ui);color:#101114}
+.alerta .contador{position:absolute;right:7%;top:12%;z-index:3;font:800 22cqw/1 var(--f-q);color:#fff;-webkit-text-stroke:2px #101114;paint-order:stroke;transition:opacity .2s}
+.alerta .contador.pulsa{animation:pulsa .5s ease-out}
+@keyframes pulsa{0%{transform:scale(1.5);color:var(--destaque)}100%{transform:scale(1)}}
+.alerta .barra{position:absolute;left:0;bottom:0;height:2.4%;min-height:5px;width:100%;background:var(--destaque);transform-origin:left;transform:scaleX(0)}
+.alerta .contando .barra{transition:transform var(--seg) linear;transform:scaleX(1)}
+.fim .contador{opacity:0}
+
+@media (prefers-reduced-motion:reduce){.tremer{animation:none}.final{transition:none}}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <h1>Três visuais para o cartão do Reels</h1>
+  <p class="intro">Cartão #53. As três telas mostram a mesma questão sobre o mesmo fundo de câmera e rodam em ciclo: a pergunta aparece, a palavra que decide é marcada, a contagem corre e o desfecho mostra "Resposta nos comentários". A contagem aqui é um esboço; o TNT e o cronômetro definitivos serão modelados no three.js (#55). Escolha a direção e, se quiser, a cor de destaque de cada professor.</p>
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Cor de destaque">
+      <span>Cor de destaque:</span>
+      <button data-cor="#f59e0b" aria-pressed="true"><span class="amostra" style="background:#f59e0b"></span>Âmbar</button>
+      <button data-cor="#2563eb" aria-pressed="false"><span class="amostra" style="background:#2563eb"></span>Azul</button>
+      <button data-cor="#16a34a" aria-pressed="false"><span class="amostra" style="background:#16a34a"></span>Verde</button>
+      <button data-cor="#e11d48" aria-pressed="false"><span class="amostra" style="background:#e11d48"></span>Carmim</button>
+    </div>
+    <button id="repetir">Repetir do começo</button>
+  </div>
+
+  <div class="grade">
+    <section class="opcao">
+      <div class="tela prova" data-tela>
+        <div class="cartao">
+          <div class="ref">CEBRASPE · MPOG · 2015</div>
+          <p class="q">O presidente da República poderá ausentar-se do país <mark>por qualquer tempo</mark>, independentemente de licença do Congresso Nacional?</p>
+          <div class="rodape"><span>Certo ou errado?</span><span>Folha 1/1</span></div>
+          <div class="final"><div class="carimbo">Resposta nos comentários<small>gabarito no fixado ↓</small></div></div>
+        </div>
+        <svg class="objeto" viewBox="0 0 100 118" aria-hidden="true">
+          <defs><radialGradient id="vidro" cx="40%" cy="35%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9ecf1"/></radialGradient></defs>
+          <rect x="43" y="2" width="14" height="10" rx="3" fill="#9aa3ae"/><rect x="38" y="10" width="24" height="6" rx="3" fill="#6b7380"/>
+          <circle cx="50" cy="66" r="47" fill="#2b3340"/><circle cx="50" cy="66" r="40" fill="url(#vidro)"/>
+          <g stroke="#2b3340" stroke-width="1.6"><line x1="50" y1="30" x2="50" y2="36"/><line x1="86" y1="66" x2="80" y2="66"/><line x1="50" y1="102" x2="50" y2="96"/><line x1="14" y1="66" x2="20" y2="66"/></g>
+          <path class="setor" d="M50 66 L50 26 A40 40 0 0 1 50 26 Z" fill="var(--destaque)" opacity=".55"/>
+          <line class="ponteiro" x1="50" y1="66" x2="50" y2="31" stroke="#c62828" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="50" cy="66" r="3.5" fill="#2b3340"/>
+        </svg>
+        <canvas class="estilhaco"></canvas>
+        <div class="faixa-ig"><b>@professor</b>Comenta C ou E 👇</div>
+      </div>
+      <h2>1. Folha de prova</h2>
+      <p>Papel de caderno de prova, marca-texto na palavra que decide e o cronômetro do fiscal de sala. No fim, o carimbo de correção. <strong>Fala com quem já fez prova na vida</strong>, concurseiro ou não, e liga a curiosidade ao produto.</p>
+    </section>
+
+    <section class="opcao">
+      <div class="tela giz" data-tela>
+        <div class="cartao">
+          <div class="ref">CEBRASPE · MPOG · 2015</div>
+          <p class="q">O presidente da República poderá ausentar-se do país <mark>por qualquer tempo</mark>, independentemente de licença do Congresso Nacional?</p>
+          <div class="final"><span>Resposta nos<br>comentários 👇</span></div>
+        </div>
+        <svg class="objeto" viewBox="0 0 60 92" aria-hidden="true">
+          <path class="pavio" d="M30 18 C 30 10, 38 8, 36 2" fill="none" stroke="#c9a46a" stroke-width="2.2" stroke-linecap="round"/>
+          <g transform="rotate(-8 30 55)">
+            <rect x="11" y="20" width="13" height="64" rx="3" fill="#c2321f"/><rect x="24" y="20" width="13" height="64" rx="3" fill="#d23c27"/><rect x="37" y="20" width="13" height="64" rx="3" fill="#b02b1a"/>
+            <rect x="10" y="32" width="41" height="6" fill="#211b19"/><rect x="10" y="68" width="41" height="6" fill="#211b19"/>
+            <rect x="15" y="46" width="31" height="13" rx="1" fill="#efe6cf"/><text x="30.5" y="56" text-anchor="middle" font-size="9" font-weight="700" fill="#7a1b11" font-family="IBM Plex Sans,sans-serif">TNT</text>
+          </g>
+          <circle class="faisca" cx="36" cy="2" r="3" fill="#ffd76a"/>
+        </svg>
+        <canvas class="estilhaco"></canvas>
+        <div class="faixa-ig"><b>@professor</b>Comenta C ou E 👇</div>
+      </div>
+      <h2>2. Quadro de giz</h2>
+      <p>A identidade atual da série, com o texto maior e mais contraste, a palavra sublinhada em amarelo e o TNT. <strong>É a mais "professor" e a que você já tem</strong>; perde em novidade no feed.</p>
+    </section>
+
+    <section class="opcao">
+      <div class="tela alerta" data-tela>
+        <div class="cartao">
+          <div class="ref">⚠ Pegadinha de prova · CEBRASPE 2015</div>
+          <p class="q">O presidente pode sair do país <mark>por qualquer tempo</mark> sem licença do Congresso?</p>
+          <div class="barra"></div>
+          <div class="final"><b>Resposta nos comentários</b><small>comenta C ou E 👇</small></div>
+        </div>
+        <div class="contador objeto">5</div>
+        <canvas class="estilhaco"></canvas>
+        <div class="faixa-ig"><b>@professor</b>Comenta C ou E 👇</div>
+      </div>
+      <h2>3. Placa de alerta</h2>
+      <p>Fundo escuro, faixa de atenção na cor do professor, letras muito grandes e contagem em números. <strong>É a que mais chama no feed</strong> e a menos sóbria; pede enunciados curtos, reescritos.</p>
+    </section>
+  </div>
+</main>
+<script>
+// Ciclo de cada tela, em ms: pergunta, marca a palavra, contagem, estouro, fim.
+const SEG = 5, T = { marca: 1400, conta: 2600, estoura: 2600 + SEG * 1000, ciclo: 2600 + SEG * 1000 + 4200 };
+const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.style.setProperty('--seg', SEG + 's');
+
+function estilhacos(cv, cor, tipo){
+  const c = cv.getContext('2d'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  cv.width = r.width * d; cv.height = r.height * d; c.scale(d, d);
+  const W = r.width, H = r.height, x0 = tipo === 'alerta' ? W * .5 : W * .82, y0 = tipo === 'alerta' ? H * .5 : H * .78;
+  const longe = Math.hypot(Math.max(x0, W - x0), Math.max(y0, H - y0));
+  const ps = Array.from({ length: REDUZ ? 0 : 160 }, (_, k) => ({ a: Math.random() * 6.283, v: longe * (.25 + Math.random() * .9), r: 1 + Math.random() * 3.2, papel: k % 5 === 0, g: Math.random() * 9 }));
+  const t0 = performance.now(), dur = 1500;
+  (function quadro(now){
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+    c.clearRect(0, 0, W, H);
+    c.globalAlpha = Math.max(0, .8 * (1 - t * 4)); c.fillStyle = tipo === 'prova' ? '#fff' : '#fff8e6'; c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1 - t;
+    for (const p of ps){
+      const x = x0 + Math.cos(p.a) * p.v * e, y = y0 + Math.sin(p.a) * p.v * e + t * t * 60;
+      if (p.papel){ c.save(); c.translate(x, y); c.rotate(p.g * t); c.fillStyle = cor; c.fillRect(-3, -1.5, 6, 3); c.restore(); }
+      else { c.fillStyle = tipo === 'prova' ? '#2b3340' : '#f2efe6'; c.beginPath(); c.arc(x, y, tipo === 'prova' ? p.r * .6 : p.r, 0, 6.283); c.fill(); }
+    }
+    if (t < 1) requestAnimationFrame(quadro); else c.clearRect(0, 0, W, H);
+  })(t0);
+}
+
+const telas = [...document.querySelectorAll('[data-tela]')];
+let timers = [];
+function rodar(){
+  timers.forEach(clearTimeout); timers = [];
+  for (const tela of telas){
+    const cartao = tela.querySelector('.cartao'), tipo = ['prova', 'giz', 'alerta'].find(k => tela.classList.contains(k));
+    tela.classList.remove('fim', 'estouro', 'tremer'); cartao.classList.remove('marcar', 'contando'); tela.classList.remove('marcar');
+    const ponteiro = tela.querySelector('.ponteiro'), setor = tela.querySelector('.setor'), faisca = tela.querySelector('.faisca'), pavio = tela.querySelector('.pavio'), cont = tela.querySelector('.contador');
+    if (cont) cont.textContent = SEG;
+    let anim = null;
+    const at = (ms, f) => timers.push(setTimeout(f, ms));
+    at(T.marca, () => { tela.classList.add('marcar'); cartao.classList.add('marcar'); });
+    at(T.conta, () => {
+      cartao.classList.add('contando'); const ini = performance.now();
+      (function passo(now){
+        const u = Math.min(1, (now - ini) / (SEG * 1000));
+        if (ponteiro){ const ang = u * 360; ponteiro.setAttribute('transform', `rotate(${ang} 50 66)`);
+          const rad = (ang - 90) * Math.PI / 180, x = 50 + 40 * Math.cos(rad), y = 66 + 40 * Math.sin(rad);
+          setor.setAttribute('d', u <= 0 ? 'M50 66Z' : `M50 66 L50 26 A40 40 0 ${ang > 180 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`); }
+        if (pavio){ pavio.style.strokeDasharray = '40'; pavio.style.strokeDashoffset = String(40 * u); const L = pavio.getTotalLength(), q = pavio.getPointAtLength(L * (1 - u));
+          faisca.setAttribute('cx', q.x); faisca.setAttribute('cy', q.y); faisca.setAttribute('r', 2.5 + Math.random() * 2); }
+        if (cont){ const n = Math.max(1, Math.ceil(SEG * (1 - u))); if (cont.textContent !== String(n)){ cont.textContent = n; cont.classList.remove('pulsa'); void cont.offsetWidth; cont.classList.add('pulsa'); } }
+        if (u < 1) anim = requestAnimationFrame(passo);
+      })(ini);
+    });
+    at(T.estoura, () => {
+      cancelAnimationFrame(anim); tela.classList.add('estouro', 'tremer'); cartao.classList.add('fim'); tela.classList.add('fim');
+      estilhacos(tela.querySelector('.estilhaco'), getComputedStyle(document.documentElement).getPropertyValue('--destaque').trim() || '#d23c27', tipo);
+    });
+    at(T.estoura + 500, () => tela.classList.remove('tremer'));
+  }
+  timers.push(setTimeout(rodar, T.ciclo));
+}
+for (const b of document.querySelectorAll('[data-cor]')) b.addEventListener('click', () => {
+  document.documentElement.style.setProperty('--destaque', b.dataset.cor);
+  for (const o of document.querySelectorAll('[data-cor]')) o.setAttribute('aria-pressed', String(o === b));
+});
+document.querySelector('#repetir').addEventListener('click', rodar);
+rodar();
+</script>
+</body>
+</html>
