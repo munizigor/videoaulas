@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "titulo": "O Susp na Constituição",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "A PEC da Segurança Pública leva para o texto da Constituição o Sistema Único de Segurança Pública (Susp)?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Certo",
+          "cor": "verde",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "titulo": "Milícias interestaduais",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Mesmo com a PEC da Segurança Pública, a apuração de crimes praticados por milícias privadas com atuação interestadual continua reservada exclusivamente às polícias civis?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "titulo": "As diretrizes da União",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Pela PEC da Segurança Pública, cabe à União estabelecer as diretrizes gerais da política de segurança pública, a serem observadas pelos estados, pelo Distrito Federal e pelos municípios?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Certo",
+          "cor": "verde",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}

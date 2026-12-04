@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "titulo": "PRF só nas rodovias?",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Com as alterações promovidas pela PEC da Segurança Pública, a Polícia Rodoviária Federal destina-se exclusivamente ao patrulhamento ostensivo das rodovias federais?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}
