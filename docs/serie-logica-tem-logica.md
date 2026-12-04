@@ -53,6 +53,10 @@ O texto do quadro leva só a banca, o órgão e o ano no título e o enunciado e
 
 Para gravar uma questão nesse modelo, basta o balão Aula: o título, a questão e o modelo "Contagem e resposta nos comentários" (#52). As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco, e em texto simples em `docs/serie-logica-tem-logica/seis-questoes.md`, com o título, a questão e o comentário fixado de cada uma. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
 
+## Os três estilos do cartão (04/12/2026)
+
+O Navegador ficou com as três direções do protótipo `prototipos/visual.html`. A folha de prova fala com quem já fez prova e traz o cronômetro de fiscal. O quadro de giz é a identidade atual da série, com o TNT. A placa de alerta é a que mais chama no feed e pede enunciados curtos. O professor escolhe o estilo a cada reel, e a planilha da série anota o estilo de cada um para comparar comentários e alcance (#62).
+
 ## O grill de 04/12/2026
 
 O Navegador pediu uma revisão do quadro com um objetivo: engajar no Instagram, despertando a curiosidade do público geral e, dentro dele, captando compradores para os projetos. Estas são as decisões.
