@@ -23,9 +23,9 @@ function servir(){
 // console.error; falha ao baixar recurso externo (fontes, CDN) não conta, porque depende da rede,
 // e nem o aviso "INFO:" que o MediaPipe (recorte de fundo) escreve pelo console.error ao carregar.
 const NAO_E_ERRO = [/Failed to load resource/, /^INFO: /];
-async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null, primeiraTela = false } = {}){
+async function abrir(url, { largura = 1000, altura = 1100, antes = null, preparar = null, toque = false, primeiraTela = false } = {}){
   const navegador = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, permissions: ['camera', 'microphone'], acceptDownloads: true });
+  const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, permissions: ['camera', 'microphone'], acceptDownloads: true, hasTouch: toque }); // toque: aparelho de toque, sem teclado
   const pagina = await contexto.newPage();
   const erros = [];
   pagina.on('pageerror', e => erros.push(e.message));
@@ -49,9 +49,13 @@ async function abrir(url, { largura = 1000, altura = 1100, antes = null, prepara
 
 // Grava pelo teclado (G inicia, G para), salva pela prévia (#69: o vídeo só é baixado quando o professor
 // toca em Salvar) e devolve os bytes do vídeo. Fecha a prévia no fim, a menos que o teste peça para manter.
-async function gravar(pagina, segundos, { manterPrevia = false } = {}){
+// A gravação parte do início da cena (#68); aoComecar avança os passos já com ela rodando. O terceiro
+// argumento é a função aoComecar ou um objeto { aoComecar, manterPrevia }.
+async function gravar(pagina, segundos, opcoes = null){
+  const { aoComecar = null, manterPrevia = false } = typeof opcoes === 'function' ? { aoComecar: opcoes } : opcoes || {};
   await pagina.keyboard.press('g');
   await pagina.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
+  if (aoComecar) await aoComecar();
   await pagina.waitForTimeout(segundos * 1000);
   await pagina.keyboard.press('g');
   return salvarDaPrevia(pagina, { manterPrevia });

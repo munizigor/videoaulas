@@ -287,3 +287,14 @@ test('na primeira tela, "Ver a aula modelo" põe a aula modelo no quadro', async
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
+
+test('na primeira tela, o botão de avançar não anuncia nada, e com a aula no quadro ele volta a dizer o próximo toque', async () => {
+  const app = await abrir(srv.url, { ...COMPUTADOR, primeiraTela: true });
+  try {
+    const p = app.pagina;
+    assert.strictEqual(await p.textContent('#rotAvancar'), '', 'com o quadro vazio não há próximo passo a anunciar');
+    await p.click('#convite [data-act="conviteModelo"]');
+    assert.strictEqual(await p.textContent('#rotAvancar'), 'Próximo passo');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
