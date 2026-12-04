@@ -32,6 +32,11 @@ async function abrir(url, { largura = 1000, altura = 1100, antes = null, prepara
   pagina.on('console', m => { if (m.type() === 'error' && !NAO_E_ERRO.some(r => r.test(m.text()))) erros.push(m.text()); });
   // sem o service worker, para cada teste ver o index.html do disco
   await pagina.route('**/sw.js', r => r.fulfill({ status: 404, body: '' }));
+  // o three.js (efeitos 3D) vem do node_modules, e não da CDN, para a bateria não depender da rede
+  await contexto.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/([\w.]+\.js)$/, r => {
+    const arq = r.request().url().match(/build\/([\w.]+\.js)$/)[1];
+    r.fulfill({ path: path.join(RAIZ, 'node_modules', 'three', 'build', arq), headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/javascript' } });
+  });
   if (antes) await pagina.addInitScript(antes); // roda antes do app, para simular o aparelho
   if (preparar) await preparar(pagina); // rotas e escutas que precisam valer desde o primeiro pedido
   await pagina.goto(url);

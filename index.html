@@ -53,6 +53,7 @@ body.mesa #roteiro{display:none}
 #tbTopo{display:none}
 #pAula{width:min(92vw,440px)}
 #pAula p{margin:0 0 8px;color:var(--tinta-2);font-size:13px}
+#pAula .opcao{display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-size:13px;cursor:pointer}
 #taTexto{width:100%;min-height:110px;background:#0e1113;color:var(--tinta);border:1px solid var(--borda);border-radius:8px;padding:10px;font:14px/1.45 var(--ui);resize:vertical;margin-bottom:8px;-webkit-user-select:text;user-select:text}
 .balao .primario{background:var(--acento);border-color:var(--acento);color:#1a1205;font-weight:600}
 /* Coluna da caneta (#37) */
@@ -248,6 +249,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    <div class="linha"><button data-act="textoAplicar" id="bTextoAplicar" class="primario">Mostrar no quadro</button></div>
    <div class="rot">Ou escolher uma aula</div>
    <div class="linha"><button data-act="load" title="Carregar aula de um arquivo .json">Abrir arquivo .json</button><button data-act="modelo">Aula modelo</button></div>
+   <label class="opcao"><input type="checkbox" id="ckCabecalho"> Mostrar a disciplina e a página no topo do quadro</label>
    <div class="rot">Avançado</div>
    <div class="linha"><button data-act="export" title="Ver, editar, copiar e baixar o JSON da aula">Ver e editar o JSON da aula</button></div>
   </div>
@@ -425,7 +427,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
-      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, a resposta aparece e o resto da cena esmaece. Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o resto da cena esmaece. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+      <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada no balão Aula. Por padrão, ficam de fora</span></div>
       <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
@@ -511,12 +514,13 @@ let SW = 1920, SH = 1080, SC = 1, OW = 1920, OH = 1080; // SW×SH: quadro; OW×O
 /* Modo cartão (só no 9:16): a câmera ocupa o vídeo inteiro e o quadro vira um cartão no meio,
    abaixo do rosto, dentro da área que o Instagram e o TikTok deixam livre da legenda e dos botões.
    O quadro tem tamanho próprio (CARTAO_QUADRO) e é desenhado como um quadro horizontal. */
-const CARTAO_QUADRO = [1200, 675], CARTAO = { w: 950, raio: 14 };
+// 1000 x 640: o cartão ocupa a mesma largura na tela, mas o texto sai cerca de 20% maior e o cartão é mais alto.
+const CARTAO_QUADRO = [1000, 640], CARTAO = { w: 950, raio: 14 };
 // Altura do topo do cartão, escolhida no botão (alto, meio, baixo) conforme o enquadramento do rosto.
 // Nos extremos o cartão fica a 3% da borda, para liberar o rosto (#19). No Reels, a faixa de baixo
 // recebe o nome e a legenda por cima do vídeo: com o cartão embaixo, a última linha pode ficar coberta.
 const CARTAO_MARGEM = .03, CARTAO_ALT = CARTAO.w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0] / 1920;
-const CARTAO_POS = { alto: CARTAO_MARGEM, meio: .36, baixo: 1 - CARTAO_MARGEM - CARTAO_ALT };
+const CARTAO_POS = { alto: CARTAO_MARGEM, meio: .33, baixo: 1 - CARTAO_MARGEM - CARTAO_ALT };
 // Topo do cartão, em fração da altura do vídeo. Vem da alça (arrastar) ou do botão (alto, meio, baixo).
 const CARTAO_MIN = CARTAO_MARGEM, CARTAO_MAX = 1 - CARTAO_MARGEM - CARTAO_ALT;
 let cartaoY = (() => {
@@ -544,6 +548,8 @@ let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
 let aulaVer = 0; // muda a cada aula carregada: a mesa recebe a aula nova
 const layouts = new Map();
+// Disciplina e página no topo do quadro: opcional, desligado por padrão, guardado no aparelho.
+let comCabecalho = (() => { try { return localStorage.getItem('quadro-aulas:cabecalho') === '1'; } catch (_){ return false; } })();
 
 const cv = { bg: $('#cBg'), main: $('#cMain'), draw: $('#cDraw'), cam: $('#cCam'), trans: $('#cTrans'), fx: $('#cFx'), din: $('#cDin') };
 const cx = { bg: cv.bg.getContext('2d'), main: cv.main.getContext('2d'), draw: cv.draw.getContext('2d'), cam: cv.cam.getContext('2d'), trans: cv.trans.getContext('2d'), fx: cv.fx.getContext('2d'), din: cv.din.getContext('2d') };
@@ -849,7 +855,7 @@ function redeSocial(){
 // Maior escala do layout antes do #48. Acima dela, a cena só cresce se continuar legível e fora das faixas.
 const F_ANTES = 1.3;
 function layoutScene(scene){
-  const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer; if (layouts.has(key)) return layouts.get(key);
+  const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
   const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40);
@@ -868,13 +874,13 @@ function layoutScene(scene){
   const pag = scene.resumo ? 'RESUMO' : `${app.lesson.cenas.indexOf(scene) + 1}/${n}`;
   const rs = redeSocial();
   mctx.font = '600 30px "IBM Plex Sans", system-ui, sans-serif'; const rsW = rs ? mctx.measureText(rs).width + 40 : 0;
-  let tag = [disc, pag].filter(Boolean).join(' · '), tagSize = 24;
+  let tag = comCabecalho ? [disc, pag].filter(Boolean).join(' · ') : '', tagSize = 24;
   const tagW = sz => { mctx.font = `600 ${sz}px "IBM Plex Sans", system-ui, sans-serif`; return mctx.measureText(tag.toUpperCase()).width; };
   while (tagW(tagSize) > W - rsW && tagSize > 16) tagSize -= 2;
-  if (tagW(tagSize) > W - rsW) tag = pag;
+  if (tag && tagW(tagSize) > W - rsW) tag = pag;
   if (rs) stat.prims.push({ k: 'social', str: rs, x: x0, y: top + 22, size: 30 });
-  stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
-  const tagH = 40; placeFlow(stat, tf, x0, top + tagH, scene.cor_titulo || 'branco');
+  if (tag) stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
+  const tagH = tag || rs ? 40 : 0; placeFlow(stat, tf, x0, top + tagH, scene.cor_titulo || 'branco');
   const uy = top + tagH + tf.h + 8;
   stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 });
   const cTop = uy + 34;
@@ -1529,13 +1535,78 @@ const Fundo = {
   }
 };
 
+/* Efeitos em 3D com o three.js (decisão de 04/12/2026: os efeitos usam o three.js daqui para frente).
+   Carrega pela CDN só quando a cena tem dinamite, como o MediaPipe; sem internet, o estouro fica no
+   desenho 2D. O three.js desenha num canvas próprio, copiado para o cDin, que a tela e a gravação já
+   compõem. No estouro, o pó de giz e as lascas de papel saem da dinamite em 3D, voam em direção à
+   câmera e tomam o vídeo inteiro. Tudo sai do tempo desde o estouro: o mesmo instante dá a mesma cena. */
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+const Efeitos3D = {
+  T: null, r: null, cena: null, cam: null, po: null, papel: null, prom: null, pts: null, giro: null, aux: null,
+  N_PO: 900, N_PAPEL: 160, DIST: 10, FOV: 50,
+  carregar(){
+    if (this.prom || REDUCED) return this.prom;
+    this.prom = import(THREE_URL).then(T => { this.T = T; this.montar(); document.body.dataset.efeitos = '3d'; })
+      .catch(() => { this.T = null; this.r = null; }); // sem internet ou sem WebGL: fica o 2D
+    return this.prom;
+  },
+  montar(){
+    const T = this.T;
+    this.r = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, preserveDrawingBuffer: true });
+    this.r.setPixelRatio(1); this.r.setClearColor(0x000000, 0);
+    this.cena = new T.Scene();
+    this.cam = new T.PerspectiveCamera(this.FOV, OW / OH, .1, 100); this.cam.position.set(0, 0, this.DIST);
+    this.cena.add(new T.AmbientLight(0xffffff, 1.5));
+    const luz = new T.DirectionalLight(0xffffff, 1.6); luz.position.set(2, 3, 6); this.cena.add(luz);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.N_PO * 3), 3));
+    this.po = new T.Points(g, new T.PointsMaterial({ color: 0xf2efe6, size: .24, sizeAttenuation: true, transparent: true, depthWrite: false, map: this.disco() }));
+    this.papel = new T.InstancedMesh(new T.PlaneGeometry(.34, .17), new T.MeshLambertMaterial({ color: 0xd23c27, side: T.DoubleSide, transparent: true }), this.N_PAPEL);
+    this.papel.frustumCulled = false; this.po.frustumCulled = false;
+    this.cena.add(this.po, this.papel); this.aux = new T.Object3D();
+  },
+  disco(){
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new this.T.CanvasTexture(c);
+  },
+  // Ponto do vídeo (px de OW x OH) no plano z = 0, que a câmera vê inteiro.
+  mundo(px, py){ const h = 2 * this.DIST * Math.tan(this.FOV / 2 * Math.PI / 180), w = h * OW / OH; return { x: (px / OW - .5) * w, y: (.5 - py / OH) * h }; },
+  // Sorteia as trajetórias a partir do ponto do estouro.
+  estouro(px, py){
+    if (!this.r) return false;
+    const o = this.mundo(px, py), sai = () => { const a = Math.random() * 6.2832, z = Math.random() * 1.6 - .3, v = 2.5 + Math.random() * 11;
+      return { x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 2, vz: z * v * .7 }; };
+    this.pts = Array.from({ length: this.N_PO }, sai);
+    this.giro = Array.from({ length: this.N_PAPEL }, () => ({ ...sai(), rx: Math.random() * 6, ry: Math.random() * 6, wx: (Math.random() - .5) * 18, wy: (Math.random() - .5) * 18 }));
+    return true;
+  },
+  limpar(){ this.pts = null; this.giro = null; },
+  // Posição no instante t (s): o ar freia a partícula e a gravidade a puxa.
+  pos(q, t){ const k = 1.4, d = (1 - Math.exp(-k * t)) / k; return [q.x + q.vx * d, q.y + q.vy * d - 2.2 * t * t, q.vz * d]; },
+  // Desenha o instante t (0 a 1 da duração) por cima do contexto c, que cobre o vídeo inteiro.
+  quadro(c, t, dur){
+    if (!this.r || !this.pts) return false;
+    const cv2 = c.canvas, ts = t * dur / 1000;
+    if (this.r.domElement.width !== cv2.width || this.r.domElement.height !== cv2.height) this.r.setSize(cv2.width, cv2.height, false);
+    const pa = this.po.geometry.attributes.position;
+    this.pts.forEach((q, i) => { const [x, y, z] = this.pos(q, ts); pa.setXYZ(i, x, y, z); }); pa.needsUpdate = true;
+    this.giro.forEach((q, i) => { const [x, y, z] = this.pos(q, ts); this.aux.position.set(x, y, z);
+      this.aux.rotation.set(q.rx + q.wx * ts, q.ry + q.wy * ts, 0); this.aux.updateMatrix(); this.papel.setMatrixAt(i, this.aux.matrix); });
+    this.papel.instanceMatrix.needsUpdate = true;
+    const a = 1 - t * t * t; this.po.material.opacity = a; this.papel.material.opacity = a;
+    this.r.render(this.cena, this.cam);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.r.domElement, 0, 0); c.restore();
+    return true;
+  }
+};
+
 /* Dinamite do passo "dinamite" (#45), desenhada no canvas cDin, que cobre o vídeo inteiro no modo
    cartão. Referência: prototipos/dinamite.html, primeira tela. As medidas estão na unidade do
    protótipo (1 = 12 px do vídeo de 1080x1920). O pavio corre pela base do cartão, sai pela moldura
    e chega à dinamite em pé, embaixo à direita; sem espaço embaixo, ela fica em cima e o pavio
    corre pelo topo. Tudo sai do relógio do passo (app.timers): voltar um passo desfaz o estado. */
 const Din = {
-  U: 12, chave: '', estourou: false, tEstouro: 0, pedacos: [], fagulhas: [], chiado: null, sujo: false,
+  U: 12, DURA: 1800, chave: '', estourou: false, tEstouro: 0, pedacos: [], fagulhas: [], chiado: null, sujo: false,
   // O passo dinamite da cena atual (o primeiro), ou null.
   passo(){
     if (!emCartao() || !app.lesson || app.resumo) return null;
@@ -1599,30 +1670,35 @@ const Din = {
   // Deslocamento do tremor no estouro, em px do vídeo (o protótipo usa 4 px num celular de ~360 px).
   tremor(now){
     if (!this.estourou || REDUCED) return { x: 0, y: 0 };
-    const u = (now - this.tEstouro) / 450; if (u < 0 || u >= 1) return { x: 0, y: 0 };
+    const u = (now - this.tEstouro) / 650; if (u < 0 || u >= 1) return { x: 0, y: 0 };
     const K = [[0, 0, 0], [.15, -4, 2], [.3, 4, -2], [.45, -3, -2], [.6, 3, 2], [.8, -1, 1], [1, 0, 0]];
-    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 3;
+    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 5;
     return { x: (a[1] + (b[1] - a[1]) * t) * e, y: (a[2] + (b[2] - a[2]) * t) * e };
   },
   pararChiado(){ if (this.chiado){ this.chiado(); this.chiado = null; } },
   // Roda a cada quadro: acompanha o passo, toca o som e desenha. Devolve true enquanto anima.
   tick(now){
     const e = this.passo();
+    if (e) Efeitos3D.carregar();
     let fase = 'nada', u = 0;
     if (e){ if (!e.visivel) fase = 'espera'; else if (e.t0 == null) fase = 'feito'; else { u = (now - e.t0) / (e.b.seg * 1000); fase = u < 1 ? 'queima' : 'estouro'; } }
     const chave = e ? curScene().id + '|' + e.visivel + '|' + e.t0 : '';
     if (chave !== this.chave){
-      this.chave = chave; this.pararChiado(); this.pedacos = []; this.fagulhas = []; this.estourou = fase === 'estouro' || fase === 'feito';
+      this.chave = chave; this.pararChiado(); this.pedacos = []; this.fagulhas = []; this.em3d = false; Efeitos3D.limpar(); this.estourou = fase === 'estouro' || fase === 'feito';
       if (fase === 'queima'){ Snd.init(); this.chiado = Snd.pavio(e.b.seg * (1 - u)); }
     }
     const G = e && fase !== 'nada' ? this.geometria() : null;
     if (fase === 'estouro' && !this.estourou){
       this.estourou = true; this.tEstouro = e.t0 + e.b.seg * 1000; this.pararChiado(); Snd.estouro();
-      if (!REDUCED) for (let k = 0; k < 80; k++){ const papel = k % 7 === 0;
-        this.pedacos.push({ a: Math.random() * 6.2832, v: 34 * (.25 + Math.random() * .75), papel, r: .4 + Math.random() * 1.5, giro: Math.random() * 12.6 }); }
+      // o pó de giz se espalha pelo vídeo inteiro: os mais rápidos passam do canto mais distante
+      const W = OW / this.U, H = OH / this.U, x0 = G.estouro.x, y0 = G.estouro.y;
+      const longe = Math.max(Math.hypot(x0, y0), Math.hypot(W - x0, y0), Math.hypot(x0, H - y0), Math.hypot(W - x0, H - y0));
+      this.em3d = !REDUCED && Efeitos3D.estouro(G.estouro.x * this.U, G.estouro.y * this.U);
+      if (!REDUCED && !this.em3d) for (let k = 0; k < 220; k++){ const papel = k % 6 === 0;
+        this.pedacos.push({ a: Math.random() * 6.2832, v: longe * (.2 + Math.random() * .9), papel, r: .5 + Math.random() * 2.2, giro: Math.random() * 12.6 }); }
     }
     const c = cx.din, k = cv.din.width / OW * this.U;
-    const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < 1300);
+    const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < this.DURA);
     if (!desenha && !this.sujo) return false;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.din.width, cv.din.height); this.sujo = false;
     if (!desenha) return false;
@@ -1643,13 +1719,15 @@ const Din = {
       }
       return fase === 'queima';
     }
-    // estouro: clarão, pó de giz e lascas de papel vermelho
-    const t = clamp((now - this.tEstouro) / 1300, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
+    // estouro: clarão no vídeo inteiro, pó de giz e lascas de papel vermelho até as bordas
+    const t = clamp((now - this.tEstouro) / this.DURA, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
+    if (!REDUCED){ c.globalAlpha = .85 * Math.max(0, 1 - t * 4); c.fillStyle = '#fff8e6'; c.fillRect(0, 0, OW / this.U, OH / this.U); }
     c.globalAlpha = Math.max(0, 1 - t * 3); c.fillStyle = '#fff8e6'; c.beginPath(); c.arc(x, y, 2 + ee * 34 * .9, 0, 6.2832); c.fill();
     c.globalAlpha = 1 - t;
+    if (this.em3d){ c.globalAlpha = 1; Efeitos3D.quadro(c, t, this.DURA); return true; }
     for (const p of this.pedacos){
       const px = x + Math.cos(p.a) * p.v * ee, py = y + Math.sin(p.a) * p.v * ee + t * t * 10;
-      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = '#d23c27'; c.fillRect(0, 0, 1.6, .8); c.restore(); }
+      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = '#d23c27'; c.fillRect(0, 0, 2.4, 1.2); c.restore(); }
       else { c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(px, py, p.r, 0, 6.2832); c.fill(); }
     }
     c.globalAlpha = 1; return true;
@@ -2550,6 +2628,8 @@ try {
   else loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true);
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
+{ const ck = $('#ckCabecalho'); ck.checked = comCabecalho;
+  ck.addEventListener('change', () => { comCabecalho = ck.checked; try { localStorage.setItem('quadro-aulas:cabecalho', comCabecalho ? '1' : '0'); } catch (_){} layouts.clear(); dirtyMain = true; updateUI(); }); }
 if (document.fonts && document.fonts.load){
   Promise.all([document.fonts.load('400 40px Lexend'), document.fonts.load('700 40px Lexend')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
 }

@@ -77,7 +77,7 @@ test('a cena que desce até a faixa da base gera o aviso; a cena curta, não', a
 });
 
 test('modo cartão: arrastar o cartão até a base gera o aviso; trazer de volta tira', async () => {
-  const app = await abrir(srv.url, { antes: comAula("localStorage.setItem('quadro-aulas:cartaoY', '0.36');") });
+  const app = await abrir(srv.url, { antes: comAula("localStorage.setItem('quadro-aulas:cartaoY', '0.33');") });
   try {
     const p = app.pagina;
     await p.keyboard.press('d'); await p.waitForTimeout(1500);

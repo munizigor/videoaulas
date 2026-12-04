@@ -69,7 +69,7 @@ test('modo cartão: a tela mostra o cartão por cima da câmera', async () => {
 
 // #15 e #19: o balão da câmera escolhe a posição do cartão (alto, meio, baixo); a escolha vale para a
 // gravação, para o desenho e para a próxima abertura do app. Nos extremos o cartão fica a 3% da
-// borda: baixo vai de 1328 a 1862 no vídeo; alto vai de 58 a 592. Desde o #36 a escolha é direta,
+// borda: baixo vai de 1254 a 1862 no vídeo; alto vai de 58 a 666 (o cartão tem 608 de altura desde 04/12/2026). Desde o #36 a escolha é direta,
 // no balão do botão Câmera, e não mais um botão que gira entre as três.
 const abrirBalaoCam = async p => { if (!await p.locator('#pCam').evaluate(b => b.classList.contains('on'))) await p.click('#bCam'); };
 const posicao = async (p, nome) => { await abrirBalaoCam(p); await p.click(`#segTam button:has-text("${nome}")`); await p.keyboard.press('Escape'); }; // fecha o balão para não ficar sobre a área do risco
@@ -87,18 +87,18 @@ test('modo cartão: o cartão muda de posição pelo balão da câmera e a escol
     await p.mouse.move(r.x + r.width * .25, r.y + r.height * .75); await p.mouse.down();
     await p.mouse.move(r.x + r.width * .75, r.y + r.height * .75, { steps: 12 }); await p.mouse.up();
     const { bytes } = await gravar(p, 2);
-    const f = await quadroDoVideo(p, bytes, 1, [1230, 1500, 1716, 1880]);
-    assert.ok(verde(f.faixas[0].media), `com o cartão baixo, y=1230 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
+    const f = await quadroDoVideo(p, bytes, 1, [1150, 1500, 1698, 1880]);
+    assert.ok(verde(f.faixas[0].media), `com o cartão baixo, y=1150 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
     assert.ok(quadroNegro(f.faixas[1].media), `com o cartão baixo, y=1500 deveria ser o quadro: ${JSON.stringify(f.faixas[1])}`);
-    assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1729: ${JSON.stringify(f.faixas[2])}`);
+    assert.ok(f.faixas[2].max.every(v => v > 170), `o traço deveria aparecer no cartão baixo, perto de y=1710: ${JSON.stringify(f.faixas[2])}`);
     assert.ok(verde(f.faixas[3].media), `abaixo do cartão baixo sobra uma margem de câmera: ${JSON.stringify(f.faixas[3])}`);
-    // alto, conferido na tela: o cartão ocupa de 3% a 31% da altura do palco
+    // alto, conferido na tela: o cartão ocupa de 3% a 35% da altura do palco
     await posicao(p, 'No alto'); assert.match(await posicaoAtual(p), /alto/i);
     await p.waitForTimeout(800);
     const st = await p.locator('#stage').boundingBox(), faixa = y => corDaTela(p, st.x + st.width * .4, st.y + st.height * y, st.width * .2, st.height * .015);
     assert.ok(verde(await faixa(.005)), 'acima do cartão alto sobra uma margem de câmera');
     assert.ok(quadroNegro(await faixa(.2)), `com o cartão alto, 20% da altura deveria ser o quadro: ${await faixa(.2)}`);
-    assert.ok(verde(await faixa(.33)), `com o cartão alto, 33% da altura deveria ser câmera: ${await faixa(.33)}`);
+    assert.ok(verde(await faixa(.37)), `com o cartão alto, 37% da altura deveria ser câmera: ${await faixa(.37)}`);
     await posicao(p, 'Embaixo'); assert.match(await posicaoAtual(p), /embaixo/i);
     await p.reload(); await p.waitForTimeout(1000);
     assert.match(await posicaoAtual(p), /embaixo/i, 'a posição deveria continuar depois de abrir o app de novo');
@@ -118,14 +118,14 @@ test('modo cartão: a alça arrasta o quadro, na tela e no vídeo', async () => 
     assert.ok(await alca.isVisible(), 'a alça deveria aparecer no modo cartão');
     const st = await p.locator('#stage').boundingBox(), topo = async () => ((await p.locator('#cBg').boundingBox()).y - st.y) / st.height;
     const arrastar = async dy => { const a = await alca.boundingBox(); await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + dy, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(300); };
-    // do meio (36%) para 61% da altura
+    // do meio (33%) para 58% da altura
     await arrastar(st.height * .25);
-    assert.ok(Math.abs(await topo() - .61) < .01, `o quadro deveria ir para 61% da altura: ${await topo()}`);
+    assert.ok(Math.abs(await topo() - .58) < .01, `o quadro deveria ir para 58% da altura: ${await topo()}`);
     // riscar dentro do quadro não o move
     const r = await p.locator('#cDraw').boundingBox();
     await p.mouse.move(r.x + r.width * .3, r.y + r.height * .5); await p.mouse.down();
     await p.mouse.move(r.x + r.width * .3, r.y + r.height * .9, { steps: 8 }); await p.mouse.up();
-    assert.ok(Math.abs(await topo() - .61) < .01, `riscar não deveria mover o quadro: ${await topo()}`);
+    assert.ok(Math.abs(await topo() - .58) < .01, `riscar não deveria mover o quadro: ${await topo()}`);
     // durante a gravação a alça some; o vídeo mostra o quadro na posição arrastada, sem a alça
     await p.keyboard.press('g');
     await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
@@ -133,7 +133,7 @@ test('modo cartão: a alça arrasta o quadro, na tela e no vídeo', async () => 
     await p.waitForTimeout(2000);
     const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g');
     const bytes = require('node:fs').readFileSync(await (await baixou).path());
-    const f = await quadroDoVideo(p, bytes, 1, [960, 1440, 1166]);
+    const f = await quadroDoVideo(p, bytes, 1, [960, 1440, 1109]);
     assert.ok(verde(f.faixas[0].media), `acima do quadro arrastado, y=960 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
     assert.ok(quadroNegro(f.faixas[1].media), `y=1440 deveria ser o quadro arrastado: ${JSON.stringify(f.faixas[1])}`);
     assert.ok(!f.faixas[2].media.every(v => v > 170), `a alça não deveria aparecer no vídeo: ${JSON.stringify(f.faixas[2])}`);
