@@ -14,7 +14,9 @@ const caixa = (p, sel) => p.evaluate(s => { const e = document.querySelector(s);
 const naTela = async (p, sel) => { const r = await caixa(p, sel), v = p.viewportSize(); return !!r && r.w > 0 && r.h > 0 && r.x >= -0.5 && r.y >= -0.5 && r.d <= v.width + 0.5 && r.b <= v.height + 0.5; };
 const cruza = (a, b) => a.x < b.d - 0.5 && a.d > b.x + 0.5 && a.y < b.b - 0.5 && a.b > b.y + 0.5;
 // Quanto de tinta há num canvas do palco, numa fração dele (0 a 1): soma do alfa.
-const tinta = (p, id, [x0, y0, x1, y1] = [0, 0, 1, 1]) => p.evaluate(({ id, x0, y0, x1, y1 }) => {
+// O quadro é pintado no próximo quadro de animação: a leitura espera dois deles, para não medir a tela anterior.
+const tinta = (p, id, [x0, y0, x1, y1] = [0, 0, 1, 1]) => p.evaluate(async ({ id, x0, y0, x1, y1 }) => {
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const c = document.querySelector(id), W = c.width, H = c.height;
   const d = c.getContext('2d').getImageData(Math.round(x0 * W), Math.round(y0 * H), Math.round((x1 - x0) * W), Math.round((y1 - y0) * H)).data;
   let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 40 ? 1 : 0; return n;
@@ -250,7 +252,8 @@ for (const [nome, tela] of TELAS){
       await p.fill('#inTitulo', 'FGV · 2024'); await p.fill('#taTexto', 'Todo número par é divisível por dois.');
       await p.click('#bTextoAplicar');
       assert.strictEqual(await p.isVisible('#convite'), false, 'com a questão no quadro, o convite sai');
-      assert.ok(await tinta(p, '#cMain') > 500, 'a questão aparece no quadro');
+      let escrito = 0; for (let i = 0; i < 40 && (escrito = await tinta(p, '#cMain')) <= 500; i++) await p.waitForTimeout(100); // o giz escreve aos poucos
+      assert.ok(escrito > 500, `a questão aparece no quadro: ${escrito}`);
       await p.reload(); await p.waitForTimeout(600);
       assert.strictEqual(await p.isVisible('#convite'), false, 'quem já tem uma aula guardada abre nela');
       assert.strictEqual(await p.textContent('#nomeAula'), 'FGV · 2024');
