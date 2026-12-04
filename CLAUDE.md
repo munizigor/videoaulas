@@ -29,7 +29,7 @@ As skills (`/demanda`, `/desenvolver`, `/descoberta`, `/processo`) leem daqui o 
 
 ## Stack
 
-Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o three.js (efeitos visuais, como o estouro da dinamite; decisão de 04/12/2026, os efeitos novos usam o three.js) carrega quando a cena tem dinamite e, sem internet, o efeito volta ao desenho 2D; o MediaPipe (recorte de fundo) carrega quando a opção é ligada, e o gerador e o leitor de QR code (qrcode-generator e jsQR) carregam quando o professor toca em Mesa. Nos testes, o gerador e o three.js vêm do `node_modules` (dependências de desenvolvimento) e o leitor é simulado. Desvio daqui para frente é decisão do Navegador.
+Site estático sem build: um `index.html` com HTML, CSS e JavaScript, um `sw.js` (service worker, para instalar como app e abrir sem internet) e o `manifest.webmanifest`. Bibliotecas externas só sob demanda e por CDN: o three.js desenha os objetos da contagem e os desfechos (hoje, o estouro da dinamite), carrega quando a cena tem dinamite e, sem internet, o efeito volta ao desenho 2D, enquanto o texto do quadro continua no canvas 2D (decisão de 04/12/2026); o MediaPipe (recorte de fundo) carrega quando a opção é ligada, e o gerador e o leitor de QR code (qrcode-generator e jsQR) carregam quando o professor toca em Mesa. Nos testes, o gerador e o three.js vêm do `node_modules` (dependências de desenvolvimento) e o leitor é simulado. Desvio daqui para frente é decisão do Navegador.
 
 ## Comandos
 

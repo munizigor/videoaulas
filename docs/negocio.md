@@ -38,6 +38,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **04/12/2026.** Grill sobre o quadro como ferramenta de engajamento no Instagram (detalhe em `docs/serie-logica-tem-logica.md`, seção "O grill de 04/12/2026"). O número principal é o de comentários por reel, e o segundo é o alcance de quem não segue. O professor insere a questão por texto, em dois campos, e escolhe o modelo; o JSON vira bastidor. O visual do cartão será próprio, escolhido entre três protótipos. O three.js desenha os objetos da contagem e os desfechos, e o texto continua no canvas 2D. O trabalho sai em três levas: texto direto com modelo; visual novo e vídeo já gravado como fundo; tipos novos de publicação.
 - **03/12/2026.** A série Lógica Tem Lógica, no perfil de professor do Navegador, é o primeiro uso do quadro em produção. O story usa a câmera em tela cheia com o quadro num cartão; a contagem é a dinamite encostada no quadro (`prototipos/dinamite.html`); e o reel alterna entre a questão resolvida e a frase da semana, com figuras públicas dos dois lados. As regras e o que falta decidir estão em `docs/serie-logica-tem-logica.md`.
 - **28/11/2026.** A IA é ajuda, não dependência: todo caminho de criar e ajustar a aula precisa funcionar também sem IA (descoberta da autoria, `docs/descoberta-autoria.md`).
 - **28/11/2026.** O Navegador aprovou o problema, a tese, os dois resultados e as hipóteses H1 a H4. As metas dos resultados ficam para depois da medição da linha de base.

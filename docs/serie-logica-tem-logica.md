@@ -51,7 +51,44 @@ Esse modelo é só de Reels. Cada questão é publicada como reel, com a legenda
 
 O texto do quadro leva só a banca, o órgão e o ano no título e o enunciado embaixo, sem "Questão 1 de 6". O cabeçalho com a disciplina e a página ("Lógica Tem Lógica · 1/6") fica desligado por padrão; quem quiser marca a opção no balão Aula. O quadro do cartão ficou maior (1000 por 640, em vez de 1200 por 675), para o enunciado ficar legível no celular.
 
-As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
+As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco, e em texto simples em `docs/serie-logica-tem-logica/seis-questoes.md`, com o título, a questão e o comentário fixado de cada uma. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
+
+## O grill de 04/12/2026
+
+O Navegador pediu uma revisão do quadro com um objetivo: engajar no Instagram, despertando a curiosidade do público geral e, dentro dele, captando compradores para os projetos. Estas são as decisões.
+
+**O que se mede.** O número principal é o de comentários por reel, e o segundo é o alcance de quem não segue. A medição dura quatro semanas a partir da primeira leva no ar, olhada a cada domingo. Os valores são proposta do Piloto, sem histórico que os sustente: a mediana de comentários dos modelos novos em pelo menos o dobro da mediana da semana 1; pelo menos metade do alcance de cada reel vindo de não seguidores; e pelo menos cinco links enviados por mensagem por semana. O tipo que ficar abaixo da mediana depois de três publicações sai da grade.
+
+**A resposta.** Depende do tipo. Os formatos de pergunta rápida deixam a resposta no comentário fixado. Um formato por semana revela e explica no vídeo, porque é o que a pessoa salva.
+
+**O caminho até a compra.** Cada perfil vende um projeto só; o @logicatemlogica leva à aula aberta da Didatum. Quem comenta a resposta recebe à mão, por mensagem, o gabarito comentado e o link. O cartão não leva assinatura nem convite de compra; a assinatura de rodapé foi adiada.
+
+**Para quem é o modelo.** Para o Navegador e o professor Rodrigo, por enquanto. Nada da marca aparece por padrão. Quando houver visual novo, o molde é o mesmo para os dois, com a cor de destaque de cada um.
+
+**Como o professor insere a questão.** O professor Rodrigo teve grande dificuldade em importar o JSON. A tela de inserir passa a ter dois campos com nome, "Título (banca, órgão, ano)" e "Questão", e a escolha do modelo: "Só o texto" ou "Contagem e resposta nos comentários". É uma questão por vez, porque cada questão é um reel. O JSON continua existindo, como bastidor. Cada tipo novo de publicação entra como opção nessa escolha, alimentado por texto simples; o tipo que não der para escrever em texto corrido não entra. O lote da semana passa a ser entregue em texto pronto para copiar, na página de cada publicação no calendário do Notion, com o ok do Navegador a cada lote.
+
+**O visual.** O cartão do perfil que serviu de exemplo (cartão branco, rótulo, enunciado em negrito, alternativas com letra) é só referência: o visual será próprio. O Piloto monta três direções em `prototipos/`, com a mesma questão e o mesmo vídeo de fundo, e o Navegador escolhe vendo: folha de prova com marca-texto, quadro de giz com mais contraste e placa de alerta.
+
+**A contagem.** O TNT e o cronômetro de fiscal de prova ficam os dois, modelados no three.js para saírem mais bem desenhados. O TNT é a assinatura do Certo ou Errado. O cronômetro vai nos tipos com cara de prova (alternativas, relâmpago e "só X% acertam"). O three.js fica guardado no aparelho depois da primeira abertura, pelo `sw.js`, e o TNT em 2D é a reserva. O efeito 3D roda só nos segundos da contagem e do desfecho, e o texto do cartão continua no canvas 2D. O Navegador grava num Samsung S23 Ultra e o professor Rodrigo num iPhone recente; não haverá teste de WebKit na bateria, por decisão do Navegador.
+
+**Os tipos de publicação.** Além do Certo ou Errado com o TNT, ficam sete candidatos e um formato sem contagem:
+
+1. Alternativas com eliminação: a contagem derruba duas erradas, e a pessoa comenta a letra.
+2. Ache a palavra trocada: um artigo de lei com uma palavra errada, e um holofote varre o texto.
+3. Certo ou errado relâmpago: três afirmações em 20 segundos, e a pessoa comenta a sequência.
+4. Complete a lacuna: três peças disputam o encaixe.
+5. "Só X% acertam": a porcentagem real de acerto do banco da Didatum, com a fonte anotada.
+6. Cofre: a resposta fica trancada e só abre no comentário fixado.
+7. Duelo de frases: duas afirmações lado a lado, só uma certa.
+8. Quadro de referência, sem contagem: o quadro mostra um texto ou uma imagem (o print de uma notícia, por exemplo) e o professor comenta, em cima ou embaixo. Pede um passo `imagem` e um tamanho "metade" para o cartão. Trecho de vídeo de terceiros fica de fora.
+
+A proporção é de duas publicações de prova para uma de lógica do dia a dia por semana.
+
+**Vídeo já gravado.** O professor escolhe um vídeo do aparelho, e ele toca no lugar da câmera. O quadro grava por cima, pelo caminho de gravação que já existe, e os passos avançam no toque, enquanto o vídeo roda.
+
+**O lemo-opuscar.** O repositório `lemomo-ai/lemo-opuscar` monta filmes prontos fora do tempo real e não é uma biblioteca de navegador; os estilos dele têm licença que proíbe uso comercial. Fica só como inspiração de estilo.
+
+**As levas.** (1) Texto direto com modelo. (2) Visual novo e vídeo já gravado como fundo, com o TNT e o cronômetro em three.js. (3) Tipos novos, um por vez, começando pelas alternativas com eliminação e pelo quadro de referência.
 
 ## O que saiu do grill (03/12/2026)
 
