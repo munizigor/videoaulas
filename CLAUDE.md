@@ -11,7 +11,7 @@ comentário quando não houver mais colchetes. Passou de umas 120 linhas, mover 
 docs/ e deixar só o ponteiro. Nunca criar outro CLAUDE.md (nem pelo /init).
 -->
 
-Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON, ou de uma questão inserida em dois campos, o título e o texto, com a escolha do modelo: só o texto, ou com a contagem e "Resposta nos comentários". Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
+Quadro digital para o professor apresentar uma aula passo a passo, riscar com a caneta e gravar a videoaula com câmera e voz, pronta para o Instagram, o TikTok e o WhatsApp (9:16) ou para o YouTube (16:9). A aula vem de um arquivo JSON, ou de uma questão inserida em dois campos, o título e o texto, com a escolha do modelo: só o texto, com a contagem e "Resposta nos comentários", ou com alternativas que caem na contagem (`alternativasParaAula`). Resolve o trabalho do professor que publica conteúdo curto e hoje grava num lugar e edita em outro, perdendo tempo e didática. Detalhe em `docs/negocio.md`.
 
 ## Ficha do método
 
