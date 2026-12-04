@@ -87,8 +87,9 @@ test('pergunta curta enche o cartão, na tela e no vídeo', async () => {
     await carregar(p, CURTA); await modoCartao(p); await mostrarTudo(p, 1);
     const tela = await analisar(p, await palco(p), 1080, 1920, K);
     assert.ok(fimDoTexto(tela) > K.h * .65, `na tela, o texto termina a ${(fimDoTexto(tela) / K.h).toFixed(2)} da altura do cartão`);
-    const { bytes } = await gravar(p, 2.5);
-    const video = await analisar(p, { mp4: Buffer.from(bytes).toString('base64'), t: 1.5 }, 1080, 1920, K);
+    // a gravação volta ao início da cena (#68): a pergunta é escrita de novo, já gravando
+    const { bytes } = await gravar(p, 1.5, () => mostrarTudo(p, 1));
+    const video = await analisar(p, { mp4: Buffer.from(bytes).toString('base64'), t: 2.4 }, 1080, 1920, K);
     assert.ok(fimDoTexto(video) > K.h * .65, `no vídeo, o texto termina a ${(fimDoTexto(video) / K.h).toFixed(2)} da altura do cartão`);
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
@@ -106,8 +107,9 @@ test('com a dinamite, o texto enche o cartão e para acima do pavio, na tela e n
       assert.ok(fim < pavio - 3, `${onde}: o texto (até a linha ${fim}) encosta no pavio (linha ${pavio})`);
     };
     confere(await analisar(p, await palco(p), 1080, 1920, K), 'na tela');
-    const { bytes } = await gravar(p, 3);
-    confere(await analisar(p, { mp4: Buffer.from(bytes).toString('base64'), t: 2 }, 1080, 1920, K), 'no vídeo');
+    // a gravação volta ao início da cena (#68): a pergunta é escrita de novo, com o pavio ainda apagado
+    const { bytes } = await gravar(p, 1.5, () => mostrarTudo(p, 1));
+    confere(await analisar(p, { mp4: Buffer.from(bytes).toString('base64'), t: 2.4 }, 1080, 1920, K), 'no vídeo');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
