@@ -257,6 +257,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    <div class="seg modelos" id="segModelo" role="group" aria-label="Modelo">
     <button data-act="modelo_aula" data-modelo="texto" title="O título e a questão, parados no quadro">Só o texto</button>
     <button data-act="modelo_aula" data-modelo="contagem" title="A questão, a dinamite de 8 segundos e, no estouro, Resposta nos comentários">Contagem e resposta nos comentários</button>
+    <button data-act="modelo_aula" data-modelo="alternativas" title="Enunciado e alternativas (A) a E)); as marcadas com * no fim da linha caem na contagem, e no estouro o quadro pede a letra nos comentários">Alternativas com eliminação</button>
    </div>
    <div class="linha"><button data-act="textoAplicar" id="bTextoAplicar" class="primario">Mostrar no quadro</button></div>
    <div class="rot">Ou escolher uma aula</div>
@@ -445,7 +446,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>W</kbd><span>Liga ou desliga a câmera; no balão do botão Câmera, "Usar um vídeo do aparelho" põe um vídeo já gravado no lugar dela</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
-      <div><span>Nova questão</span><span>No balão Aula, preencha o título (banca, órgão, ano) e a questão e escolha o modelo. "Só o texto" mostra os dois parados. "Contagem e resposta nos comentários" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". A escolha do modelo fica guardada. Sem título, a primeira linha da questão vira o título</span></div>
+      <div><span>Nova questão</span><span>No balão Aula, preencha o título (banca, órgão, ano) e a questão e escolha o modelo. "Só o texto" mostra os dois parados. "Contagem e resposta nos comentários" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". "Alternativas com eliminação" pede o enunciado e as alternativas em linhas que começam com "A)" a "E)"; um * no fim da linha marca as que caem: durante os 10 segundos da contagem elas são riscadas uma a uma, e no estouro uma faixa na base pede "Comenta a letra 👇". A escolha do modelo fica guardada. Sem título, a primeira linha da questão vira o título</span></div>
       <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
       <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada no balão Aula. Por padrão, ficam de fora</span></div>
       <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
@@ -750,15 +751,35 @@ function normalize(json){
 /* Entrada por texto (#52): o título e a questão em dois campos, e o modelo da cena. "Só o texto" é a
    aula de uma cena de sempre; "contagem" acrescenta a dinamite de 8 segundos com "Resposta nos
    comentários", o modelo de reel decidido em 04/12/2026. Sem título, a primeira linha da questão vira o título. */
-const MODELOS_AULA = ['texto', 'contagem'];
+const MODELOS_AULA = ['texto', 'contagem', 'alternativas'];
 let modeloAula = (() => { try { const v = localStorage.getItem('quadro-aulas:modelo'); return MODELOS_AULA.includes(v) ? v : 'texto'; } catch (_){ return 'texto'; } })();
 function questaoParaAula(titulo, questao, modelo){
+  if (modelo === 'alternativas') return alternativasParaAula(String(titulo ?? '').trim(), questao);
   const t = String(titulo ?? '').trim(), aula = textoParaAula(t ? t + '\n' + String(questao ?? '') : questao);
   if (modelo === 'contagem'){
     const c = aula.cenas[0]; c.cor_titulo = 'azul';
     c.passos.push({ tipo: 'dinamite', texto: 'Resposta nos comentários 👇', cor: 'coral', segundos: 8 });
   }
   return aula;
+}
+// Alternativas com eliminação (#56): o enunciado primeiro; as linhas "A)" a "E)" viram alternativas, e o
+// * no fim marca as que caem na contagem. As outras sobram para o público comentar a letra.
+function alternativasParaAula(titulo, questao){
+  const linhas = String(questao ?? '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean), alts = [], enun = [];
+  for (const l of linhas){
+    const m = l.match(/^([A-Ea-e])\s*[)\.]\s*(.+)$/);
+    if (m) alts.push({ letra: m[1].toUpperCase(), texto: m[2] });
+    else if (alts.length) alts[alts.length - 1].texto += ' ' + l; else enun.push(l);
+  }
+  for (const a of alts){ a.cai = /\*\s*$/.test(a.texto); a.texto = a.texto.replace(/\s*\*\s*$/, ''); }
+  if (alts.length < 2) throw new Error('Escreva as alternativas em linhas que começam com a letra e um parêntese, como "A) ...".');
+  if (!alts.some(a => a.cai)) throw new Error('Marque com um * no fim da linha as alternativas que caem na contagem.');
+  if (alts.every(a => a.cai)) throw new Error('Deixe pelo menos uma alternativa sem *: é a que sobra para o público comentar.');
+  const t = titulo || enun.shift() || 'Questão';
+  const passos = [...(enun.length ? [{ tipo: 'item', texto: enun.join(' '), cor: 'branco' }] : []),
+    ...alts.map(a => ({ tipo: 'item', texto: `${a.letra}) ${a.texto}`, cor: 'branco', ...(a.cai ? { cai: true } : {}) })),
+    { tipo: 'dinamite', texto: 'Comenta a letra 👇', cor: 'coral', segundos: 10, desfecho: 'faixa' }];
+  return { meta: { titulo: t }, cenas: [{ id: 'texto', titulo: t, cor_titulo: 'azul', layout: 'lista', passos }] };
 }
 function textoParaAula(texto){
   const linhas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
@@ -893,7 +914,14 @@ function bDinamiteCartao(i, s, x, yTop, w, yBottom, f){
 
 // O desfecho segue o tema: no quadro, o texto na cor do passo; na folha de prova, um carimbo vermelho
 // inclinado; na placa de alerta, o cartão inteiro na cor de destaque com o texto escuro.
+const FAIXA_H = 96;
 function desenharDesfecho(c, b, a){
+  const passo = curScene().passos[b.i] || {};
+  if (passo.desfecho === 'faixa'){ // alternativas: o cartão fica, e a faixa na base pede a letra
+    c.save(); c.globalAlpha = a; c.fillStyle = destaque; c.fillRect(0, SH - FRAME - FAIXA_H, SW, FAIXA_H + FRAME);
+    c.fillStyle = '#101114'; c.font = fontOf(52, true); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(semChaves(passo.texto), SW / 2, SH - FRAME - FAIXA_H / 2 + 2, SW - 80); c.restore(); return;
+  }
   const estilo = tema().desfecho;
   if (estilo === 'texto'){ drawBlock(c, b, { alpha: a, pr: 1, filled: 99 }); return; }
   const x0 = Math.min(...b.lines.map(l => l.x)), x1 = Math.max(...b.lines.map(l => l.x + l.w)), y0 = Math.min(...b.lines.map(l => l.y)), y1 = Math.max(...b.lines.map(l => l.y + l.h));
@@ -938,7 +966,8 @@ function layoutScene(scene){
   const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
   const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
-  const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40);
+  const temFaixa = scene.passos.some(s => s.tipo === 'dinamite' && s.desfecho === 'faixa'); // a faixa do desfecho ocupa a base
+  const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40) - (temFaixa ? FAIXA_H - 20 : 0);
   const R = reserva();
   // Ao lado da área livre sobra pouco espaço quando ela é larga (câmera grande no 9:16, por exemplo).
   // Nesse caso o conteúdo não desce até ela: termina acima, usando a largura inteira.
@@ -1140,6 +1169,11 @@ function renderMain(now){
   // Dinamite no cartão: depois do estouro, o enunciado sai de todo e a resposta aparece no lugar.
   // Só o que vem antes da dinamite sai (o título fica); um passo depois dela entra normal.
   let esmaece = 0, iDin = -1;
+  // Alternativas com eliminação: as marcadas com cai são riscadas uma a uma durante a contagem.
+  const jDin = sc.passos.findIndex(s => s.tipo === 'dinamite'), manter = jDin >= 0 && sc.passos[jDin].desfecho === 'faixa';
+  const caem = sc.passos.map((s, j) => s.cai ? j : -1).filter(j => j >= 0), t0Din = jDin >= 0 ? app.timers[jDin] : null;
+  const risco = i => { const k = caem.indexOf(i); if (k < 0 || !vis.has(jDin)) return 0; if (t0Din == null) return 1;
+    return clamp((now - t0Din - (k + 1) / (caem.length + 1) * L.blocks[jDin].seg * 1000) / 350, 0, 1); };
   for (const i of vis.keys()){ const b = L.blocks[i]; if (!b.resposta) continue;
     const q = faseDinamite(b, i, now).depois; if (q >= esmaece){ esmaece = q; iDin = i; } }
   for (const [i, filled] of vis){
@@ -1151,14 +1185,25 @@ function renderMain(now){
       drawBlock(c, b, { alpha: a, pr: 1, filled: 99, semTexto: fd.depois <= 0 });
       drawRing(c, b, i, now, a, false); continue;
     }
-    const alvo = ((pleno || i === ativo) ? 1 : .4) * (i < iDin ? 1 - esmaece : 1);
+    const rk = risco(i); if (rk > 0 && rk < 1) busy = true;
+    const alvo = ((pleno || i === ativo) ? 1 : .4) * (i < iDin && !manter ? 1 - esmaece : 1) * (1 - .7 * rk);
     let a = app.alphas[i] ?? 1; if (Math.abs(a - alvo) > .004){ a = lerp(a, alvo, REDUCED ? 1 : .16); busy = true; } else a = alvo; app.alphas[i] = a;
     let pr = 1, cq = null; const an = app.anim;
     if (an && an.i === i){ const u = clamp((now - an.t0) / an.dur, 0, 1); if (an.kind === 'r') pr = u; else cq = { c: an.c, q: u }; }
     const head = drawBlock(c, b, { alpha: a, pr, filled, cq }); if (head && pr < 1) app.head = head;
+    if (rk > 0) riscar(c, b, rk);
     if (b.pausa && drawRing(c, b, i, now, a * clamp(pr * 3, 0, 1), pr < 1)) busy = true;
   }
   return busy;
+}
+
+// Risco da alternativa eliminada: uma linha coral atravessa as linhas do bloco, da esquerda para a direita.
+function riscar(c, b, q){
+  let rem = q * b.lines.reduce((s, l) => s + l.w, 0);
+  c.save(); c.globalAlpha = 1; c.strokeStyle = resolveColor('coral'); c.lineWidth = 7; c.lineCap = 'round';
+  for (const l of b.lines){ if (rem <= 0) break; const w = Math.min(l.w - 8, rem), y = l.y + l.h * .52;
+    c.beginPath(); c.moveTo(l.x + 4, y); c.lineTo(l.x + 4 + w, y - 2); c.stroke(); rem -= l.w; }
+  c.restore();
 }
 
 /* ============================== 9. Apresentador ============================== */
