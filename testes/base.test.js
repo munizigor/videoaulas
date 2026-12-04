@@ -2,7 +2,7 @@
 // Gravar se distingue, e a câmera se ajusta num balão só.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir } = require('./apoio');
+const { servir, abrir, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -22,8 +22,7 @@ async function gravarPor(p, segundos){
   await p.waitForTimeout(segundos * 1000);
 }
 async function pararGravacao(p){
-  const baixou = p.waitForEvent('download', { timeout: 30000 });
-  await p.keyboard.press('g'); await baixou;
+  await p.keyboard.press('g'); await salvarDaPrevia(p);
 }
 
 for (const [w, h] of TELAS){
@@ -116,7 +115,9 @@ test('Mais abre um balão no computador com o holofote, e no celular o painel tr
     const antes = await p.getAttribute('#bSpot', 'aria-pressed');
     await p.click('#bSpot');
     assert.notStrictEqual(await p.getAttribute('#bSpot', 'aria-pressed'), antes, 'o holofote deveria alternar');
-    assert.strictEqual(await p.isVisible('#pMais'), false, 'escolher uma opção fecha o balão');
+    assert.strictEqual(await p.isVisible('#pMais'), true, 'a chave fica à vista para mostrar o estado (#69)');
+    await p.click('#pMais [data-act="reset"]');
+    assert.strictEqual(await p.isVisible('#pMais'), false, 'uma ação fecha o balão');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
   app = await abrir(srv.url, { largura: 390, altura: 844 });

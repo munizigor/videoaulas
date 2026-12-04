@@ -3,7 +3,7 @@
 // esmaece. A gravação mostra o mesmo, com o som. Nos outros modos, é uma pausa que revela a resposta.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir, duracaoMvhd } = require('./apoio');
+const { servir, abrir, duracaoMvhd, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -179,9 +179,8 @@ test('a gravação mostra o pavio, a dinamite fora do cartão e o estouro, com o
     await p.waitForTimeout(1000);
     await avancar(p); // o pavio acende perto do segundo 1 do vídeo e estoura perto do 2,5
     await p.waitForTimeout(3500);
-    const baixou = p.waitForEvent('download', { timeout: 30000 });
     await p.keyboard.press('g');
-    const bytes = require('fs').readFileSync(await (await baixou).path());
+    const { bytes } = await salvarDaPrevia(p);
     const dur = duracaoMvhd(bytes);
     assert.ok(dur >= 4 && dur <= 6.5, `duração no mvhd: ${dur} s`);
     const v = await p.evaluate(async ({ b64, R }) => {

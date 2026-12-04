@@ -91,10 +91,10 @@ test('o desfecho e o trecho marcado seguem o tema, e a cor de destaque fica guar
     await p.keyboard.press('ArrowRight'); await p.waitForTimeout(3600); // a contagem de 2 s e o estouro
     const k = await p.locator('#cMain').boundingBox(), meio = await corDaTela(p, k.x + k.width * .1, k.y + k.height * .5, 12, 12);
     assert.ok(ambar(meio), `na placa de alerta, o desfecho pinta o cartão com a cor de destaque: ${meio}`);
-    // a cor de destaque muda no painel da aula e fica guardada
-    await p.click('#bAula'); await p.click('[data-act="destaque"][data-cor="#2563eb"]'); await p.keyboard.press('Escape');
+    // a cor de destaque muda no balão Aparência, junto do tema, e fica guardada
+    await p.click('#bTheme'); await p.click('[data-act="destaque"][data-cor="#2563eb"]'); await p.keyboard.press('Escape');
     await p.reload(); await p.waitForTimeout(800);
-    await p.click('#bAula');
+    await p.click('#bTheme');
     assert.strictEqual(await p.getAttribute('[data-act="destaque"][data-cor="#2563eb"]', 'aria-pressed'), 'true');
     await p.keyboard.press('Escape');
     assert.ok((await contar(p, '#cBg')).azul > 300, 'a faixa de atenção da placa de alerta fica na cor escolhida');

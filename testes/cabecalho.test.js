@@ -33,13 +33,13 @@ test('a disciplina e a página só aparecem no topo com a opção marcada, e a e
     await carregar(p);
     const sem = await cabecalho(p);
     assert.ok(!temCabecalho(sem), `por padrão o topo do quadro fica sem a disciplina e a página: ${sem}`);
-    await p.click('#bAula'); await p.check('#ckCabecalho'); await p.keyboard.press('Escape');
+    await p.click('#bTheme'); await p.check('#ckCabecalho'); await p.keyboard.press('Escape');
     const com = await cabecalho(p);
     assert.ok(temCabecalho(com), `com a opção marcada, o cabeçalho aparece: ${com}`);
     await p.reload(); await p.waitForTimeout(800);
     assert.strictEqual(await p.isChecked('#ckCabecalho'), true, 'a opção deveria continuar marcada');
     assert.ok(temCabecalho(await cabecalho(p)), 'depois de recarregar, o cabeçalho continua');
-    await p.click('#bAula'); await p.uncheck('#ckCabecalho'); await p.keyboard.press('Escape');
+    await p.click('#bTheme'); await p.uncheck('#ckCabecalho'); await p.keyboard.press('Escape');
     assert.ok(!temCabecalho(await cabecalho(p)), 'desmarcada, o cabeçalho sai');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }

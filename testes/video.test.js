@@ -5,7 +5,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
-const { servir, abrir, corDaTela, caixasMp4, duracaoMvhd } = require('./apoio');
+const { servir, abrir, corDaTela, caixasMp4, duracaoMvhd, salvarDaPrevia } = require('./apoio');
 
 const VIDEO = path.join(__dirname, 'arquivos', 'fundo-16x9.webm');
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
@@ -70,9 +70,8 @@ test('gravar sobre o vídeo: o vídeo recomeça, o som entra, a gravação para 
     await p.keyboard.press('d'); await p.waitForTimeout(800);
     await escolherVideo(p);
     await p.keyboard.press('Escape');
-    const baixou = p.waitForEvent('download', { timeout: 30000 });
     await p.keyboard.press('g'); // sem apertar G de novo: o fim do vídeo encerra a gravação
-    const d = await baixou, bytes = require('node:fs').readFileSync(await d.path());
+    const { bytes } = await salvarDaPrevia(p);
     const tipos = caixasMp4(bytes).map(c => c.t);
     assert.ok(!tipos.includes('moof'), `não pode haver moof; caixas: ${tipos.join(' ')}`);
     const dur = duracaoMvhd(bytes);

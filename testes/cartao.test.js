@@ -3,7 +3,7 @@
 // cartão aparece no vídeo. A câmera simulada do Chromium mostra uma tela verde.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir, gravar, corDaTela } = require('./apoio');
+const { servir, abrir, gravar, corDaTela, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -131,8 +131,8 @@ test('modo cartão: a alça arrasta o quadro, na tela e no vídeo', async () => 
     await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
     assert.ok(!(await alca.isVisible()), 'a alça não deveria aparecer durante a gravação');
     await p.waitForTimeout(2000);
-    const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g');
-    const bytes = require('node:fs').readFileSync(await (await baixou).path());
+    await p.keyboard.press('g');
+    const { bytes } = await salvarDaPrevia(p);
     const f = await quadroDoVideo(p, bytes, 1, [960, 1440, 1109]);
     assert.ok(verde(f.faixas[0].media), `acima do quadro arrastado, y=960 deveria ser câmera: ${JSON.stringify(f.faixas[0])}`);
     assert.ok(quadroNegro(f.faixas[1].media), `y=1440 deveria ser o quadro arrastado: ${JSON.stringify(f.faixas[1])}`);

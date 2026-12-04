@@ -5,7 +5,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
-const { servir, abrir, gravar, corDaTela, duracaoMvhd } = require('./apoio');
+const { servir, abrir, gravar, corDaTela, duracaoMvhd, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -131,9 +131,8 @@ test('se a mesa sair no meio da gravação, o quadro avisa, segue gravando e ace
     await q.keyboard.press('2'); await riscar(q); await q.waitForTimeout(300);
     const r = await q.locator('#cDraw').boundingBox();
     assert.ok(amarelo(await corDaTela(q, r.x + r.width * .45, r.y + r.height * .5 - 2, r.width * .1, 4)), 'a caneta do quadro continua');
-    const baixou = q.waitForEvent('download', { timeout: 30000 });
     await q.keyboard.press('g');
-    const d = await baixou, bytes = require('node:fs').readFileSync(await d.path());
+    const { bytes } = await salvarDaPrevia(q);
     assert.ok(duracaoMvhd(bytes) >= 1.5, `o vídeo sai inteiro: ${duracaoMvhd(bytes)} s`);
     assert.deepStrictEqual(par.quadro.erros, []);
   } finally { await par.fechar(); }
