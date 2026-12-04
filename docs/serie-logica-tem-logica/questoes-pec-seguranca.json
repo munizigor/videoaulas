@@ -1,0 +1,130 @@
+{
+  "meta": {
+    "titulo": "Questões inéditas da PEC da Segurança Pública",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "questao-1",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Com as alterações promovidas pela PEC da Segurança Pública, a Polícia Rodoviária Federal destina-se exclusivamente ao patrulhamento ostensivo das rodovias federais?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-2",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Com a PEC da Segurança Pública, a Polícia Rodoviária Federal passou a se chamar Polícia Viária Federal?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-3",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "A PEC da Segurança Pública leva para o texto da Constituição o Sistema Único de Segurança Pública (Susp)?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Certo",
+          "cor": "verde",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-4",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Pela PEC da Segurança Pública, cabe à União estabelecer as diretrizes gerais da política de segurança pública, a serem observadas pelos estados, pelo Distrito Federal e pelos municípios?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Certo",
+          "cor": "verde",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-5",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Mesmo com a PEC da Segurança Pública, a apuração de crimes praticados por milícias privadas com atuação interestadual continua reservada exclusivamente às polícias civis?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-6",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Com a PEC da Segurança Pública, fica vedado aos municípios exercer qualquer forma de policiamento ostensivo?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}
