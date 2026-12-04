@@ -36,7 +36,8 @@ const K = { x: 65, y: 1920 * .33, w: 950, h: 950 * 640 / 1000 };
 const R = {
   din: { x: K.x + K.w - 190, y: K.y + K.h + 5, w: 200, h: 240 },
   meio: { x: K.x + K.w * .38, y: K.y + K.h * .48, w: K.w * .24, h: K.h * .24 },
-  enun: { x: K.x + K.w * .06, y: K.y + K.h * .3, w: K.w * .24, h: K.h * .4 }
+  enun: { x: K.x + K.w * .06, y: K.y + K.h * .3, w: K.w * .24, h: K.h * .4 },
+  enunEsq: { x: K.x + K.w * .06, y: K.y + K.h * .3, w: K.w * .12, h: K.h * .4 } // só o começo das linhas, longe da resposta
 };
 // Lê uma região do vídeo na tela: a cor média e a fração de pixels vermelhos (a dinamite).
 async function naTela(p, r){
@@ -46,8 +47,8 @@ async function naTela(p, r){
     const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     return ler(x.getImageData(0, 0, c.width, c.height).data);
-    function ler(d){ const m = [0, 0, 0]; let red = 0; for (let i = 0; i < d.length; i += 4){ for (let k = 0; k < 3; k++) m[k] += d[i + k]; if (d[i] > 120 && d[i] > d[i + 1] + 60 && d[i] > d[i + 2] + 50) red++; }
-      const n = d.length / 4; return { media: m.map(v => Math.round(v / n)), vermelho: red / n }; }
+    function ler(d){ const m = [0, 0, 0]; let red = 0, claros = 0; for (let i = 0; i < d.length; i += 4){ for (let k = 0; k < 3; k++) m[k] += d[i + k]; if (d[i] > 120 && d[i] > d[i + 1] + 60 && d[i] > d[i + 2] + 50) red++; if (d[i] + d[i + 1] + d[i + 2] > 165) claros++; }
+      const n = d.length / 4; return { media: m.map(v => Math.round(v / n)), vermelho: red / n, claros: claros / n }; }
   }, png.toString('base64'));
 }
 const temDinamite = c => c.vermelho > .2;
@@ -69,7 +70,7 @@ test('a aula com dinamite abre sem erro e a ajuda descreve o passo', async () =>
   } finally { await app.fechar(); }
 });
 
-test('no cartão, o pavio queima até a dinamite e o estouro mostra a resposta e esmaece o enunciado', async () => {
+test('no cartão, o pavio queima até a dinamite e o estouro mostra a resposta e tira o enunciado', async () => {
   const app = await abrir(srv.url, { largura: 600, altura: 1100 });
   try {
     const p = app.pagina;
@@ -85,7 +86,10 @@ test('no cartão, o pavio queima até a dinamite e o estouro mostra a resposta e
     await p.waitForTimeout(SEG * 1000 * .5 + 1800);
     const meio = await naTela(p, R.meio);
     assert.ok(resposta(meio), `a resposta em coral deveria aparecer: ${JSON.stringify(meio)}`);
-    assert.ok(luz(await naTela(p, R.enun)) < enunAntes - 15, 'o enunciado deveria esmaecer');
+    assert.ok(luz(await naTela(p, R.enun)) < enunAntes - 15, 'o enunciado deveria sair');
+    // o enunciado sai de todo: onde ele estava fica só o fundo do cartão, sem sombra do texto atrás da resposta
+    const giz = (await naTela(p, R.enunEsq)).claros;
+    assert.ok(giz < .005, `o enunciado não pode ficar visível atrás da resposta: ${(giz * 100).toFixed(1)}% de pixels de giz`);
     assert.ok(semDinamite(await naTela(p, R.din)), 'depois do estouro a dinamite some e volta a câmera');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
