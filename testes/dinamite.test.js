@@ -91,6 +91,25 @@ test('no cartão, o pavio queima até a dinamite e o estouro mostra a resposta e
   } finally { await app.fechar(); }
 });
 
+// O estouro se espalha pelo vídeo inteiro: o clarão e o pó chegam ao canto de cima, à esquerda,
+// longe da dinamite, que fica embaixo à direita. O cDin é a camada que a gravação também compõe.
+test('no cartão, o estouro cobre o vídeo inteiro, até o canto oposto ao da dinamite', async () => {
+  const app = await abrir(srv.url, { largura: 600, altura: 1100 });
+  try {
+    const p = app.pagina;
+    await carregar(p, SO_DINAMITE);
+    await p.keyboard.press('a'); await p.waitForTimeout(600);
+    await modoCartao(p);
+    await avancar(p); await p.waitForTimeout(300);
+    const cantoPintado = () => { const c = document.querySelector('#cDin'), w = Math.round(c.width * .25), h = Math.round(c.height * .12);
+      const d = c.getContext('2d').getImageData(0, 0, w, h).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) return true; return false; };
+    assert.strictEqual(await p.evaluate(cantoPintado), false, 'antes do estouro o canto de cima fica livre');
+    await avancar(p);
+    await p.waitForFunction(cantoPintado, null, { timeout: SEG * 1000 + 1500, polling: 30 });
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
 test('voltar um passo durante o pavio ou depois do estouro restaura a cena', async () => {
   const app = await abrir(srv.url, { largura: 600, altura: 1100 });
   try {

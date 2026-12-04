@@ -43,6 +43,12 @@ A primeira versão da série punha a questão em dois stories, a pergunta de man
 
 Fica em aberto o reel de fim de semana nas semanas pares. Com um reel por questão, a questão de reel do fim de semana perdeu o motivo; a semana 2 pode ter só a frase, ou uma quarta questão.
 
+## Resposta nos comentários (04/12/2026)
+
+O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`; o estouro passou a tomar o vídeo inteiro, com o clarão e o pó de giz chegando às bordas.
+
+As seis questões de Certo ou Errado das semanas 1 e 2 estão juntas nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão ("Questão 1 de 6" a "6 de 6"), no quadro-branco. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
+
 ## O que saiu do grill (03/12/2026)
 
 - **Enquete, e não quiz.** O story da manhã usa a figurinha de enquete (Certo ou Errado). Ela mostra só as porcentagens e guarda a resposta para a noite.

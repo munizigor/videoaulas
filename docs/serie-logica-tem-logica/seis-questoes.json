@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "titulo": "Seis questões, resposta nos comentários",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-branco"
+  },
+  "cenas": [
+    {
+      "id": "questao-1",
+      "titulo": "Questão 1 de 6 · CEBRASPE · MPOG · 2015",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Leia comigo e repare numa palavra só. Ela decide a questão. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Errado. O \"qualquer tempo\" cai com um caso só: ausência de mais de 15 dias exige licença do Congresso (CF, art. 83).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "O presidente da República poderá ausentar-se do país por qualquer tempo, independentemente da obtenção de licença junto ao Congresso Nacional?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-2",
+      "titulo": "Questão 2 de 6 · CEBRASPE · TCE-RN · 2026",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Na anterior, o qualquer derrubou a questão. Será que aqui derruba de novo? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Certo. Palavra absoluta não é sinônimo de errado: qualquer cidadão propõe a ação popular, e só paga custas se houver má-fé (CF, art. 5º, LXXIII).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Qualquer cidadão é parte legítima para propor ação popular que vise a anular ato lesivo ao patrimônio público, devendo o autor, se comprovada sua má-fé, pagar as custas judiciais e arcar com o ônus da sucumbência?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-3",
+      "titulo": "Questão 3 de 6 · VUNESP · São José dos Campos · 2017",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Aqui o truque está numa negação. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Errado. \"Nem sempre\" quer dizer \"algum não\", e não existe veto sem motivo: o presidente comunica os motivos em 48 horas (CF, art. 66, § 1º).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "O veto caracteriza-se por ser sempre expresso, mas nem sempre precisa ser motivado, que se dá no caso de veto político, no qual há evidente contrariedade ao interesse público?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-4",
+      "titulo": "Questão 4 de 6 · CEBRASPE · SEBRAE · 2024",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "De novo o qualquer. Repare onde ele está. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Errado. A urgência vale só para os projetos de iniciativa do presidente, e não para qualquer projeto (CF, art. 64, § 1º).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "No que concerne ao processo legislativo, o presidente da República pode solicitar regime de urgência na tramitação de projeto de lei iniciado em qualquer das casas do Congresso Nacional?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-5",
+      "titulo": "Questão 5 de 6 · CEBRASPE · SERES-PE · 2022",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Tem um somente aqui. Somente é sempre errado? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Certo. Esse \"somente\" é o da própria Constituição: o veto parcial pega o texto integral do dispositivo, nunca uma palavra solta (CF, art. 66, § 2º).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Acerca do processo legislativo, o veto parcial somente abrangerá texto integral de artigo, de parágrafo, de inciso ou de alínea, não podendo referir-se a apenas uma expressão ou palavra?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "questao-6",
+      "titulo": "Questão 6 de 6 · FCC · SEAD-PI · 2024",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Para fechar, um apenas. O que ficou de fora da lista? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
+      "gabarito": "Errado. O \"apenas\" fecha uma lista que tem mais um item, o cultural (CF, art. 4º, parágrafo único). E ainda falta o \"Democrático\" do Estado Democrático de Direito (art. 1º).",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "A República Federativa do Brasil constitui-se em Estado de Direito e buscará a integração apenas econômica, política e social dos povos da América Latina, visando à formação de uma comunidade latino-americana de nações?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Resposta nos comentários 👇",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    }
+  ]
+}

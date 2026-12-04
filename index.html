@@ -425,7 +425,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
-      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, a resposta aparece e o resto da cena esmaece. Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+      <div><span>Dinamite</span><span>Passo <code>dinamite</code> no JSON (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o resto da cena esmaece. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
       <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
       <div><kbd>B</kbd><span>Câmera sem fundo, só você (precisa de internet na primeira vez)</span></div>
       <div><kbd>G</kbd><span>Começa ou termina a gravação; no celular, o botão Compartilhar vídeo manda o vídeo pronto para o Instagram, o TikTok ou o WhatsApp</span></div>
@@ -1535,7 +1535,7 @@ const Fundo = {
    e chega à dinamite em pé, embaixo à direita; sem espaço embaixo, ela fica em cima e o pavio
    corre pelo topo. Tudo sai do relógio do passo (app.timers): voltar um passo desfaz o estado. */
 const Din = {
-  U: 12, chave: '', estourou: false, tEstouro: 0, pedacos: [], fagulhas: [], chiado: null, sujo: false,
+  U: 12, DURA: 1800, chave: '', estourou: false, tEstouro: 0, pedacos: [], fagulhas: [], chiado: null, sujo: false,
   // O passo dinamite da cena atual (o primeiro), ou null.
   passo(){
     if (!emCartao() || !app.lesson || app.resumo) return null;
@@ -1599,9 +1599,9 @@ const Din = {
   // Deslocamento do tremor no estouro, em px do vídeo (o protótipo usa 4 px num celular de ~360 px).
   tremor(now){
     if (!this.estourou || REDUCED) return { x: 0, y: 0 };
-    const u = (now - this.tEstouro) / 450; if (u < 0 || u >= 1) return { x: 0, y: 0 };
+    const u = (now - this.tEstouro) / 650; if (u < 0 || u >= 1) return { x: 0, y: 0 };
     const K = [[0, 0, 0], [.15, -4, 2], [.3, 4, -2], [.45, -3, -2], [.6, 3, 2], [.8, -1, 1], [1, 0, 0]];
-    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 3;
+    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 5;
     return { x: (a[1] + (b[1] - a[1]) * t) * e, y: (a[2] + (b[2] - a[2]) * t) * e };
   },
   pararChiado(){ if (this.chiado){ this.chiado(); this.chiado = null; } },
@@ -1618,11 +1618,14 @@ const Din = {
     const G = e && fase !== 'nada' ? this.geometria() : null;
     if (fase === 'estouro' && !this.estourou){
       this.estourou = true; this.tEstouro = e.t0 + e.b.seg * 1000; this.pararChiado(); Snd.estouro();
-      if (!REDUCED) for (let k = 0; k < 80; k++){ const papel = k % 7 === 0;
-        this.pedacos.push({ a: Math.random() * 6.2832, v: 34 * (.25 + Math.random() * .75), papel, r: .4 + Math.random() * 1.5, giro: Math.random() * 12.6 }); }
+      // o pó de giz se espalha pelo vídeo inteiro: os mais rápidos passam do canto mais distante
+      const W = OW / this.U, H = OH / this.U, x0 = G.estouro.x, y0 = G.estouro.y;
+      const longe = Math.max(Math.hypot(x0, y0), Math.hypot(W - x0, y0), Math.hypot(x0, H - y0), Math.hypot(W - x0, H - y0));
+      if (!REDUCED) for (let k = 0; k < 220; k++){ const papel = k % 6 === 0;
+        this.pedacos.push({ a: Math.random() * 6.2832, v: longe * (.2 + Math.random() * .9), papel, r: .5 + Math.random() * 2.2, giro: Math.random() * 12.6 }); }
     }
     const c = cx.din, k = cv.din.width / OW * this.U;
-    const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < 1300);
+    const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < this.DURA);
     if (!desenha && !this.sujo) return false;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.din.width, cv.din.height); this.sujo = false;
     if (!desenha) return false;
@@ -1643,13 +1646,14 @@ const Din = {
       }
       return fase === 'queima';
     }
-    // estouro: clarão, pó de giz e lascas de papel vermelho
-    const t = clamp((now - this.tEstouro) / 1300, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
+    // estouro: clarão no vídeo inteiro, pó de giz e lascas de papel vermelho até as bordas
+    const t = clamp((now - this.tEstouro) / this.DURA, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
+    if (!REDUCED){ c.globalAlpha = .85 * Math.max(0, 1 - t * 4); c.fillStyle = '#fff8e6'; c.fillRect(0, 0, OW / this.U, OH / this.U); }
     c.globalAlpha = Math.max(0, 1 - t * 3); c.fillStyle = '#fff8e6'; c.beginPath(); c.arc(x, y, 2 + ee * 34 * .9, 0, 6.2832); c.fill();
     c.globalAlpha = 1 - t;
     for (const p of this.pedacos){
       const px = x + Math.cos(p.a) * p.v * ee, py = y + Math.sin(p.a) * p.v * ee + t * t * 10;
-      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = '#d23c27'; c.fillRect(0, 0, 1.6, .8); c.restore(); }
+      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = '#d23c27'; c.fillRect(0, 0, 2.4, 1.2); c.restore(); }
       else { c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(px, py, p.r, 0, 6.2832); c.fill(); }
     }
     c.globalAlpha = 1; return true;
