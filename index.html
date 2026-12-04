@@ -350,6 +350,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    <button data-act="balaoCam" id="bCam" aria-expanded="false" aria-controls="pCam" title="Câmera: ligar e ajustar (W liga e desliga)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="rotulo">Câmera</span></button>
    <div class="balao" id="pCam" role="group" aria-label="Câmera">
     <button data-act="cam" id="bCamLiga" class="largo">Ligar a câmera</button>
+    <button data-act="videoArquivo" id="bVideo" class="largo" title="Um vídeo já gravado toca no lugar da câmera; o som dele entra na gravação e ela para quando o vídeo acaba">Usar um vídeo do aparelho</button>
+    <input type="file" id="inVideo" accept="video/*" hidden>
     <div class="rot">Onde você aparece</div>
     <div class="seg">
      <button data-act="camModo" data-modo="canto" id="bCanto" title="Você num canto do quadro">No canto do quadro</button>
@@ -435,7 +437,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <div><span>Na barra</span><span>Giz efêmero liga o traço que some; os botões V, F, ✓ e ✗ carimbam no próximo toque no quadro</span></div>
       <div><kbd>K</kbd><kbd>N</kbd><span>Carimba ✓ verde ou ✗ coral</span></div>
       <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
-      <div><kbd>W</kbd><span>Liga ou desliga a câmera</span></div>
+      <div><kbd>W</kbd><span>Liga ou desliga a câmera; no balão do botão Câmera, "Usar um vídeo do aparelho" põe um vídeo já gravado no lugar dela</span></div>
       <div><kbd>I</kbd><span>Troca entre a câmera da frente e a de trás, também no meio da gravação (no celular, gravando, há um botão na base). A de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo</span></div>
       <div><kbd>O</kbd><span>Roteiro: mostra no alto da tela, junto da lente, a fala de cada passo (campo <code>fala</code> do passo, ou da cena para a abertura). Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
       <div><span>Nova questão</span><span>No balão Aula, preencha o título (banca, órgão, ano) e a questão e escolha o modelo. "Só o texto" mostra os dois parados. "Contagem e resposta nos comentários" acrescenta a dinamite de 8 segundos: a questão aparece e o próximo avanço (→) acende o pavio; no estouro, o quadro diz "Resposta nos comentários 👇". A escolha do modelo fica guardada. Sem título, a primeira linha da questão vira o título</span></div>
@@ -1347,7 +1349,8 @@ const Cam = {
       const st = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       this.parar(true);
       this.stream = st;
-      const v = this.video || (this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true }));
+      this.sairDoArquivo();
+      const v = this.video = this.videoCam || (this.videoCam = Object.assign(document.createElement('video'), { muted: true, playsInline: true, autoplay: true }));
       v.setAttribute('playsinline', ''); v.srcObject = st; await v.play().catch(() => {});
       if (v.readyState < 2) await new Promise(ok => { v.addEventListener('loadeddata', ok, { once: true }); setTimeout(ok, 2000); });
       this.trocando = false;
@@ -1372,6 +1375,7 @@ const Cam = {
   parar(trocando){
     if (this.stream) this.stream.getTracks().forEach(t => t.stop());
     this.stream = null;
+    if (!trocando) this.sairDoArquivo();
     if (!trocando){ this.on = false; const c = cx.cam; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height); this.vazia(); dirtyMain = true; updateUI(); }
   },
   // No modo cartão com a câmera desligada, o lugar dela mostra só um aviso (que não entra na gravação).
@@ -1385,6 +1389,34 @@ const Cam = {
     c.font = '400 30px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ligue com o botão Câmera ou a tecla W', OW / 2, K.y / 2 + 26);
   },
   alternar(){ this.on ? this.parar() : this.ligar(); },
+  // Vídeo já gravado no lugar da câmera (#54). Ele toca num elemento próprio, sem espelho, e o som
+  // passa pelo AudioContext do quadro para entrar na gravação. O arquivo não sai do aparelho.
+  arquivo: null, videoArq: null, urlArq: null, somArq: null, mirrorCam: true,
+  async usarVideo(file){
+    if (!file) return;
+    Snd.init();
+    if (this.stream){ this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+    const v = this.videoArq || (this.videoArq = Object.assign(document.createElement('video'), { playsInline: true }));
+    v.setAttribute('playsinline', '');
+    if (!this.somArq && Snd.ac){ try { this.somArq = Snd.ac.createMediaElementSource(v); this.somArq.connect(Snd.ac.destination); this.somArq.connect(Snd.recDest); } catch (_){} }
+    if (!v.onended) v.onended = () => { if (Rec.ativo) Rec.parar(); };
+    if (this.urlArq) URL.revokeObjectURL(this.urlArq);
+    v.src = this.urlArq = URL.createObjectURL(file); v.loop = true;
+    await new Promise(ok => { v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 4000); });
+    if (!v.videoWidth){ toast('Não foi possível abrir este vídeo. Tente um MP4 gravado no celular.', true); if (!this.arquivo) this.parar(); updateUI(); return; }
+    await v.play().catch(() => {});
+    if (!this.arquivo){ this.mirrorCam = this.mirror; this.mirror = false; }
+    this.arquivo = file.name; this.video = v; this.trocando = false; this.on = true; dirtyMain = true;
+    toast(`Vídeo no lugar da câmera: ${file.name}.`);
+    updateUI();
+  },
+  sairDoArquivo(){
+    if (!this.arquivo) return;
+    this.videoArq.pause(); this.arquivo = null; this.video = null; this.mirror = this.mirrorCam;
+  },
+  // Ao começar a gravar, o vídeo volta ao início e toca uma vez; o fim dele encerra a gravação.
+  recomecarArquivo(){ const v = this.videoArq; if (!this.arquivo) return; v.loop = false; v.currentTime = 0; v.play().catch(() => {}); },
+  soltarArquivo(){ const v = this.videoArq; if (!this.arquivo) return; v.loop = true; if (v.paused) v.play().catch(() => {}); },
   // A câmera de trás mostra o mundo, não o professor: sem espelho, a letra de um caderno sai certa no vídeo.
   // Ao voltar para a da frente, o espelho volta como o professor tinha deixado.
   ajustarEspelho(t){
@@ -1950,7 +1982,8 @@ const Rec = {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizados.', true); return; }
     Snd.init();
     let mic = null;
-    if (temMidia()){
+    if (Cam.arquivo){} // a voz já está no vídeo: o microfone só somaria o barulho da sala
+    else if (temMidia()){
       try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
       catch (err){ toast(explicaErroMidia(err, 'Microfone') + ' A gravação segue sem a sua voz.', true); }
     } else toast('Microfone indisponível aqui. A gravação segue sem a sua voz.', true);
@@ -1959,6 +1992,7 @@ const Rec = {
     const cont = $('#contagem'); cont.classList.add('on');
     for (const n of ['3', '2', '1']){ cont.textContent = n; await new Promise(r => setTimeout(r, 800)); }
     cont.classList.remove('on');
+    Cam.recomecarArquivo();
     const [W, H] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
     const c = this.canvas = document.createElement('canvas'); c.width = W; c.height = H; this.ctx = c.getContext('2d', { alpha: false });
     this.frame(performance.now());
@@ -2029,8 +2063,8 @@ const Rec = {
   },
   pausar(){
     if (!this.ativo || !this.mr) return;
-    if (!this.pausado){ this.mr.pause(); this.acum += performance.now() - this.t0; this.pausado = true; }
-    else { this.mr.resume(); this.t0 = performance.now(); this.pausado = false; }
+    if (!this.pausado){ this.mr.pause(); this.acum += performance.now() - this.t0; this.pausado = true; if (Cam.arquivo) Cam.videoArq.pause(); }
+    else { this.mr.resume(); this.t0 = performance.now(); this.pausado = false; if (Cam.arquivo) Cam.videoArq.play().catch(() => {}); }
     this.relogio(); updateUI();
   },
   parar(){ if (!this.ativo || !this.mr) return; try { this.mr.stop(); } catch (_){ this.salvar(); } },
@@ -2039,7 +2073,7 @@ const Rec = {
     if (this.micNode){ try { this.micNode.disconnect(); } catch (_){} this.micNode = null; }
     if (this.mic){ this.mic.getTracks().forEach(t => t.stop()); this.mic = null; }
     if (this.wake){ this.wake.release().catch(() => {}); this.wake = null; }
-    this.ativo = false; this.pausado = false; this.mr = null;
+    this.ativo = false; this.pausado = false; this.mr = null; Cam.soltarArquivo();
     document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; $('#bGravar').removeAttribute('aria-label'); dirtyMain = true; updateUI();
   },
   async salvar(){
@@ -2352,13 +2386,14 @@ function updateUI(){
   $('#bSpot').setAttribute('aria-pressed', app.spot); $('#bResumo').setAttribute('aria-pressed', app.resumo);
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
-  $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').textContent = Cam.on ? 'Desligar a câmera' : 'Ligar a câmera';
+  $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').textContent = Cam.arquivo ? 'Voltar para a câmera' : Cam.on ? 'Desligar a câmera' : 'Ligar a câmera';
+  $('#bVideo').textContent = Cam.arquivo ? 'Trocar o vídeo' : 'Usar um vídeo do aparelho'; $('#bVideo').setAttribute('aria-pressed', !!Cam.arquivo);
   $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
   $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
   const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
   $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
-  $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
+  $('#bFundo').hidden = !Cam.on || emCartao(); $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
   $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
@@ -2495,7 +2530,8 @@ function avisoPrimeiroToque(el){
 document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-aviso]'); if (el) avisoPrimeiroToque(el); });
 
 const acts = {
-  cam: () => Cam.alternar(),
+  cam: () => Cam.arquivo ? Cam.ligar() : Cam.alternar(),
+  videoArquivo: () => { const i = $('#inVideo'); i.value = ''; i.click(); },
   espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
@@ -2525,7 +2561,7 @@ const acts = {
     if (Rec.ativo){ toast('Termine a gravação antes de trocar o modo da câmera.', true); return; }
     const liga = !emCartao(); app.cartao = liga;
     if (liga && app.format !== '9:16') setFormat('9:16'); else { active = null; fit(); updateUI(); save(); }
-    if (Cam.on) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); // resolução muda entre os modos
+    if (Cam.on && !Cam.arquivo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); // resolução muda entre os modos
     const cabe = layoutScene(curScene()).fits;
     if (!liga) toast('Câmera no canto do quadro.');
     else toast(!cabe ? 'Câmera em tela cheia. Esta cena não cabe inteira no cartão: divida em duas cenas.' : Cam.on ? 'Câmera em tela cheia, com o quadro num cartão.' : 'Câmera em tela cheia. Ligue a câmera com o botão Câmera ou a tecla W.', !cabe);
@@ -2658,6 +2694,7 @@ try {
   else loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true);
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
+$('#inVideo').addEventListener('change', e => Cam.usarVideo(e.target.files[0]));
 { const ck = $('#ckCabecalho'); ck.checked = comCabecalho;
   ck.addEventListener('change', () => { comCabecalho = ck.checked; try { localStorage.setItem('quadro-aulas:cabecalho', comCabecalho ? '1' : '0'); } catch (_){} layouts.clear(); dirtyMain = true; updateUI(); }); }
 if (document.fonts && document.fonts.load){
