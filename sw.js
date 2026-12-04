@@ -1,13 +1,18 @@
 // Service worker do Quadro de Aulas: permite instalar como app e abrir sem internet.
 // A página (index.html) vem sempre da rede quando há conexão, para as atualizações chegarem
 // na hora; o cache só é usado quando a rede falha.
-const VERSAO = 'quadro-v2';
+const VERSAO = 'quadro-v3';
 const CASCA = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 // Arquivos externos que não mudam (fontes e o modelo de recorte de fundo): cache primeiro.
 const EXTERNOS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'storage.googleapis.com'];
 
+// O three.js desenha a contagem e o estouro (#55). Ele entra no cache já na instalação, para a contagem
+// em 3D funcionar sem rede depois da primeira abertura com internet. Se falhar, a instalação segue
+// e o app usa o desenho 2D. A versão precisa ser a mesma do THREE_URL do index.html (um teste confere).
+const TRES = ['https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js', 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js'];
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(CASCA)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(CASCA).then(() => c.addAll(TRES).catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

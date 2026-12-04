@@ -1695,6 +1695,65 @@ const Efeitos3D = {
     return true;
   },
   limpar(){ this.pts = null; this.giro = null; },
+  /* Objetos da contagem (#55): o TNT e o cronômetro de fiscal, modelados na unidade do desenho 2D
+     (1 = 12 px do vídeo) para caberem no mesmo lugar. Têm cena e luzes próprias; o pavio e as
+     fagulhas continuam no 2D, por cima. */
+  objs: null, cenaObj: null,
+  montarObjetos(){
+    const T = this.T, cena = this.cenaObj = new T.Scene();
+    cena.add(new T.HemisphereLight(0xffffff, 0x50443a, 1.6));
+    const luz = new T.DirectionalLight(0xffffff, 2.2); luz.position.set(-3, 5, 8); cena.add(luz);
+    const mat = (cor, o = {}) => new T.MeshStandardMaterial({ color: cor, roughness: .55, metalness: 0, ...o });
+    // TNT: três bastões vermelhos, duas cintas escuras, o rótulo de papel e o começo do pavio
+    const tnt = new T.Group(), papel = mat(0xead7b0, { roughness: .9 });
+    [[-5.1, 0], [0, 1.4], [5.1, 0]].forEach(([x, z]) => {
+      const b = new T.Mesh(new T.CylinderGeometry(2.55, 2.55, 20, 32), [mat(0xc2321f, { roughness: .45 }), papel, papel]); b.position.set(x, 0, z); tnt.add(b); });
+    for (const y of [6, -5]){ const c = new T.Mesh(new T.BoxGeometry(15.6, 2.4, 6.9), mat(0x1f1a18, { roughness: .4 })); c.position.set(0, y, .7); tnt.add(c); }
+    const rot = this.textura(256, 104, x => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, 256, 104); x.strokeStyle = '#8c6a3c'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 100);
+      x.fillStyle = '#7a1b11'; x.font = '700 70px "IBM Plex Sans", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TNT', 128, 56); });
+    const lab = new T.Mesh(new T.PlaneGeometry(12.6, 5.1), new T.MeshStandardMaterial({ map: rot, roughness: .9 })); lab.position.set(0, .2, 4.05); tnt.add(lab);
+    const pav = new T.CatmullRomCurve3([new T.Vector3(0, 10, 1.4), new T.Vector3(.2, 12, 1.4), new T.Vector3(1.4, 13.4, 1.2), new T.Vector3(1.2, 14.6, 1)]);
+    tnt.add(new T.Mesh(new T.TubeGeometry(pav, 16, .45, 8), mat(0xc9a46a, { roughness: .9 })));
+    // Cronômetro: caixa metálica, mostrador com o setor na cor de destaque, ponteiro vermelho e coroa
+    const cron = new T.Group(), metal = mat(0x2b3340, { roughness: .3, metalness: .6 });
+    const caixa = new T.Mesh(new T.CylinderGeometry(8.6, 8.6, 3, 64), metal); caixa.rotation.x = Math.PI / 2; cron.add(caixa);
+    const aro = new T.Mesh(new T.TorusGeometry(7.6, .55, 16, 64), mat(0xaab3bf, { roughness: .25, metalness: .8 })); aro.position.z = 1.55; cron.add(aro);
+    this.mostrador = this.textura(512, 512, () => {});
+    const face = new T.Mesh(new T.CircleGeometry(7.3, 64), new T.MeshStandardMaterial({ map: this.mostrador, roughness: .6 })); face.position.z = 1.52; cron.add(face);
+    const pont = new T.Mesh(new T.BoxGeometry(.6, 6.4, .35), mat(0xc62828, { roughness: .4 })); pont.geometry.translate(0, 3.1, 0); pont.position.z = 1.85; cron.add(pont);
+    const eixo = new T.Mesh(new T.CylinderGeometry(.9, .9, .6, 24), metal); eixo.rotation.x = Math.PI / 2; eixo.position.z = 1.95; cron.add(eixo);
+    const coroa = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 2.6, 24), mat(0x9aa3ae, { roughness: .3, metalness: .7 })); coroa.position.y = 9.6; cron.add(coroa);
+    const botao = new T.Mesh(new T.CylinderGeometry(2.4, 2.4, 1.2, 24), mat(0x6b7380, { roughness: .3, metalness: .7 })); botao.position.y = 11.3; cron.add(botao);
+    const lado = new T.Mesh(new T.CylinderGeometry(.9, .9, 2, 16), mat(0x9aa3ae, { roughness: .3, metalness: .7 })); lado.position.set(6.6, 6.6, 0); lado.rotation.z = -Math.PI / 4; cron.add(lado);
+    cena.add(tnt, cron); this.objs = { tnt, cron, pont };
+  },
+  textura(w, h, pinta){ const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d')); const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace; t.anisotropy = 4; return t; },
+  pintarMostrador(u, cor){
+    const t = this.mostrador, c = t.image, x = c.getContext('2d'), n = c.width, m = n / 2;
+    x.fillStyle = '#f6f7f9'; x.fillRect(0, 0, n, n);
+    if (u > 0){ x.fillStyle = cor; x.beginPath(); x.moveTo(m, m); x.arc(m, m, m * .93, -Math.PI / 2, -Math.PI / 2 + u * 6.2832); x.closePath(); x.fill(); }
+    x.strokeStyle = '#2b3340'; x.lineCap = 'round';
+    for (let k = 0; k < 60; k++){ const a = k / 60 * 6.2832, gr = k % 5 === 0; x.lineWidth = gr ? 9 : 4;
+      x.beginPath(); x.moveTo(m + Math.sin(a) * m * (gr ? .78 : .86), m - Math.cos(a) * m * (gr ? .78 : .86)); x.lineTo(m + Math.sin(a) * m * .95, m - Math.cos(a) * m * .95); x.stroke(); }
+    t.needsUpdate = true;
+  },
+  // Desenha o objeto da contagem no contexto c (que cobre o vídeo inteiro): px, py é o centro em px do
+  // vídeo, esc a escala do 2D, rot o giro do 2D em graus, u o andamento da contagem. Devolve false sem 3D.
+  objeto(c, tipo, px, py, esc, rot, u, agora){
+    if (!this.r) return false;
+    if (!this.objs) this.montarObjetos();
+    const { tnt, cron, pont } = this.objs, g = tipo === 'cronometro' ? cron : tnt, o = this.mundo(px, py);
+    tnt.visible = g === tnt; cron.visible = g === cron;
+    const porUnid = 2 * this.DIST * Math.tan(this.FOV / 2 * Math.PI / 180) / OH * Din.U * esc;
+    g.position.set(o.x, o.y, 0); g.scale.setScalar(porUnid);
+    const bal = REDUCED ? 0 : Math.sin(agora / 700) * .06;
+    g.rotation.set(-.12, (g === tnt ? -.38 : .22) + bal, -rot * Math.PI / 180);
+    if (g === cron){ this.pintarMostrador(u, destaque); pont.rotation.z = -u * 6.2832; }
+    const cv2 = c.canvas; if (this.r.domElement.width !== cv2.width || this.r.domElement.height !== cv2.height) this.r.setSize(cv2.width, cv2.height, false);
+    this.r.render(this.cenaObj, this.cam);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.r.domElement, 0, 0); c.restore();
+    return true;
+  },
   // Posição no instante t (s): o ar freia a partícula e a gravidade a puxa.
   pos(q, t){ const k = 1.4, d = (1 - Math.exp(-k * t)) / k; return [q.x + q.vx * d, q.y + q.vy * d - 2.2 * t * t, q.vz * d]; },
   // Desenha o instante t (0 a 1 da duração) por cima do contexto c, que cobre o vídeo inteiro.
@@ -1781,6 +1840,8 @@ const Din = {
     c.strokeStyle = '#c9a46a'; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -h / 2); c.bezierCurveTo(0, -h / 2 - 2, 1.6, -h / 2 - 3, 1.2, -h / 2 - 4.6); c.stroke();
     c.restore();
   },
+  // Marca no body se a contagem saiu em 3D ou no desenho 2D de reserva (os testes leem).
+  modo(em3d){ const m = em3d ? '3d' : '2d'; if (document.body.dataset.contagem !== m) document.body.dataset.contagem = m; },
   // Cronômetro de fiscal de prova, no lugar do TNT: o setor na cor de destaque e o ponteiro dão a volta.
   cronometro(c, d, u){
     const R = 8.6, x = d.x, y = d.y - 2;
@@ -1843,12 +1904,13 @@ const Din = {
     c.setTransform(k, 0, 0, k, 0, 0); this.sujo = true;
     const objeto = tema().contagem;
     if ((fase === 'espera' || fase === 'queima') && objeto !== 'tnt'){
-      if (objeto === 'cronometro') this.cronometro(c, G.d, clamp(u, 0, 1)); else this.numeros(c, G, e.b.seg, clamp(u, 0, 1), now);
+      if (objeto === 'cronometro') this.modo(Efeitos3D.objeto(c, 'cronometro', G.d.x * this.U, (G.d.y - 2) * this.U, 1, 0, clamp(u, 0, 1), now) || (this.cronometro(c, G.d, clamp(u, 0, 1)), false));
+      else this.numeros(c, G, e.b.seg, clamp(u, 0, 1), now);
       return fase === 'queima';
     }
     if (fase === 'espera' || fase === 'queima'){
       const P = this.pontos(G.segs), a = P.L * clamp(u, 0, 1);
-      this.bastao(c, G.d);
+      this.modo(Efeitos3D.objeto(c, 'tnt', G.d.x * this.U, G.d.y * this.U, G.d.s, G.d.rot, u, now) || (this.bastao(c, G.d), false));
       c.lineCap = 'round'; c.strokeStyle = '#c9a46a'; c.lineWidth = 1; this.trilha(c, P, P.L);
       c.setLineDash([.6, .9]); c.strokeStyle = '#7d5a2c'; this.trilha(c, P, P.L); c.setLineDash([]);
       if (fase === 'queima'){
