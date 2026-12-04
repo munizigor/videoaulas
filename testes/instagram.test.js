@@ -4,7 +4,7 @@
 // toque faz. No aparelho de toque, os avisos não falam em tecla.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir } = require('./apoio');
+const { servir, abrir, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -66,7 +66,7 @@ test('Gravar começa do início da cena, mesmo depois do ensaio, e os rabiscos f
     await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
     assert.match(await status(p), /passo 1\/2/, 'a gravação volta à questão com o pavio apagado');
     assert.ok(await tinta() > antes * .9, 'os rabiscos continuam');
-    await p.waitForTimeout(1500); const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g'); await baixou;
+    await p.waitForTimeout(1500); await p.keyboard.press('g'); await salvarDaPrevia(p); // #69: o vídeo sai pela prévia
     // numa aula de arquivo, avançada até a segunda cena, a gravação volta ao passo 0 da cena atual
     await p.click('#bAula'); await p.fill('#inTitulo', ''); await p.fill('#taTexto', AULA); await p.click('#bTextoAplicar'); await p.waitForTimeout(300);
     for (let i = 0; i < 4; i++){ await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250); }
@@ -74,7 +74,7 @@ test('Gravar começa do início da cena, mesmo depois do ensaio, e os rabiscos f
     await p.keyboard.press('g');
     await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
     assert.match(await status(p), /Cena 2\/2 · passo 0\/2/);
-    await p.waitForTimeout(1500); const baixou2 = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g'); await baixou2;
+    await p.waitForTimeout(1500); await p.keyboard.press('g'); await salvarDaPrevia(p);
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });

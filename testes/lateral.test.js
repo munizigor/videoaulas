@@ -2,7 +2,7 @@
 // num painel no topo, e cada ferramenta da caneta avisa o que faz só no primeiro toque.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir, gravar } = require('./apoio');
+const { servir, abrir, gravar, salvarDaPrevia } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -123,14 +123,14 @@ test('formato e tema mostram a opção atual, trocam com um toque e o formato tr
     await p.click('#segFormato [data-f="9:16"]');
     assert.strictEqual(await atual(), '9:16');
     const tema = await p.textContent('#nomeTema');
-    await p.click('#bTheme');
+    await p.click('#bTheme'); await p.click('#gTemas [data-tema="folha-de-prova"]'); await p.keyboard.press('Escape');
     assert.notStrictEqual(await p.textContent('#nomeTema'), tema, 'o tema deveria trocar');
     await p.keyboard.press('g');
     await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
     await p.click('#segFormato [data-f="16:9"]');
     assert.strictEqual(await atual(), '9:16', 'gravando, o formato não troca');
     assert.match(await p.textContent('#toast'), /Termine a gravação/);
-    const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g'); await baixou;
+    await p.keyboard.press('g'); await salvarDaPrevia(p);
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
@@ -140,14 +140,14 @@ test('cada ferramenta da caneta avisa o que faz só no primeiro toque, e o aviso
   try {
     const p = app.pagina, contar = re => p.evaluate(r => window.__avisos.filter(t => new RegExp(r).test(t)).length, re);
     await p.click('#bLaser');
-    assert.strictEqual(await contar('Giz efêmero: o traço some'), 1, 'o primeiro toque avisa');
+    assert.strictEqual(await contar('Apontar: o traço some'), 1, 'o primeiro toque avisa');
     await p.click('#bLaser'); await p.click('#bLaser');
-    assert.strictEqual(await contar('Giz efêmero: o traço some'), 1, 'os toques seguintes não avisam de novo');
+    assert.strictEqual(await contar('Apontar: o traço some'), 1, 'os toques seguintes não avisam de novo');
     await p.click('#bEraser');
     assert.strictEqual(await contar('Borracha: passe sobre'), 1, 'cada ferramenta tem o seu aviso');
     await p.reload(); await p.waitForTimeout(500);
     await p.click('#bLaser'); await p.click('#bEraser');
-    assert.strictEqual(await contar('Giz efêmero: o traço some|Borracha: passe sobre'), 0, 'ao reabrir, os avisos vistos não voltam');
+    assert.strictEqual(await contar('Apontar: o traço some|Borracha: passe sobre'), 0, 'ao reabrir, os avisos vistos não voltam');
     await p.click('[data-act=undo]');
     assert.strictEqual(await contar('Desfazer: apaga'), 1, 'uma ferramenta ainda não tocada avisa');
     assert.deepStrictEqual(app.erros, []);
@@ -159,8 +159,10 @@ test('Mesa, tela cheia e ajuda ficam acessíveis no computador e no celular', as
     const app = await abrir(srv.url, { largura: w, altura: h });
     try {
       const p = app.pagina;
-      if (w < 900) await p.click('#bTopoMenu');
-      for (const s of ['#bMesa', '[data-act="full"]', '[data-act="help"]']) assert.ok(await dentro(p, s), `${s} deveria estar à vista em ${w}x${h}`);
+      assert.ok(await dentro(p, '[data-act="help"]'), `a ajuda fica sempre no topo, em ${w}x${h}`);
+      if (w < 900) await p.click('#bMais'); // no celular, Mesa e tela cheia moram nas ações do painel Mais (#69)
+      for (const s of ['#bMesa', '[data-act="full"]']) assert.ok(await dentro(p, s), `${s} deveria estar à vista em ${w}x${h}`);
+      if (w < 900) await p.click('#bMais');
       await p.click('[data-act="help"]');
       assert.strictEqual(await p.isVisible('#mHelp'), true, 'a ajuda abre');
       assert.deepStrictEqual(app.erros, []);

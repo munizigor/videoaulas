@@ -12,7 +12,7 @@ permissions:
 jobs:
   testes:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # a bateria leva cerca de 10 minutos desde os cartões 68 e 69
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

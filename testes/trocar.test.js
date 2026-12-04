@@ -2,7 +2,7 @@
 // o vídeo segue inteiro e mostra a câmera nova; a de trás entra sem espelhar.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir, duracaoMvhd } = require('./apoio');
+const { servir, abrir, duracaoMvhd, salvarDaPrevia } = require('./apoio');
 const fs = require('node:fs');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
@@ -44,8 +44,8 @@ async function comecarGravacao(p){
   await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
 }
 async function pararGravacao(p){
-  const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g');
-  return fs.readFileSync(await (await baixou).path());
+  await p.keyboard.press('g');
+  return (await salvarDaPrevia(p)).bytes;
 }
 // Em cada instante pedido, a cor no alto do vídeo (câmera em tela cheia) e a dos dois lados da faixa branca.
 async function quadros(p, bytes, instantes){

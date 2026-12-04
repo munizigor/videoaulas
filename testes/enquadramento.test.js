@@ -2,7 +2,7 @@
 // cheia), o detector de rosto não é baixado, e o recorte de fundo continua usando o MediaPipe.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { servir, abrir } = require('./apoio');
+const { servir, abrir, salvarDaPrevia } = require('./apoio');
 const fs = require('node:fs');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
@@ -36,8 +36,8 @@ async function gravarSegundos(p, s){
   await p.keyboard.press('g');
   await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
   await p.waitForTimeout(s * 1000);
-  const baixou = p.waitForEvent('download', { timeout: 30000 }); await p.keyboard.press('g');
-  return fs.readFileSync(await (await baixou).path());
+  await p.keyboard.press('g');
+  return (await salvarDaPrevia(p)).bytes;
 }
 // Em cada instante, o vermelho e o verde do degradê no primeiro ponto da câmera na coluna do meio do vídeo
 // (onde o recorte começa; as laterais podem ter uma cópia desfocada e parada da imagem inteira), e o
