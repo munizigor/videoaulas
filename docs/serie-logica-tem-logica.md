@@ -45,9 +45,13 @@ Fica em aberto o reel de fim de semana nas semanas pares. Com um reel por quest�
 
 ## Resposta nos comentários (04/12/2026)
 
-O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`; o estouro passou a tomar o vídeo inteiro, com o clarão e o pó de giz chegando às bordas.
+O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`. O estouro toma o vídeo inteiro: o pó de giz e as lascas de papel saem da dinamite em 3D (three.js) e voam em direção à câmera.
 
-As seis questões de Certo ou Errado das semanas 1 e 2 estão juntas nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão ("Questão 1 de 6" a "6 de 6"), no quadro-branco. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
+Esse modelo é só de Reels. Cada questão é publicada como reel, com a legenda pedindo C ou E nos comentários e o gabarito no comentário fixado, e depois o reel é compartilhado no Story. Não há story separado com a pergunta.
+
+O texto do quadro leva só a banca, o órgão e o ano no título e o enunciado embaixo, sem "Questão 1 de 6". O cabeçalho com a disciplina e a página ("Lógica Tem Lógica · 1/6") fica desligado por padrão; quem quiser marca a opção no balão Aula. O quadro do cartão ficou maior (1000 por 640, em vez de 1200 por 675), para o enunciado ficar legível no celular.
+
+As seis questões de Certo ou Errado das semanas 1 e 2 estão nesse modelo em `docs/serie-logica-tem-logica/seis-questoes.json`, uma cena por questão, no quadro-branco. Cada cena traz o campo `gabarito`, que o quadro ignora, com o texto do comentário fixado. Cada cena vira um reel: gravar do começo da cena até o fim do estouro.
 
 ## O que saiu do grill (03/12/2026)
 

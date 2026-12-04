@@ -30,9 +30,9 @@ const avancar = async p => { await p.keyboard.press('ArrowRight'); await p.waitF
 const voltar = async p => { await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(80); };
 
 // Regiões em coordenadas do vídeo (1080 x 1920 no 9:16), a partir do cartão na posição padrão
-// (topo a 36% da altura, 950 de largura): a dinamite, fora do cartão, embaixo à direita; o meio do
+// (topo a 33% da altura, 950 de largura): a dinamite, fora do cartão, embaixo à direita; o meio do
 // cartão, onde a resposta aparece; e o começo das linhas do enunciado, à esquerda.
-const K = { x: 65, y: 1920 * .36, w: 950, h: 950 * 675 / 1200 };
+const K = { x: 65, y: 1920 * .33, w: 950, h: 950 * 640 / 1000 };
 const R = {
   din: { x: K.x + K.w - 190, y: K.y + K.h + 5, w: 200, h: 240 },
   meio: { x: K.x + K.w * .38, y: K.y + K.h * .48, w: K.w * .24, h: K.h * .24 },
@@ -108,6 +108,28 @@ test('no cartão, o estouro cobre o vídeo inteiro, até o canto oposto ao da di
     await p.waitForFunction(cantoPintado, null, { timeout: SEG * 1000 + 1500, polling: 30 });
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
+});
+
+// Os efeitos usam o three.js (04/12/2026): ele carrega quando a cena tem dinamite e desenha o estouro.
+// Sem internet para a CDN, o estouro continua, no desenho 2D, e sem erro.
+test('o estouro usa o three.js, e sem a CDN volta ao desenho 2D sem erro', async () => {
+  for (const semRede of [false, true]){
+    const app = await abrir(srv.url, { largura: 600, altura: 1100, preparar: semRede ? pg => pg.context().route(/three@/, r => r.abort()) : null });
+    try {
+      const p = app.pagina;
+      await carregar(p, SO_DINAMITE);
+      await p.keyboard.press('a'); await p.waitForTimeout(600);
+      await modoCartao(p);
+      await p.waitForTimeout(1500); // a cena com dinamite já pede o three.js, antes de o pavio acender
+      assert.strictEqual(await p.evaluate(() => document.body.dataset.efeitos || ''), semRede ? '' : '3d', semRede ? 'sem a CDN não há 3D' : 'o three.js deveria ter carregado');
+      await avancar(p); // acende o pavio
+      await p.waitForTimeout(SEG * 1000 + 250);
+      const pintado = await p.evaluate(() => { const c = document.querySelector('#cDin'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n / (d.length / 4); });
+      assert.ok(pintado > .002, `o estouro deveria estar desenhado (${semRede ? '2D' : '3D'}): ${pintado}`);
+      assert.deepStrictEqual(app.erros, []);
+    } finally { await app.fechar(); }
+  }
 });
 
 test('voltar um passo durante o pavio ou depois do estouro restaura a cena', async () => {

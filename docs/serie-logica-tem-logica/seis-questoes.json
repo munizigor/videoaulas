@@ -1,6 +1,6 @@
 {
   "meta": {
-    "titulo": "Seis questões, resposta nos comentários",
+    "titulo": "Resposta nos comentários",
     "disciplina": "Lógica Tem Lógica",
     "formato": "9:16",
     "tema": "quadro-branco"
@@ -8,7 +8,7 @@
   "cenas": [
     {
       "id": "questao-1",
-      "titulo": "Questão 1 de 6 · CEBRASPE · MPOG · 2015",
+      "titulo": "CEBRASPE · MPOG · 2015",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "Leia comigo e repare numa palavra só. Ela decide a questão. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
@@ -29,7 +29,7 @@
     },
     {
       "id": "questao-2",
-      "titulo": "Questão 2 de 6 · CEBRASPE · TCE-RN · 2026",
+      "titulo": "CEBRASPE · TCE-RN · 2026",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "Na anterior, o qualquer derrubou a questão. Será que aqui derruba de novo? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
@@ -50,7 +50,7 @@
     },
     {
       "id": "questao-3",
-      "titulo": "Questão 3 de 6 · VUNESP · São José dos Campos · 2017",
+      "titulo": "VUNESP · São José dos Campos · 2017",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "Aqui o truque está numa negação. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
@@ -71,7 +71,7 @@
     },
     {
       "id": "questao-4",
-      "titulo": "Questão 4 de 6 · CEBRASPE · SEBRAE · 2024",
+      "titulo": "CEBRASPE · SEBRAE · 2024",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "De novo o qualquer. Repare onde ele está. Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
@@ -92,7 +92,7 @@
     },
     {
       "id": "questao-5",
-      "titulo": "Questão 5 de 6 · CEBRASPE · SERES-PE · 2022",
+      "titulo": "CEBRASPE · SERES-PE · 2022",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "Tem um somente aqui. Somente é sempre errado? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
@@ -113,7 +113,7 @@
     },
     {
       "id": "questao-6",
-      "titulo": "Questão 6 de 6 · FCC · SEAD-PI · 2024",
+      "titulo": "FCC · SEAD-PI · 2024",
       "cor_titulo": "azul",
       "layout": "lista",
       "fala": "Para fechar, um apenas. O que ficou de fora da lista? Responda antes de explodir: certo ou errado? A resposta está nos comentários.",
