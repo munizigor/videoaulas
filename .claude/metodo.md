@@ -15,7 +15,7 @@ O dono do projeto é o Navegador: decide a direção, a prioridade e o aceite. O
 1. **Problema.** Antes de propor qualquer solução, o Piloto reformula o problema com as próprias palavras e confirma: o que acontece, com quem, a evidência, a causa provável e como saberemos que melhorou. Ambiguidade vira pergunta, no máximo três por vez, as mais críticas primeiro. Se o Navegador apontar uma pasta ou documentos, o Piloto lê tudo com esse objetivo e faz uma síntese própria, não um resumo. O registro fica no documento de negócio (na ficha; por padrão `docs/negocio.md`): o problema em uma página, a tese, as hipóteses, os resultados que importam e como medi-los, e as decisões tomadas com data. **Trava:** o Navegador aprova o problema.
 2. **Descoberta**, quando a solução não é clara: `/descoberta` (Design Thinking). Quando a dor está no processo de trabalho e não na ferramenta: `/processo` (mapa decisório AS-IS e TO-BE). O que sai daqui vira cartão.
 3. **Backlog.** `/demanda` transforma ideia, pedido ou relato em cartão: uma issue do GitHub no quadro do Projects, com valor, hipótese mensurável e critérios de aceite. O quadro é o único lugar do plano; não existe lista de tarefas em arquivo.
-4. **Entrega.** `/desenvolver` leva o cartão até o PR: plano aprovado, testes guiados pelos critérios de aceite, CI verde, merge do Navegador.
+4. **Entrega.** `/desenvolver` leva o cartão até o PR: plano aprovado, testes guiados pelos critérios de aceite, revisão de usabilidade (`/usabilidade`) quando o cartão cria ou muda muito o que a pessoa usa, conferência de segurança (`/seguranca`) quando ele toca dado, login, dinheiro ou acesso, CI verde, merge do Navegador.
 5. **Validação.** Depois do merge, no prazo que o cartão prometeu, confere-se o indicador da hipótese. O resultado (confirmada, refutada ou inconclusiva) volta ao documento de negócio e pode virar cartão novo. Hipótese refutada não é fracasso: é aprendizado barato.
 
 Correção pequena e óbvia (cabe numa frase, toca um ou dois arquivos) pula a descoberta e o plano longo, mas não o cartão nem os testes.
@@ -28,7 +28,7 @@ O workflow "Quadro" cria as etiquetas que faltarem, põe `status:ideias` no cart
 
 **Definição de Preparado** (para um cartão entrar em desenvolvimento): tem problema, valor e critérios de aceite verificáveis; na frente `produto`, diz como saberemos que funcionou (indicador, valor esperado e prazo, ou o sinal qualitativo e quem o observa) ou traz "sem hipótese mensurável" com o porquê; tem tamanho P ou M; as dependências estão resolvidas e não tem a etiqueta `bloqueado`.
 
-**Definição de Pronto:** critérios de aceite cobertos por testes que já falharam uma vez; a bateria inteira passando, no computador e no CI; documentação e orientações ao usuário que a mudança toca atualizadas no mesmo PR; PR com "Closes #n"; merge feito pelo Navegador e a mudança conferida no ar.
+**Definição de Pronto:** critérios de aceite cobertos por testes que já falharam uma vez; a bateria inteira passando, no computador e no CI; em tela ou fluxo novo, ou muito mudado, a revisão de usabilidade feita e nada do que a `/usabilidade` trata como bloqueio em aberto; no cartão com a seção "Risco", cada linha provada e nada do que a `/seguranca` trata como bloqueio em aberto; documentação e orientações ao usuário que a mudança toca atualizadas no mesmo PR; PR com "Closes #n"; merge feito pelo Navegador e a mudança conferida no ar.
 
 ## Travas humanas
 
@@ -37,9 +37,20 @@ O Piloto para e espera o ok só onde há decisão de verdade:
 - o problema, antes da primeira proposta de solução;
 - o plano de cada cartão, antes da primeira linha de código;
 - toda escrita fora do repositório (banco, API, configuração de serviço, mensagem a terceiros): mostrar o que vai rodar e esperar o ok, a cada vez. Leituras rodam direto;
-- o merge na branch principal, que é sempre do Navegador.
+- o merge na branch principal, que é sempre do Navegador;
+- a ação que nenhuma ferramenta da sessão executa (publicar numa rede, enviar por um canal sem conector, pagar): vira um passo do Navegador, escrito no plano. Não se entrega a um subagente nem se relata como feita.
 
 Fora disso, o Piloto segue sem pedir: cria a branch, faz os commits, faz o push da branch e abre o PR quando a bateria passa. Até a trava do plano, só lê e escreve os registros do próprio ciclo (documento de negócio, descoberta, processo, cartões).
+
+## Delegação
+
+O padrão é a sessão principal fazer o trabalho. Abrir um subagente custa: ele só sabe o que está na instrução, devolve um resumo e não o raciocínio, e cada repasse é um lugar onde uma decisão se perde. Antes de delegar, o Piloto faz o teste, e só delega se ao menos uma resposta for sim:
+
+1. As partes rodam ao mesmo tempo, sem uma esperar a outra?
+2. O trabalho é de leitura (buscar, varrer, comparar), e não de escrita?
+3. A separação dá uma garantia que não existe de outro jeito: um artefato que se confere sozinho, um contexto que não se suja com uma leitura grande, ou uma leitura de quem não viu a construção?
+
+Uma fila de escrita, em que cada passo depende do anterior, fica na sessão. A revisão do PR passa pela terceira pergunta e por isso é sempre de outro agente. Quem coordena é a sessão principal: subagente não dispara subagente. A instrução fica de pé sozinha, com o cartão, os critérios de aceite, o trecho do plano e os arquivos.
 
 ## Git e entrega
 
@@ -56,7 +67,9 @@ Fora disso, o Piloto segue sem pedir: cria a branch, faz os commits, faz o push 
 - Teste que só passa na segunda tentativa é instabilidade, e a causa precisa ser achada.
 - Ao relatar, colar a saída real. Se falhou, dizer que falhou.
 
-## Segredos
+## Segurança
+
+O risco se trata em dois momentos de cada cartão, pela `/seguranca`: ao escrever o cartão, a seção "Risco" diz o que pode dar errado e a prova de que não acontece; antes do PR, cada linha é conferida contra o que foi feito. Vale para o cartão que toca dado de pessoa, login, dinheiro, regra de acesso, entrada de fora, serviço externo ou segredo. O que é do projeto (onde mora a regra de acesso, o que nunca vai ao ar, as ferramentas de verificação e a verificação regular do sistema inteiro) fica na linha "Segurança" da ficha.
 
 Nenhum segredo no repositório. O `.env.example` lista os nomes das variáveis, sem valores; no computador os valores ficam no `.env`, fora do Git; na nuvem, como segredos do ambiente. Nunca colar segredo no chat.
 

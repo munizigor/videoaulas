@@ -5,6 +5,8 @@ description: Transforma uma ideia, um pedido ou um relato solto (texto, áudio t
 
 # /demanda: da ideia ao item do Product Backlog
 
+> Se o projeto não tiver `.claude/metodo.md` (método instalado como plugin), o contrato está na skill `metodo`.
+
 Quem chama a skill traz uma ideia em qualquer forma. O trabalho é transformá-la num item do Product Backlog pronto para o refinamento: claro, ligado ao porquê do negócio, com critérios de aceite verificáveis e as etiquetas do quadro. As regras gerais estão em `.claude/metodo.md`; o que é deste projeto (documento de negócio, resultados, fases, onde se mede o uso, onde ficam os testes, regras de marca) está na "Ficha do método" do `CLAUDE.md`. Leia os dois antes de começar.
 
 ## Princípios do Scrum que esta skill segue
@@ -30,7 +32,9 @@ Se o problema ainda não está claro, ou se há várias soluções possíveis e 
 - Diga a qual resultado o item serve e a qual hipótese, decisão ou cartão ele se liga. Se não servir a nenhum, avise e pergunte se é para registrar mesmo assim. O que só deixa mais bonito, sem mexer em nenhum resultado, vai para a fase mais tardia da ficha.
 - Separe necessidade de preferência. Pergunte se o pedido atende a todos os que usam o sistema ou é gosto de quem pediu. Se for necessidade, a mudança vale para todos. Se for preferência, não mude o padrão de todos: veja se o que já existe atende (e diga como), ou proponha a personalização mínima, aplicando a outros casos uma escolha que já exista antes de criar uma nova, e só até onde personalizar faz sentido. Diga no cartão qual dos dois casos é e ponha no "Fora do escopo" o que ficou de fora.
 - Aplique as regras próprias do projeto que a ficha listar para cartões (marca, design system, público).
+- Veja se o item toca dado de pessoa, login, dinheiro, regra de acesso, arquivo ou texto que vem de fora, serviço externo ou segredo. Se tocar, rode o modo 1 da `/seguranca` e leve o resultado para a seção "Risco" do item. Se não tocar, a seção não entra.
 - Quando a demanda for uma escolha de negócio a fazer (preço, contrato, quem paga), o item é uma decisão: etiqueta `decisão`, frente `negócio`, e o corpo lista as opções e o que falta saber para decidir.
+- Pergunte onde termina a entrega e quem consome o que ela produz. Um item que gera o arquivo e para um passo antes do objetivo (publicar, enviar, subir, avisar alguém) passa em todos os critérios e deixa a pessoa na mão. Se o último passo é de alguém, diga quem; se nenhuma ferramenta o executa, ele é passo do Navegador (método, "Travas humanas"), e o cartão diz isso.
 - Escolha como saberemos que funcionou. A métrica sai, de preferência, de um indicador do documento de negócio ou dos dados de uso que a ficha aponta. Se a métrica depender de algo que ainda não é registrado, diga isso no cartão e inclua nos critérios de aceite registrar o que falta. Sem medida possível, use um sinal qualitativo e diga quem o observa.
 
 ### 3. Escrever o item
@@ -46,11 +50,15 @@ Título curto, no infinitivo ou como resultado, sem prefixo de tipo. Corpo nesta
 
 **Proposta.** <O que fazer, como sugestão aberta ao refinamento. Pode ter uma lista curta.>
 
+**Depois da entrega.** <Quem usa o que o item produz e qual é o passo seguinte (publicar, enviar, subir), com quem o faz. Omitir quando a entrega já é o fim, como numa tela que a pessoa usa direto.>
+
 **Fora do escopo.** <O que este item não faz, para não crescer no meio do caminho. Omitir se não houver nada a dizer.>
 
 **Critérios de aceite.**
 - <Comportamento verificável, que vira teste no lugar que a ficha indica.>
 - <...>
+
+**Risco.** <Só quando o item toca dado, login, dinheiro, acesso, entrada de fora, serviço externo ou segredo: o que pode dar errado e a prova de que não acontece, uma linha para cada, como a `/seguranca` descreve.>
 
 **Dependências.** <Cartões ou decisões de que depende, com #n. Omitir se não houver.>
 
