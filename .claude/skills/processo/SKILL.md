@@ -5,6 +5,8 @@ description: Modo processo, para quando a dor está no processo de trabalho e n�
 
 # /processo: mapa decisório AS-IS e TO-BE
 
+> Se o projeto não tiver `.claude/metodo.md` (método instalado como plugin), o contrato está na skill `metodo`.
+
 Entender **como o trabalho é decidido hoje** e redesenhá-lo, antes de decidir se a solução é software. Pressupõe o passo "Problema" do método cumprido: o problema aprovado no documento de negócio (ficha do `CLAUDE.md`). Até o TO-BE aprovado, o Piloto só lê e escreve o registro do processo.
 
 São mapas **decisórios**, não fluxogramas de tarefa: o objeto é *onde alguém decide algo*, quem decide, com base em quê e o que muda em cada ramo. Tarefa executória entra só como consequência de um nó. **Nunca entregue os dois mapas de uma vez:** TO-BE sobre AS-IS não validado propaga erro.

@@ -5,6 +5,8 @@ description: Modo descoberta (Design Thinking), para quando o problema está ent
 
 # /descoberta: qual solução construir
 
+> Se o projeto não tiver `.claude/metodo.md` (método instalado como plugin), o contrato está na skill `metodo`.
+
 Processo para descobrir **qual** solução construir, antes do backlog. Pressupõe o passo "Problema" do método cumprido: o problema está aprovado no documento de negócio (ficha do `CLAUDE.md`); o que falta é a solução. Até o gate final, o Piloto só lê e escreve o registro da descoberta e os protótipos descartáveis da Etapa 4.
 
 ## Quando usar e quando não usar
@@ -37,8 +39,8 @@ O registro fica em `docs/descoberta-<tema>.md`, atualizado ao fim de cada etapa 
 
 ## Etapa 3: Idear
 
-- O Piloto propõe de 5 a 8 conceitos de solução genuinamente distintos, uma frase cada, incluindo um conservador, um radical e um sem tecnologia nova (só mudança de processo ou de comportamento). O Navegador acrescenta os dele.
-- Sem julgamento durante a geração. Depois, avaliar juntos: impacto na dor, esforço e risco. O Navegador escolhe um ou dois conceitos para prototipar.
+- O Piloto propõe de 5 a 8 conceitos de solução genuinamente distintos, uma frase cada, incluindo um conservador, um radical e um sem tecnologia nova (só mudança de processo ou de comportamento). O Navegador acrescenta os dele. Todos saem no mesmo tamanho e com os mesmos campos, inclusive o mais simples: se um conceito vem detalhado e outro numa frase solta, a escolha vai para o detalhado, e não para o melhor.
+- Sem julgamento durante a geração. Depois, avaliar juntos: impacto na dor, esforço e risco, na mesma tabela para todos. O Navegador escolhe um ou dois conceitos para prototipar.
 - **Gate:** conceitos escolhidos.
 
 ## Etapa 4: Prototipar
