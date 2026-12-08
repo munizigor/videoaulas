@@ -5,7 +5,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
-const { servir, abrir, gravar, corDaTela, duracaoMvhd, salvarDaPrevia } = require('./apoio');
+const { servir, abrir, gravar, corDaTela, duracaoMvhd, salvarDaPrevia, pngSolido, fazerZip, abrirArquivo, pixelsMagenta } = require('./apoio');
 
 let srv; before(async () => { srv = await servir(); }); after(() => srv.fechar());
 
@@ -187,6 +187,33 @@ test('controle remoto: no celular em pé, o passo e o total cabem na barra da me
     await m.waitForFunction(() => /Cena 1\/\d+ · 1\/\d+$/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
     const corte = await m.evaluate(() => { const e = document.querySelector('#status'); return e.scrollWidth - e.clientWidth; });
     assert.ok(corte <= 1, `o status da mesa não pode ser cortado (${corte} px a mais): ${await m.textContent('#status')}`);
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});
+
+// #74: a imagem da aula aberta pelo .zip no quadro chega à mesa pelo canal de dados, em pedaços.
+// O PNG tem ruído para passar de um pedaço e provar que a mesa remonta a figura inteira.
+test('a imagem da aula do .zip aparece também na mesa', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    const aula = { meta: { titulo: 'Aula com imagem' }, cenas: [{ id: 'figura', titulo: 'Olhe a figura', passos: [{ tipo: 'item', texto: 'Antes da figura.' }, { tipo: 'imagem', arquivo: 'imagens/figura.png', alt: 'Um quadrado magenta' }] }] };
+    const png = pngSolido(400, 300, [235, 30, 235], { ruido: 40 });
+    assert.ok(png.length > 48000, `o PNG de teste precisa passar de um pedaço (${png.length} bytes)`);
+    await abrirArquivo(q, 'aula.zip', fazerZip({ 'aula.json': JSON.stringify(aula), 'imagens/figura.png': png }));
+    await m.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Aula com imagem', null, { timeout: 10000 });
+    for (let i = 0; i < 2; i++){ await q.keyboard.press('ArrowRight'); await q.waitForTimeout(700); }
+    await m.waitForFunction(() => /2\/2/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    let n = 0; for (let t = 0; t < 20 && n <= 5000; t++){ await m.waitForTimeout(300); n = await pixelsMagenta(m); }
+    assert.ok(n > 5000, `a imagem não apareceu na mesa (${n} pixels)`);
+    assert.ok(await pixelsMagenta(q) > 5000, 'a imagem não apareceu no quadro');
+    // a aula seguinte, num .json solto que pede o mesmo nome de figura, mostra a moldura também na mesa
+    await abrirArquivo(q, 'aula.json', Buffer.from(JSON.stringify({ ...aula, meta: { titulo: 'Sem a figura' } })));
+    await m.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Sem a figura', null, { timeout: 10000 });
+    for (let i = 0; i < 2; i++){ await q.keyboard.press('ArrowRight'); await q.waitForTimeout(700); }
+    await m.waitForFunction(() => /2\/2/.test(document.querySelector('#status').textContent), null, { timeout: 5000 });
+    await m.waitForTimeout(1200);
+    assert.strictEqual(await pixelsMagenta(m), 0, 'a figura da aula anterior ficou na mesa');
     assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
   } finally { await par.fechar(); }
 });

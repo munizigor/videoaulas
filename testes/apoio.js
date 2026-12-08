@@ -103,4 +103,48 @@ function duracaoMvhd(buf){
   return dur / escala;
 }
 
-module.exports = { servir, abrir, gravar, salvarDaPrevia, corDaTela, caixasMp4, duracaoMvhd };
+// Aula em .zip (#74): os testes montam o zip e as imagens na hora, sem arquivo binário no repositório.
+const zlib = require('node:zlib');
+// PNG de uma cor só, w x h, montado à mão (assinatura, IHDR, IDAT e IEND).
+// ruido varia um pouco cada pixel em volta da cor, para o PNG não comprimir e ficar grande.
+function pngSolido(w, h, [r, g, b], { ruido = 0 } = {}){
+  const bloco = (tipo, dados) => { const t = Buffer.from(tipo, 'latin1'), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+    len.writeUInt32BE(dados.length); crc.writeUInt32BE(zlib.crc32(Buffer.concat([t, dados])) >>> 0); return Buffer.concat([len, t, dados, crc]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const linha = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++){ linha[1 + x * 3] = r; linha[2 + x * 3] = g; linha[3 + x * 3] = b; }
+  const varia = v => Math.max(0, Math.min(255, v + Math.round((Math.random() - .5) * ruido)));
+  const cru = Buffer.concat(Array.from({ length: h }, () => { if (!ruido) return linha; const l = Buffer.from(linha); for (let i = 1; i < l.length; i++) l[i] = varia(l[i]); return l; }));
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), bloco('IHDR', ihdr), bloco('IDAT', zlib.deflateSync(cru)), bloco('IEND', Buffer.alloc(0))]);
+}
+// Zip com os arquivos dados ({ nome: Buffer ou texto }), comprimidos (deflate). tamanhoFalso declara
+// no índice um tamanho descompactado menor que o real, como um zip feito para estourar a memória.
+function fazerZip(arquivos, { tamanhoFalso = null } = {}){
+  const locais = [], centrais = []; let off = 0;
+  for (const [nome, conteudo] of Object.entries(arquivos)){
+    const dados = Buffer.isBuffer(conteudo) ? conteudo : Buffer.from(String(conteudo)), comp = zlib.deflateRawSync(dados), n = Buffer.from(nome);
+    const crc = zlib.crc32(dados) >>> 0, tam = tamanhoFalso ?? dados.length;
+    const loc = Buffer.alloc(30); loc.writeUInt32LE(0x04034b50, 0); loc.writeUInt16LE(20, 4); loc.writeUInt16LE(8, 8);
+    loc.writeUInt32LE(crc, 14); loc.writeUInt32LE(comp.length, 18); loc.writeUInt32LE(tam, 22); loc.writeUInt16LE(n.length, 26);
+    const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6); cen.writeUInt16LE(8, 10);
+    cen.writeUInt32LE(crc, 16); cen.writeUInt32LE(comp.length, 20); cen.writeUInt32LE(tam, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(off, 42);
+    locais.push(loc, n, comp); centrais.push(cen, n); off += 30 + n.length + comp.length;
+  }
+  const cd = Buffer.concat(centrais), fim = Buffer.alloc(22); fim.writeUInt32LE(0x06054b50, 0);
+  fim.writeUInt16LE(centrais.length / 2, 8); fim.writeUInt16LE(centrais.length / 2, 10); fim.writeUInt32LE(cd.length, 12); fim.writeUInt32LE(off, 16);
+  return Buffer.concat([...locais, cd, fim]);
+}
+// Abre um arquivo no quadro pelo botão de aula, como o professor.
+// O Playwright não passa buffer acima de 50 MB; o arquivo grande vai por um arquivo temporário.
+async function abrirArquivo(pagina, nome, buffer){
+  if (buffer.length <= 40 * 1048576) return pagina.setInputFiles('#file', { name: nome, mimeType: nome.endsWith('.zip') ? 'application/zip' : 'application/json', buffer });
+  const pasta = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'quadro-')), arq = path.join(pasta, nome);
+  fs.writeFileSync(arq, buffer);
+  try { await pagina.setInputFiles('#file', arq); } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
+}
+// Quantos pixels do canvas do quadro têm a cor magenta das imagens de teste.
+async function pixelsMagenta(pagina){
+  return pagina.evaluate(() => { const c = document.querySelector('#cMain'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 70 && d[i + 2] > 200) n++; return n; });
+}
+
+module.exports = { servir, abrir, gravar, salvarDaPrevia, corDaTela, caixasMp4, duracaoMvhd, pngSolido, fazerZip, abrirArquivo, pixelsMagenta };
