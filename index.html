@@ -2710,17 +2710,17 @@ const Mesa = {
     if (ps !== this.enviado.passo){ this.enviado.passo = ps; this.enviar({ t: 'passo', cena: app.scene, p: app.p, resumo: app.resumo }); }
   },
   // As figuras vão à mesa em pedaços, depois do estado: o canal não leva mensagem grande, e a mesa
-  // mostra a moldura até a figura chegar. A fila do canal é esvaziada antes de cada pedaço.
+  // mostra a moldura até a figura chegar. A fila do canal fica curta, para o aviso de passo, que vai
+  // pelo mesmo canal, não esperar a figura inteira; cada pedaço vira base64 só na hora de sair.
   async enviarImagens(ver){
-    const PEDACO = 48000, dc = this.dc, vale = () => ver === aulaVer && this.dc === dc && this.conectada(); // uma reconexão começa outro envio
+    const BYTES = 36000, dc = this.dc, vale = () => ver === aulaVer && this.dc === dc && this.conectada(); // uma reconexão começa outro envio
     for (const [nome, blob] of Imagens.blobs){
-      const u = new Uint8Array(await blob.arrayBuffer()); let b64 = '';
-      for (let i = 0; i < u.length; i += 0x8000) b64 += String.fromCharCode(...u.subarray(i, i + 0x8000));
-      b64 = btoa(b64); const n = Math.max(1, Math.ceil(b64.length / PEDACO));
+      const u = new Uint8Array(await blob.arrayBuffer()), n = Math.max(1, Math.ceil(u.length / BYTES));
       for (let i = 0; i < n; i++){
         if (!vale()) return;
-        if (dc.bufferedAmount > (1 << 20)) await new Promise(ok => { dc.bufferedAmountLowThreshold = 1 << 18; dc.onbufferedamountlow = () => { dc.onbufferedamountlow = null; ok(); }; dc.addEventListener('close', ok, { once: true }); });
-        this.enviar({ t: 'img', nome, i, n, d: b64.slice(i * PEDACO, (i + 1) * PEDACO) });
+        if (dc.bufferedAmount > 96000) await new Promise(ok => { dc.bufferedAmountLowThreshold = 32000; dc.onbufferedamountlow = () => { dc.onbufferedamountlow = null; ok(); }; dc.addEventListener('close', ok, { once: true }); });
+        if (!vale()) return;
+        this.enviar({ t: 'img', nome, i, n, d: btoa(String.fromCharCode(...u.subarray(i * BYTES, (i + 1) * BYTES))) });
       }
     }
     if (vale()) this.enviar({ t: 'img-fim', nomes: [...Imagens.blobs.keys()] });
@@ -2979,7 +2979,9 @@ function readFile(file){
 const ZIP_LIMITES = { total: 50 * 1024 * 1024, imagem: 10 * 1024 * 1024, aula: 2 * 1024 * 1024, arquivos: 300 };
 const MB = n => Math.round(n / 1048576) + ' MB';
 // O JSON editado é a mesma aula quando o título não mudou: aí as figuras dela continuam valendo.
-const mesmaAula = t => { try { return !!app.lesson && JSON.parse(t).meta.titulo === app.lesson.meta.titulo; } catch (_){ return false; } };
+// A aula aberta de um .zip ganha uma marca (meta.pacote), guardada com as figuras. O JSON editado é a
+// mesma aula quando traz a mesma marca, mesmo com outro título; aula colada sem ela não herda figura.
+const mesmaAula = t => { try { const k = JSON.parse(t).meta.pacote; return !!k && !!app.lesson && k === app.lesson.meta.pacote; } catch (_){ return false; } };
 const passosDeImagem = json => (json.cenas || []).flatMap(c => (c && Array.isArray(c.passos) ? c.passos : []).filter(s => s && s.tipo === 'imagem'));
 function lerZip(buf){
   const dv = new DataView(buf), u8 = new Uint8Array(buf);
@@ -3003,8 +3005,10 @@ function lerZip(buf){
   async function extrair(e, limite){
     if (e.flags & 1) throw new Error(`"${e.nome}" está protegido por senha.`);
     if (e.tam > limite) throw new Error(`"${e.nome}" tem ${MB(e.tam)}; o limite é ${MB(limite)}.`);
-    if (dv.getUint32(e.loc, true) !== 0x04034b50) throw new Error(`"${e.nome}" está corrompido no .zip.`);
-    const ini = e.loc + 30 + dv.getUint16(e.loc + 26, true) + dv.getUint16(e.loc + 28, true), dados = u8.subarray(ini, ini + e.comp);
+    if (e.loc + 30 > buf.byteLength || dv.getUint32(e.loc, true) !== 0x04034b50) throw new Error(`o .zip está corrompido ("${e.nome}" não está onde o índice diz).`);
+    const ini = e.loc + 30 + dv.getUint16(e.loc + 26, true) + dv.getUint16(e.loc + 28, true);
+    if (ini + e.comp > buf.byteLength) throw new Error(`o .zip está corrompido ("${e.nome}" passa do fim do arquivo).`);
+    const dados = u8.subarray(ini, ini + e.comp);
     if (e.metodo === 0){ if (dados.length > limite) throw new Error(`"${e.nome}" passa do limite de ${MB(limite)}.`); return dados.slice(); }
     if (e.metodo !== 8) throw new Error(`"${e.nome}" usa uma compressão que o quadro não abre.`);
     const leitor = new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), partes = []; let n = 0;
@@ -3017,6 +3021,30 @@ function lerZip(buf){
   }
   return { entradas, extrair };
 }
+const IMAGEM_MAX_PIXELS = 40e6;
+// Largura e altura lidas do cabeçalho do PNG, do JPEG ou do WebP, sem decodificar; null se não achar.
+function medidasDaImagem(u){
+  const be16 = i => u[i] << 8 | u[i + 1], le = (i, k) => { let v = 0; for (let j = k - 1; j >= 0; j--) v = v * 256 + u[i + j]; return v; };
+  const tipo = tipoDaImagem(u);
+  if (tipo === 'image/png' && u.length >= 24) return { w: be16(16) * 65536 + be16(18), h: be16(20) * 65536 + be16(22) };
+  if (tipo === 'image/jpeg'){
+    for (let i = 2; i + 9 < u.length;){
+      if (u[i] !== 0xff){ i++; continue; }
+      const m = u[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: be16(i + 7), h: be16(i + 5) };
+      if (m === 0xff){ i++; continue; }
+      i += (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) ? 2 : 2 + be16(i + 2);
+    }
+    return null;
+  }
+  if (tipo === 'image/webp' && u.length >= 30){
+    const c = String.fromCharCode(...u.subarray(12, 16));
+    if (c === 'VP8 ') return { w: le(26, 2) & 0x3fff, h: le(28, 2) & 0x3fff };
+    if (c === 'VP8L') return { w: 1 + (((u[22] & 0x3f) << 8) | u[21]), h: 1 + (((u[24] & 0x0f) << 10) | (u[23] << 2) | ((u[22] & 0xc0) >> 6)) };
+    if (c === 'VP8X') return { w: 1 + le(24, 3), h: 1 + le(27, 3) };
+  }
+  return null;
+}
 function tipoDaImagem(b){
   if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
@@ -3024,6 +3052,7 @@ function tipoDaImagem(b){
   return null;
 }
 async function carregarZip(file){
+  if (typeof DecompressionStream === 'undefined') throw new Error('este navegador não abre .zip. Atualize o navegador, ou abra a aula no Chrome.');
   if (file.size > ZIP_LIMITES.total) throw new Error(`o .zip tem ${MB(file.size)}; o limite é ${MB(ZIP_LIMITES.total)}.`);
   const z = lerZip(await file.arrayBuffer()), todos = [...z.entradas.keys()].filter(n => !n.startsWith('__MACOSX/') && !n.endsWith('/'));
   // o aula.json na raiz; se o zip guardou tudo numa pasta (como o Mac faz), dentro dela
@@ -3050,6 +3079,7 @@ async function carregarZip(file){
     blobs.set(nome, new Blob([bytes], { type: tipo }));
   }
   await Imagens.definir(blobs); // decodifica todas antes; se uma falhar, a aula anterior fica
+  json.meta = { ...(json.meta || {}), pacote: Math.random().toString(36).slice(2, 10) };
   loadLesson(json, false, { manterImagens: true }); Imagens.guardar();
 }
 
@@ -3059,6 +3089,12 @@ const Imagens = {
   mapa: new Map(), blobs: new Map(),
   get(nome){ return this.mapa.get(nome) || null; },
   async definir(blobs){
+    // Antes de decodificar, as medidas do cabeçalho: uma imagem pequena no arquivo pode pedir gigabytes
+    // de memória decodificada e fechar a aba. Acima do limite, recusa.
+    for (const [n, b] of blobs){
+      const m = medidasDaImagem(new Uint8Array(await b.slice(0, 1 << 20).arrayBuffer()));
+      if (m && m.w * m.h > IMAGEM_MAX_PIXELS) throw new Error(`"${n}" tem ${m.w} x ${m.h} pixels; o limite é de 40 milhões de pixels, como 8000 x 5000.`);
+    }
     const novo = new Map();
     try { for (const [n, b] of blobs) novo.set(n, await createImageBitmap(b)); }
     catch (_){ for (const bm of novo.values()) bm.close && bm.close(); throw new Error('uma das imagens do .zip não pôde ser lida.'); }
@@ -3073,14 +3109,15 @@ const Imagens = {
   async guardar(){
     if (Mesa.ehMesa() || !window.indexedDB) return;
     try { const db = await this.banco(), tx = db.transaction('imagens', 'readwrite');
-      tx.objectStore('imagens').put(Object.fromEntries(this.blobs), 'atual'); await new Promise(ok => { tx.oncomplete = tx.onerror = ok; }); db.close(); } catch (_){}
+      tx.objectStore('imagens').put({ pacote: (app.lesson && app.lesson.meta.pacote) || '', blobs: Object.fromEntries(this.blobs) }, 'atual'); await new Promise(ok => { tx.oncomplete = tx.onerror = ok; }); db.close(); } catch (_){}
   },
   async restaurar(){
     if (!window.indexedDB) return;
     const ver = aulaVer; // se outra aula entrar enquanto o aparelho lê, as figuras guardadas não valem mais
     try { const db = await this.banco(), r = db.transaction('imagens').objectStore('imagens').get('atual');
       const v = await new Promise(ok => { r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); db.close();
-      if (ver === aulaVer && v && typeof v === 'object') { await this.definir(new Map(Object.entries(v))); updateUI(); } } catch (_){}
+      const k = app.lesson && app.lesson.meta.pacote; // só as figuras guardadas com esta mesma aula
+      if (ver === aulaVer && k && v && v.pacote === k && v.blobs) { await this.definir(new Map(Object.entries(v.blobs))); updateUI(); } } catch (_){}
   }
 };
 const lessonJson = () => JSON.stringify({ meta: { ...app.lesson.meta, formato: app.format, tema: app.theme }, cenas: app.lesson.cenas }, null, 2);
@@ -3093,14 +3130,15 @@ let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora d
 // linhas da faixa; com o roteiro ligado, avançar passa os trechos antes de revelar o passo seguinte.
 const ROTEIRO_CHAVE = 'quadro-aulas:roteiro';
 const roteiro = { ligado: (() => { try { return localStorage.getItem(ROTEIRO_CHAVE) === '1'; } catch (_){ return false; } })(), chave: '', idx: 0, trechos: [], largura: 0, texto: '' };
-const temFala = () => !!app.lesson && app.lesson.cenas.some(c => c.fala || c.passos.some(s => s.fala));
+const temFala = () => !!app.lesson && app.lesson.cenas.some(c => c.fala || c.passos.some(s => s.fala || (s.tipo === 'imagem' && s.alt)));
 const roteiroVisivel = () => roteiro.ligado && temFala() && !Mesa.ehMesa();
 // A fala do momento: a da cena enquanto só o título aparece, depois a do passo revelado por último.
 function falaAtual(){
   if (app.resumo) return { chave: 'resumo', texto: '' };
   const sc = curScene(), L = layoutScene(sc), p = Math.min(app.p, L.actions.length);
   if (p === 0) return { chave: `${app.scene}|abertura`, texto: String(sc.fala || '') };
-  const i = L.actions[p - 1].i; return { chave: `${app.scene}|${i}`, texto: String(sc.passos[i].fala || '') };
+  const i = L.actions[p - 1].i, s = sc.passos[i]; // na imagem sem fala, o texto alternativo lembra o que ela mostra
+  return { chave: `${app.scene}|${i}`, texto: String(s.fala || (s.tipo === 'imagem' && s.alt ? 'Imagem: ' + s.alt : '')) };
 }
 // Divide a fala em trechos de até três linhas, medindo na largura real da faixa.
 function dividirFala(texto){

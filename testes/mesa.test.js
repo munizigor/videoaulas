@@ -217,3 +217,22 @@ test('a imagem da aula do .zip aparece também na mesa', async () => {
     assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
   } finally { await par.fechar(); }
 });
+
+// #77: enquanto uma figura grande vai para a mesa, o passo chega à mesa sem esperar o fim do envio.
+test('o passo chega à mesa enquanto uma figura grande ainda está a caminho', async () => {
+  const par = await parear();
+  try {
+    const q = par.quadro.pagina, m = par.mesa.pagina;
+    const aula = { meta: { titulo: 'Figura grande' }, cenas: [{ id: 'f', titulo: 'Figura', passos: [{ tipo: 'item', texto: 'Um.' }, { tipo: 'item', texto: 'Dois.' }, { tipo: 'imagem', arquivo: 'imagens/grande.png', alt: 'grande' }] }] };
+    const png = pngSolido(1800, 1500, [235, 30, 235], { ruido: 250 });
+    await abrirArquivo(q, 'aula.zip', fazerZip({ 'aula.json': JSON.stringify(aula), 'imagens/grande.png': png }));
+    await m.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Figura grande', null, { timeout: 10000 });
+    const t0 = Date.now();
+    await q.keyboard.press('ArrowRight');
+    await m.waitForFunction(() => /1\/3/.test(document.querySelector('#status').textContent), null, { timeout: 10000 });
+    const ms = Date.now() - t0;
+    console.log(`# passo na mesa em ${ms} ms, figura de ${(png.length / 1048576).toFixed(1)} MB`);
+    assert.ok(ms < 120, `o passo levou ${ms} ms para chegar à mesa, com a figura de ${(png.length / 1048576).toFixed(1)} MB a caminho`);
+    assert.deepStrictEqual(par.quadro.erros, []); assert.deepStrictEqual(par.mesa.erros, []);
+  } finally { await par.fechar(); }
+});

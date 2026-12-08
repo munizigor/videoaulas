@@ -13,6 +13,10 @@ const aula = (passoImagem = { tipo: 'imagem', arquivo: 'imagens/figura.png', alt
   meta: { titulo: 'Aula com imagem', formato: '16:9', tema: 'quadro-negro' },
   cenas: [{ id: 'figura', titulo: 'Olhe a figura', layout: 'lista', passos: [{ tipo: 'item', texto: 'Antes da figura.', cor: 'branco' }, passoImagem] }]
 });
+// PNG que declara medidas enormes no cabeçalho, com dados de mentira: decodificado de verdade, ocuparia gigabytes.
+const zlib = require('node:zlib');
+const pngComMedidas = (w, h) => { const png = pngSolido(1, 1, MAGENTA); png.writeUInt32BE(w, 16); png.writeUInt32BE(h, 20);
+  png.writeUInt32BE(zlib.crc32(png.subarray(12, 29)) >>> 0, 29); return png; };
 const zipBom = () => fazerZip({ 'aula.json': JSON.stringify(aula()), 'imagens/figura.png': pngSolido(160, 90, MAGENTA) });
 const avancar = async (p, n) => { for (let i = 0; i < n; i++){ await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700); } await p.waitForTimeout(900); };
 const nomeAula = p => p.locator('#nomeAula').textContent();
@@ -107,6 +111,54 @@ test('a figura de uma aula não aparece na aula seguinte, nem depois de recarreg
   } finally { await app.fechar(); }
 });
 
+test('editar o JSON da aula, até o título, mantém as figuras; outra aula sem título não herda', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    const semTitulo = { ...aula(), meta: { formato: '16:9', tema: 'quadro-negro' } };
+    await abrirArquivo(p, 'aula.zip', fazerZip({ 'aula.json': JSON.stringify(semTitulo), 'imagens/figura.png': pngSolido(160, 90, MAGENTA) }));
+    await p.waitForFunction(() => document.querySelector('#toast').textContent.startsWith('Aula carregada'));
+    // o professor abre o editor de JSON da aula e muda o título
+    await p.evaluate(() => { document.querySelector('[data-act="export"]').click(); const ta = document.querySelector('#taJson'), j = JSON.parse(ta.value);
+      j.meta.titulo = 'Título novo'; ta.value = JSON.stringify(j); document.querySelector('[data-act="jsonApply"]').click(); });
+    await p.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Título novo');
+    await avancar(p, 2);
+    assert.ok(await pixelsMagenta(p) > 5000, 'a figura sumiu ao mudar o título');
+    await p.waitForTimeout(500); await p.reload();
+    await p.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Título novo');
+    await avancar(p, 2);
+    assert.ok(await pixelsMagenta(p) > 5000, 'a figura sumiu ao recarregar depois de mudar o título');
+    // agora uma aula colada, sem título, que pede o mesmo nome de figura: mostra a moldura
+    await p.evaluate(t => { document.querySelector('[data-act="export"]').click(); document.querySelector('#taJson').value = t; document.querySelector('[data-act="jsonApply"]').click(); }, JSON.stringify(semTitulo));
+    await p.waitForTimeout(600); await avancar(p, 2);
+    assert.strictEqual(await pixelsMagenta(p), 0, 'a aula colada sem título herdou a figura');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('num navegador sem DecompressionStream, o .zip dá aviso em português', async () => {
+  const app = await abrir(srv.url, { antes: () => { delete window.DecompressionStream; } });
+  try {
+    const p = app.pagina;
+    await abrirArquivo(p, 'aula.zip', zipBom());
+    await p.waitForFunction(() => /Não foi possível carregar/.test(document.querySelector('#toast').textContent), null, { timeout: 10000 });
+    assert.match(await aviso(p), /navegador não abre \.zip/);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('com o Roteiro ligado, o passo imagem mostra o texto alternativo na faixa', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await abrirArquivo(p, 'aula.zip', zipBom());
+    await p.waitForFunction(() => document.querySelector('#nomeAula').textContent === 'Aula com imagem');
+    await p.click('#bRoteiro'); await avancar(p, 2);
+    assert.match(await p.locator('#roteiroTexto').textContent(), /Um quadrado magenta/);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
 test('depois de recarregar a página, a aula volta com a imagem', async () => {
   const app = await abrir(srv.url);
   try {
@@ -136,6 +188,8 @@ test('o .zip com problema dá aviso e a aula anterior continua no quadro', async
     'imagem acima do limite': [fazerZip({ 'aula.json': comImagem('imagens/figura.png'), 'imagens/figura.png': Buffer.alloc(12 * 1048576) }), /limite/],
     'tamanho declarado falso': [fazerZip({ 'aula.json': comImagem('imagens/figura.png'), 'imagens/figura.png': Buffer.alloc(12 * 1048576) }, { tamanhoFalso: 1000 }), /limite de 10 MB ao descompactar/],
     'arquivo que não é zip': [Buffer.from('isto não é um zip'), /não é um \.zip válido/],
+    'imagem de medidas enormes': [fazerZip({ 'aula.json': comImagem('imagens/figura.png'), 'imagens/figura.png': pngComMedidas(20000, 20000) }), /20000 x 20000 pixels/],
+    'índice corrompido': [fazerZip({ 'aula.json': comImagem('imagens/figura.png'), 'imagens/figura.png': png }, { localFora: true }), /\.zip está corrompido/],
     'zip acima de 50 MB': [Buffer.alloc(51 * 1048576), /o limite é 50 MB/]
   };
   try {
