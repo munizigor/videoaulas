@@ -378,7 +378,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    </div>
    <div class="pe">
     <button data-act="textoAplicar" id="bTextoAplicar" class="primario">Mostrar no quadro</button>
-    <div class="outra">Outra aula: <button data-act="load" title="Carregar aula de um arquivo .json">abrir arquivo .json</button><button data-act="modelo">aula modelo</button><button data-act="export" title="Ver, editar, copiar e baixar o JSON da aula">editar o JSON</button></div>
+    <div class="outra">Outra aula: <button data-act="load" title="Carregar aula de um arquivo .json, ou de um .zip com o aula.json e a pasta imagens/">abrir arquivo .json ou .zip</button><button data-act="modelo">aula modelo</button><button data-act="export" title="Ver, editar, copiar e baixar o JSON da aula">editar o JSON</button></div>
    </div>
   </div>
  </div>
@@ -519,12 +519,12 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
   <div class="balao dir" id="pMais" role="group" aria-label="Mais opções"></div>
  </div>
 </div>
-<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="file" accept=".json,.zip,application/json,application/zip" hidden>
 
 <div id="toast" role="status"></div>
 <div id="recDot" aria-live="polite"><i></i><span id="recTempo">00:00</span></div>
 <div id="contagem"></div>
-<div id="drop"><div>Solte o arquivo .json para carregar a aula</div></div>
+<div id="drop"><div>Solte o arquivo .json ou .zip para carregar a aula</div></div>
 
 <div class="modal" id="mJson">
   <div class="card">
@@ -631,6 +631,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
         <div><span>Dinamite</span><span>Passo <code>dinamite</code> (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
         <div><span>Roteiro</span><span>Campo <code>fala</code> do passo, ou da cena para a abertura. Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
         <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada em Aparência. O perfil exibido no topo vem de <code>meta.rede_social</code></span></div>
+        <div><span>Imagem</span><span>Passo <code>imagem</code>, com <code>arquivo</code> (o caminho dentro do .zip, como <code>imagens/aviao.webp</code>) e <code>alt</code> (o que a imagem mostra). A aula vem num .zip com o <code>aula.json</code> e a pasta <code>imagens/</code>; só PNG, JPEG e WebP, até 10 MB cada e 50 MB no total, com nomes sem acento. Aberto como .json solto, o quadro mostra uma moldura com o <code>alt</code> no lugar da imagem</span></div>
         <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
         <div><span>Área livre</span><span>O canto inferior direito fica sempre vazio para a câmera; o tamanho dessa área vem de <code>meta.area_livre</code> e é multiplicado pelo tamanho escolhido no botão Câmera</span></div>
       </div>
@@ -695,7 +696,7 @@ const AULA_MODELO = {
 };
 
 /* ============================== 3. Estado ============================== */
-const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa', 'dinamite'];
+const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa', 'dinamite', 'imagem'];
 const LAYOUTS = ['lista', 'duas-colunas', 'cards'];
 const CORES_RAPIDAS = ['branco', 'amarelo', 'azul', 'verde', 'coral'];
 const ESPESSURAS = [5, 10, 18];
@@ -1146,6 +1147,15 @@ function redeSocial(){
 
 // Maior escala do layout antes do #48. Acima dela, a cena só cresce se continuar legível e fora das faixas.
 const F_ANTES = 1.3;
+// Imagem (#74): a figura vem do .zip da aula e entra no fluxo como um bloco, centrada, na largura
+// da área e sem passar de uma altura que cresce com a cena. Sem a figura (JSON solto, ou o zip
+// ainda carregando do aparelho), fica uma moldura com o texto alternativo no lugar.
+function bImagem(i, s, x, y, w, f){
+  const b = newBlock(i), bm = Imagens.get(s.arquivo), asp = bm ? bm.width / bm.height : 16 / 9;
+  const h = Math.min(w / asp, 300 * f), iw = h * asp;
+  b.prims.push({ k: bm ? 'img' : 'imgvazia', arquivo: s.arquivo, alt: String(s.alt || s.arquivo || 'imagem'), x: x + (w - iw) / 2, y, w: iw, h, color: s.cor || 'branco' });
+  b.h = h; return b;
+}
 function layoutScene(scene){
   const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
@@ -1207,7 +1217,7 @@ function layoutScene(scene){
         extra.push(...hb.prims); over = over || hb.over; y += hh + gap * 1.1;
       }
     }
-    const make = (s, i, yy, w) => s.tipo === 'destaque' ? bDestaque(i, s, x0, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x0, yy, w, f)
+    const make = (s, i, yy, w) => s.tipo === 'destaque' ? bDestaque(i, s, x0, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x0, yy, w, f) : s.tipo === 'imagem' ? bImagem(i, s, x0, yy, w, f)
       : s.tipo === 'resumo' ? bResumo(i, s, x0, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x0, yy, w, f, cols) : bCard(i, s, x0, yy, w, f);
     for (let i = 0; i < steps.length; i++){
       const s = steps[i]; if (s.tipo === 'pausa_interativa' || s.tipo === 'dinamite') continue;
@@ -1306,6 +1316,12 @@ function drawDeco(c, p){
       c.fillStyle = THEMES[app.theme].bg; c.fillText(p.str, p.x + p.size * .6, p.y + p.size * .06); c.textBaseline = 'alphabetic'; break; }
     case 'social': c.font = `600 ${p.size}px "IBM Plex Sans", system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       c.fillStyle = resolveColor('amarelo'); c.fillText(p.str, p.x, p.y + 4); break;
+    case 'img': { const bm = Imagens.get(p.arquivo); if (bm) c.drawImage(bm, p.x, p.y, p.w, p.h); break; }
+    case 'imgvazia': { c.strokeStyle = ink(p.color); c.lineWidth = 3; c.setLineDash([14, 10]); rrect(c, p.x, p.y, p.w, p.h, 12); c.stroke(); c.setLineDash([]);
+      const sz = clamp(p.h / 7, 18, 40); c.globalAlpha = base * .8; c.fillStyle = ink(p.color); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = fontOf(sz, true); c.fillText('IMAGEM', p.x + p.w / 2, p.y + p.h / 2 - sz * .8, p.w - 40);
+      c.font = fontOf(sz * .8, false); c.fillText(p.alt, p.x + p.w / 2, p.y + p.h / 2 + sz * .5, p.w - 40);
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = base; break; }
     case 'tag': c.globalAlpha = base * .6; c.font = `600 ${p.size}px "IBM Plex Sans", system-ui, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
       c.fillStyle = resolveColor('branco'); c.fillText(p.str.toUpperCase(), p.x, p.y); c.textAlign = 'left'; c.globalAlpha = base; break;
   }
@@ -2649,7 +2665,7 @@ const Mesa = {
   ligar(dc){
     this.dc = dc;
     dc.onopen = () => {
-      dc.abriu = true; closeModals(); document.body.classList.toggle('mesa-on', this.ehMesa()); this.enviado = { estado: '', passo: '' };
+      dc.abriu = true; closeModals(); document.body.classList.toggle('mesa-on', this.ehMesa()); this.enviado = { estado: '', passo: '', imagens: -1 };
       if (this.ehMesa()){ toast('Conectado ao quadro. Escreva aqui e o traço aparece lá.'); this.ping = setInterval(() => this.enviar({ t: 'ping', t0: performance.now() }), 1000); }
       else toast('Mesa conectada. O que você escrever nela aparece aqui e entra na gravação.');
       updateUI();
@@ -2677,6 +2693,7 @@ const Mesa = {
     else if (m.t === 'pong'){ this.lat = Math.round((performance.now() - m.t0) / 2); this.mostrarLatencia(); }
     else if (m.t === 'estado' && this.ehMesa()) this.aplicarEstado(m);
     else if (m.t === 'passo' && this.ehMesa()) this.aplicarPasso(m);
+    else if ((m.t === 'img' || m.t === 'img-fim') && this.ehMesa()) this.receberImagem(m);
   },
   // quadro: manda à mesa o que ela precisa para desenhar o mesmo quadro, só quando muda
   aoMudar(){
@@ -2686,10 +2703,38 @@ const Mesa = {
     if (est !== this.enviado.estado){
       this.enviado.estado = est; this.enviado.passo = [app.scene, app.p, app.resumo].join('|');
       this.enviar({ t: 'estado', aula: app.lesson, tema: app.theme, formato: app.format, cartao: app.cartao, cartaoY, cena: app.scene, p: app.p, resumo: app.resumo, tracos: strokeStore });
+      if (this.enviado.imagens !== aulaVer){ this.enviado.imagens = aulaVer; this.enviarImagens(aulaVer).catch(err => console.warn('[mesa] imagens:', err)); }
       return;
     }
     const ps = [app.scene, app.p, app.resumo].join('|');
     if (ps !== this.enviado.passo){ this.enviado.passo = ps; this.enviar({ t: 'passo', cena: app.scene, p: app.p, resumo: app.resumo }); }
+  },
+  // As figuras vão à mesa em pedaços, depois do estado: o canal não leva mensagem grande, e a mesa
+  // mostra a moldura até a figura chegar. A fila do canal é esvaziada antes de cada pedaço.
+  async enviarImagens(ver){
+    const PEDACO = 48000, dc = this.dc, vale = () => ver === aulaVer && this.dc === dc && this.conectada(); // uma reconexão começa outro envio
+    for (const [nome, blob] of Imagens.blobs){
+      const u = new Uint8Array(await blob.arrayBuffer()); let b64 = '';
+      for (let i = 0; i < u.length; i += 0x8000) b64 += String.fromCharCode(...u.subarray(i, i + 0x8000));
+      b64 = btoa(b64); const n = Math.max(1, Math.ceil(b64.length / PEDACO));
+      for (let i = 0; i < n; i++){
+        if (!vale()) return;
+        if (dc.bufferedAmount > (1 << 20)) await new Promise(ok => { dc.bufferedAmountLowThreshold = 1 << 18; dc.onbufferedamountlow = () => { dc.onbufferedamountlow = null; ok(); }; dc.addEventListener('close', ok, { once: true }); });
+        this.enviar({ t: 'img', nome, i, n, d: b64.slice(i * PEDACO, (i + 1) * PEDACO) });
+      }
+    }
+    if (vale()) this.enviar({ t: 'img-fim', nomes: [...Imagens.blobs.keys()] });
+  },
+  receberImagem(m){
+    if (m.t === 'img'){ const pt = (this.partes = this.partes || {})[m.nome] = this.partes[m.nome] && this.partes[m.nome].length === m.n ? this.partes[m.nome] : new Array(m.n); pt[m.i] = String(m.d || ''); return; }
+    const partes = this.partes || {}; this.partes = {}; const blobs = new Map();
+    for (const nome of m.nomes || []){
+      const pt = partes[nome]; if (!pt || pt.some(x => x == null)) continue;
+      const bin = atob(pt.join('')), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const tipo = tipoDaImagem(u); if (tipo) blobs.set(nome, new Blob([u], { type: tipo }));
+    }
+    if ((m.nomes || []).length && !blobs.size) return; // nada chegou inteiro: fica o que já estava
+    Imagens.definir(blobs).then(() => updateUI()).catch(err => console.warn('[mesa] imagens:', err));
   },
   aplicarEstado(m){
     loadLesson(m.aula, true);
@@ -2887,8 +2932,12 @@ function mostrarConvite(){ loadLesson(JSON.parse(JSON.stringify(AULA_VAZIA)), tr
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
 function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
 function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast(ehToque() ? 'Tela limpa. Segure o canto superior esquerdo do quadro por um segundo para sair.' : 'Tela limpa. H ou Esc para sair.'); }
-function loadLesson(json, quiet){
+// As figuras pertencem à aula em que vieram: aula nova começa sem figuras, a menos que quem chama
+// já tenha posto as dela (o .zip), as restaure (a abertura do app) ou edite a mesma aula (o JSON).
+// A mesa recebe as figuras do quadro à parte.
+function loadLesson(json, quiet, { manterImagens = false } = {}){
   const L = normalize(json); convite = false;
+  if (!manterImagens && !Mesa.ehMesa()){ Imagens.limpar(); Imagens.guardar(); }
   app.lesson = L; aulaVer++; resumoCache = null; layouts.clear(); for (const k in strokeStore) delete strokeStore[k];
   app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
   if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
@@ -2897,8 +2946,8 @@ function loadLesson(json, quiet){
   if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
 }
 // Carrega o que o professor colou. Texto comum já entra com tudo à vista, sem precisar avançar.
-function carregarColado(texto, titulo = '', modelo = 'texto'){
-  if (!String(titulo).trim() && ehJson(texto)){ loadLesson(JSON.parse(texto)); return; }
+function carregarColado(texto, titulo = '', modelo = 'texto', opcoes){
+  if (!String(titulo).trim() && ehJson(texto)){ loadLesson(JSON.parse(texto), false, opcoes); return; }
   const aula = questaoParaAula(titulo, texto, modelo);
   loadLesson(aula, true);
   // a questão já aparece; com a contagem, o pavio espera o próximo avanço para acender
@@ -2908,11 +2957,132 @@ function carregarColado(texto, titulo = '', modelo = 'texto'){
 }
 function readFile(file){
   if (!file) return;
+  if (/\.zip$/i.test(file.name || '') || /zip/.test(file.type || '')){
+    carregarZip(file).catch(err => toast('Não foi possível carregar: ' + err.message, true)); return;
+  }
   const fr = new FileReader();
-  fr.onload = () => { try { loadLesson(JSON.parse(fr.result)); } catch (err){ toast('Não foi possível carregar: ' + err.message, true); } };
+  fr.onload = () => {
+    try {
+      const json = JSON.parse(fr.result); normalize(json); // valida antes de trocar as imagens da aula anterior
+      loadLesson(json);
+      if (passosDeImagem(json).length) toast('Esta aula pede imagens. Abra o arquivo .zip da aula para vê-las no quadro.', true);
+    } catch (err){ toast('Não foi possível carregar: ' + err.message, true); }
+  };
   fr.onerror = () => toast('Não foi possível ler o arquivo.', true);
   fr.readAsText(file);
 }
+
+/* Aula em .zip (#74): o aula.json na raiz (ou na única pasta do zip) e as figuras em imagens/.
+   O zip é lido aqui, sem biblioteca: o índice do fim do arquivo diz onde está cada arquivo, e o
+   DecompressionStream do navegador descompacta. Os limites barram o zip feito para estourar a
+   memória, e só entram PNG, JPEG e WebP, conferidos pelos primeiros bytes. */
+const ZIP_LIMITES = { total: 50 * 1024 * 1024, imagem: 10 * 1024 * 1024, aula: 2 * 1024 * 1024, arquivos: 300 };
+const MB = n => Math.round(n / 1048576) + ' MB';
+// O JSON editado é a mesma aula quando o título não mudou: aí as figuras dela continuam valendo.
+const mesmaAula = t => { try { return !!app.lesson && JSON.parse(t).meta.titulo === app.lesson.meta.titulo; } catch (_){ return false; } };
+const passosDeImagem = json => (json.cenas || []).flatMap(c => (c && Array.isArray(c.passos) ? c.passos : []).filter(s => s && s.tipo === 'imagem'));
+function lerZip(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let fim = -1;
+  for (let o = buf.byteLength - 22; o >= Math.max(0, buf.byteLength - 65557); o--) if (dv.getUint32(o, true) === 0x06054b50){ fim = o; break; }
+  if (fim < 0) throw new Error('o arquivo não é um .zip válido.');
+  const qtd = dv.getUint16(fim + 10, true), cdOff = dv.getUint32(fim + 16, true);
+  if (qtd === 0xffff || cdOff === 0xffffffff) throw new Error('o .zip é grande demais (formato zip64).');
+  if (qtd > ZIP_LIMITES.arquivos) throw new Error(`o .zip tem ${qtd} arquivos; o limite é ${ZIP_LIMITES.arquivos}.`);
+  const nomes = new TextDecoder(), entradas = new Map();
+  for (let k = 0, o = cdOff; k < qtd; k++){
+    if (o + 46 > buf.byteLength || dv.getUint32(o, true) !== 0x02014b50) throw new Error('o índice do .zip está corrompido.');
+    const flags = dv.getUint16(o + 8, true), metodo = dv.getUint16(o + 10, true), comp = dv.getUint32(o + 20, true), tam = dv.getUint32(o + 24, true);
+    const nl = dv.getUint16(o + 28, true), el = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), loc = dv.getUint32(o + 42, true);
+    const nome = nomes.decode(u8.subarray(o + 46, o + 46 + nl));
+    entradas.set(nome, { nome, flags, metodo, comp, tam, loc });
+    o += 46 + nl + el + cl;
+  }
+  // Descompacta uma entrada sem passar do limite, conferido também enquanto os bytes chegam:
+  // o tamanho que o índice declara pode mentir.
+  async function extrair(e, limite){
+    if (e.flags & 1) throw new Error(`"${e.nome}" está protegido por senha.`);
+    if (e.tam > limite) throw new Error(`"${e.nome}" tem ${MB(e.tam)}; o limite é ${MB(limite)}.`);
+    if (dv.getUint32(e.loc, true) !== 0x04034b50) throw new Error(`"${e.nome}" está corrompido no .zip.`);
+    const ini = e.loc + 30 + dv.getUint16(e.loc + 26, true) + dv.getUint16(e.loc + 28, true), dados = u8.subarray(ini, ini + e.comp);
+    if (e.metodo === 0){ if (dados.length > limite) throw new Error(`"${e.nome}" passa do limite de ${MB(limite)}.`); return dados.slice(); }
+    if (e.metodo !== 8) throw new Error(`"${e.nome}" usa uma compressão que o quadro não abre.`);
+    const leitor = new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), partes = []; let n = 0;
+    for (;;){
+      const { done, value } = await leitor.read(); if (done) break;
+      n += value.length; if (n > limite){ leitor.cancel().catch(() => {}); throw new Error(`"${e.nome}" passa do limite de ${MB(limite)} ao descompactar.`); }
+      partes.push(value);
+    }
+    const out = new Uint8Array(n); let p = 0; for (const v of partes){ out.set(v, p); p += v.length; } return out;
+  }
+  return { entradas, extrair };
+}
+function tipoDaImagem(b){
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && String.fromCharCode(...b.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...b.subarray(8, 12)) === 'WEBP') return 'image/webp';
+  return null;
+}
+async function carregarZip(file){
+  if (file.size > ZIP_LIMITES.total) throw new Error(`o .zip tem ${MB(file.size)}; o limite é ${MB(ZIP_LIMITES.total)}.`);
+  const z = lerZip(await file.arrayBuffer()), todos = [...z.entradas.keys()].filter(n => !n.startsWith('__MACOSX/') && !n.endsWith('/'));
+  // o aula.json na raiz; se o zip guardou tudo numa pasta (como o Mac faz), dentro dela
+  let pasta = '';
+  if (!z.entradas.has('aula.json')){
+    const cand = todos.filter(n => /^[^/]+\/aula\.json$/.test(n));
+    if (cand.length !== 1) throw new Error('o .zip precisa ter o arquivo aula.json.');
+    pasta = cand[0].slice(0, -'aula.json'.length);
+  }
+  let json;
+  try { json = JSON.parse(new TextDecoder().decode(await z.extrair(z.entradas.get(pasta + 'aula.json'), ZIP_LIMITES.aula))); }
+  catch (err){ throw new Error(err instanceof SyntaxError ? 'o aula.json do .zip não é um JSON válido (' + err.message + ').' : err.message); }
+  normalize(json);
+  const blobs = new Map(); let total = 0;
+  for (const s of passosDeImagem(json)){
+    const nome = String(s.arquivo || '');
+    if (blobs.has(nome)) continue;
+    if (!/^imagens\/[^/\\]+\.(png|jpe?g|webp)$/i.test(nome) || nome.split('/').includes('..'))
+      throw new Error(`a imagem "${nome}" precisa estar na pasta imagens/ e ser .png, .jpg ou .webp.`);
+    const e = z.entradas.get(pasta + nome); if (!e) throw new Error(`a imagem "${nome}" não está no .zip.`);
+    const bytes = await z.extrair(e, ZIP_LIMITES.imagem); total += bytes.length;
+    if (total > ZIP_LIMITES.total) throw new Error(`as imagens do .zip passam do limite de ${MB(ZIP_LIMITES.total)} no total.`);
+    const tipo = tipoDaImagem(bytes); if (!tipo) throw new Error(`"${nome}" não é uma imagem PNG, JPEG ou WebP.`);
+    blobs.set(nome, new Blob([bytes], { type: tipo }));
+  }
+  await Imagens.definir(blobs); // decodifica todas antes; se uma falhar, a aula anterior fica
+  loadLesson(json, false, { manterImagens: true }); Imagens.guardar();
+}
+
+/* As figuras da aula: decodificadas para desenhar, e guardadas no IndexedDB do aparelho, porque o
+   localStorage, onde a aula fica, não comporta imagens. */
+const Imagens = {
+  mapa: new Map(), blobs: new Map(),
+  get(nome){ return this.mapa.get(nome) || null; },
+  async definir(blobs){
+    const novo = new Map();
+    try { for (const [n, b] of blobs) novo.set(n, await createImageBitmap(b)); }
+    catch (_){ for (const bm of novo.values()) bm.close && bm.close(); throw new Error('uma das imagens do .zip não pôde ser lida.'); }
+    for (const bm of this.mapa.values()) bm.close && bm.close();
+    this.mapa = novo; this.blobs = blobs; layouts.clear(); dirtyMain = true;
+  },
+  limpar(){ for (const bm of this.mapa.values()) bm.close && bm.close(); this.mapa = new Map(); this.blobs = new Map(); layouts.clear(); dirtyMain = true; },
+  banco(){
+    return new Promise((ok, erro) => { const r = indexedDB.open('quadro-aulas', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('imagens'); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+  },
+  async guardar(){
+    if (Mesa.ehMesa() || !window.indexedDB) return;
+    try { const db = await this.banco(), tx = db.transaction('imagens', 'readwrite');
+      tx.objectStore('imagens').put(Object.fromEntries(this.blobs), 'atual'); await new Promise(ok => { tx.oncomplete = tx.onerror = ok; }); db.close(); } catch (_){}
+  },
+  async restaurar(){
+    if (!window.indexedDB) return;
+    const ver = aulaVer; // se outra aula entrar enquanto o aparelho lê, as figuras guardadas não valem mais
+    try { const db = await this.banco(), r = db.transaction('imagens').objectStore('imagens').get('atual');
+      const v = await new Promise(ok => { r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); db.close();
+      if (ver === aulaVer && v && typeof v === 'object') { await this.definir(new Map(Object.entries(v))); updateUI(); } } catch (_){}
+  }
+};
 const lessonJson = () => JSON.stringify({ meta: { ...app.lesson.meta, formato: app.format, tema: app.theme }, cenas: app.lesson.cenas }, null, 2);
 const modalOpen = () => document.querySelector('.modal.on');
 function openModal(id){ closeModals(); $(id).classList.add('on'); }
@@ -3081,7 +3251,7 @@ const acts = {
   full: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Este visualizador não permite tela cheia.')); } } catch (_){} },
   help: () => { painelMais(false); $('#dAtalhos').open = !compacto(); openModal('#mHelp'); }, close: closeModals, // no celular o teclado é raro: os atalhos abrem recolhidos
   mais: () => compacto() ? (fecharBaloes(), painelMais(!document.body.classList.contains('mais'))) : alternarBalao('pMais'),
-  jsonApply: () => { const t = $('#taJson').value; try { carregarColado(t); closeModals(); } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
+  jsonApply: () => { const t = $('#taJson').value; try { carregarColado(t, '', 'texto', { manterImagens: mesmaAula(t) }); closeModals(); } catch (err){ toast((ehJson(t) ? 'JSON inválido: ' : '') + err.message, true); } },
   jsonCopy: () => { const ta = $('#taJson'); const ok = () => toast('JSON copiado.'); const fb = () => { ta.select(); try { document.execCommand('copy'); ok(); } catch (_){ toast('Selecione o texto e copie manualmente.', true); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fb); else fb(); },
   jsonDownload: () => {
@@ -3195,7 +3365,7 @@ let boot = null;
 lugarDoMenu();
 try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
 try {
-  if (boot && boot.lesson){ if (boot.convite) mostrarConvite(); else loadLesson(boot.lesson, true); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
+  if (boot && boot.lesson){ if (boot.convite) mostrarConvite(); else loadLesson(boot.lesson, true, { manterImagens: true }); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
   else mostrarConvite();
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);
@@ -3206,6 +3376,7 @@ if (document.fonts && document.fonts.load){
   Promise.all([document.fonts.load('400 40px Lexend'), document.fonts.load('700 40px Lexend')]).then(() => { fontsVer++; layouts.clear(); dirtyMain = true; updateUI(); }).catch(() => {});
 }
 if (/^#mesa=/.test(location.hash)) Mesa.iniciarMesa(location.hash.slice(6));
+else if (app.lesson && passosDeImagem(app.lesson).length) Imagens.restaurar(); // as figuras da última aula, guardadas no aparelho
 requestAnimationFrame(frame);
 
 // App instalável: registra o service worker quando o site é servido por https (ou localhost).
