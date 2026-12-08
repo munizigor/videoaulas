@@ -118,7 +118,8 @@ function pngSolido(w, h, [r, g, b], { ruido = 0 } = {}){
 }
 // Zip com os arquivos dados ({ nome: Buffer ou texto }), comprimidos (deflate). tamanhoFalso declara
 // no índice um tamanho descompactado menor que o real, como um zip feito para estourar a memória.
-function fazerZip(arquivos, { tamanhoFalso = null } = {}){
+// localFora aponta, no índice, para um lugar depois do fim do arquivo, como um zip corrompido.
+function fazerZip(arquivos, { tamanhoFalso = null, localFora = false } = {}){
   const locais = [], centrais = []; let off = 0;
   for (const [nome, conteudo] of Object.entries(arquivos)){
     const dados = Buffer.isBuffer(conteudo) ? conteudo : Buffer.from(String(conteudo)), comp = zlib.deflateRawSync(dados), n = Buffer.from(nome);
@@ -126,7 +127,7 @@ function fazerZip(arquivos, { tamanhoFalso = null } = {}){
     const loc = Buffer.alloc(30); loc.writeUInt32LE(0x04034b50, 0); loc.writeUInt16LE(20, 4); loc.writeUInt16LE(8, 8);
     loc.writeUInt32LE(crc, 14); loc.writeUInt32LE(comp.length, 18); loc.writeUInt32LE(tam, 22); loc.writeUInt16LE(n.length, 26);
     const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6); cen.writeUInt16LE(8, 10);
-    cen.writeUInt32LE(crc, 16); cen.writeUInt32LE(comp.length, 20); cen.writeUInt32LE(tam, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(off, 42);
+    cen.writeUInt32LE(crc, 16); cen.writeUInt32LE(comp.length, 20); cen.writeUInt32LE(tam, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(localFora ? 0x7fff0000 : off, 42);
     locais.push(loc, n, comp); centrais.push(cen, n); off += 30 + n.length + comp.length;
   }
   const cd = Buffer.concat(centrais), fim = Buffer.alloc(22); fim.writeUInt32LE(0x06054b50, 0);
