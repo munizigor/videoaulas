@@ -88,3 +88,82 @@ test('gravar sobre o vídeo: o vídeo recomeça, o som entra, a gravação para 
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
+
+// Critérios do #79: com o vídeo de fundo, o professor escolhe o som da gravação. O microfone simulado é um
+// tom de 1000 Hz, e o vídeo de teste tem um de 440 Hz; a força de cada frequência na gravação diz qual entrou.
+const MIC_1000HZ = () => {
+  const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  window.__pedidosMic = 0;
+  navigator.mediaDevices.getUserMedia = async c => {
+    if (!c || !c.audio || c.video) return original(c);
+    window.__pedidosMic++;
+    const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), d = ac.createMediaStreamDestination();
+    o.frequency.value = 1000; g.gain.value = .3; o.connect(g); g.connect(d); o.start(); ac.resume();
+    return d.stream;
+  };
+};
+
+// Força de uma frequência (Goertzel) entre 0,5 s e 2,5 s do áudio gravado.
+async function forcas(p, bytes){
+  return p.evaluate(async b64 => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const buf = await new OfflineAudioContext(1, 48000, 48000).decodeAudioData(u.buffer), d = buf.getChannelData(0), sr = buf.sampleRate;
+    const i0 = Math.floor(sr * .5), i1 = Math.min(d.length, Math.floor(sr * 2.5)), n = i1 - i0;
+    const forca = f => { const w = 2 * Math.cos(2 * Math.PI * f / sr); let a = 0, b = 0;
+      for (let i = i0; i < i1; i++){ const c = d[i] + w * a - b; b = a; a = c; }
+      return Math.sqrt(a * a + b * b - w * a * b) / n; };
+    return { video: forca(440), mic: forca(1000) };
+  }, Buffer.from(bytes).toString('base64'));
+}
+
+async function gravarComSom(som){
+  const app = await abrir(srv.url, { antes: MIC_1000HZ });
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('d'); await p.waitForTimeout(800);
+    await escolherVideo(p);
+    const visivel = await p.locator('#segSom').isVisible();
+    await p.click(`#segSom [data-som="${som}"]`);
+    assert.strictEqual(await p.locator(`#segSom [data-som="${som}"]`).getAttribute('aria-pressed'), 'true');
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('g'); // o fim do vídeo encerra a gravação, nas três opções
+    const { bytes } = await salvarDaPrevia(p);
+    const dur = duracaoMvhd(bytes);
+    const f = await forcas(p, bytes);
+    const pedidos = await p.evaluate(() => window.__pedidosMic);
+    assert.deepStrictEqual(app.erros, []);
+    return { visivel, dur, f, pedidos };
+  } finally { await app.fechar(); }
+}
+
+test('#79: a escolha "minha voz" grava o microfone e deixa o som do vídeo fora', async () => {
+  const r = await gravarComSom('voz');
+  assert.ok(r.visivel, 'a escolha do som deveria aparecer no balão da câmera com o vídeo de fundo');
+  assert.strictEqual(r.pedidos, 1, 'o microfone deveria ser pedido');
+  assert.ok(r.f.mic > .01, `a voz deveria entrar: ${JSON.stringify(r.f)}`);
+  assert.ok(r.f.video < r.f.mic / 10, `o som do vídeo não deveria entrar: ${JSON.stringify(r.f)}`);
+  assert.ok(r.dur >= 3.3 && r.dur <= 5.5, `a gravação deveria parar no fim do vídeo (4 s): ${r.dur} s`);
+});
+
+test('#79: a escolha "som do vídeo" grava como antes, sem o microfone', async () => {
+  const r = await gravarComSom('video');
+  assert.strictEqual(r.pedidos, 0, 'o microfone não deveria ser pedido');
+  assert.ok(r.f.video > .01, `o som do vídeo deveria entrar: ${JSON.stringify(r.f)}`);
+  assert.ok(r.f.mic < r.f.video / 10, `não deveria haver voz: ${JSON.stringify(r.f)}`);
+});
+
+test('#79: a escolha "os dois" grava o microfone e o som do vídeo', async () => {
+  const r = await gravarComSom('ambos');
+  assert.strictEqual(r.pedidos, 1, 'o microfone deveria ser pedido');
+  assert.ok(r.f.video > .01 && r.f.mic > .01, `as duas fontes deveriam entrar: ${JSON.stringify(r.f)}`);
+});
+
+test('#79: a escolha do som só aparece com um vídeo de fundo', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.click('#bCam');
+    assert.ok(!(await p.locator('#segSom').isVisible()), 'sem vídeo de fundo, a escolha não aparece');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});

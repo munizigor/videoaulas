@@ -489,8 +489,14 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    <button data-act="balaoCam" id="bCam" aria-expanded="false" aria-controls="pCam" title="Câmera: ligar e ajustar (W liga e desliga)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span class="rotulo">Câmera</span></button>
    <div class="balao" id="pCam" role="group" aria-label="Câmera">
     <button data-act="cam" id="bCamLiga" class="largo">Ligar a câmera</button>
-    <button data-act="videoArquivo" id="bVideo" class="largo" title="Uma foto ou um vídeo do aparelho no lugar da câmera. Com a foto, a sua voz entra pelo microfone; com o vídeo, entra o som dele, e a gravação para quando ele acaba">Usar foto ou vídeo do aparelho</button>
+    <button data-act="videoArquivo" id="bVideo" class="largo" title="Uma foto ou um vídeo do aparelho no lugar da câmera. Com a foto, a sua voz entra pelo microfone; com o vídeo, você escolhe se entra o som dele, a sua voz ou os dois, e a gravação para quando ele acaba">Usar foto ou vídeo do aparelho</button>
     <input type="file" id="inVideo" accept="image/*,video/*" hidden>
+    <div class="rot" id="rotSom" hidden>Som da gravação</div>
+    <div class="seg" id="segSom" hidden>
+     <button data-act="somGrav" data-som="video" title="Grava o som do vídeo, sem o microfone">Som do vídeo</button>
+     <button data-act="somGrav" data-som="voz" title="Grava a sua voz pelo microfone; o som do vídeo toca só na tela">Minha voz</button>
+     <button data-act="somGrav" data-som="ambos" title="Grava a sua voz e o som do vídeo juntos">Os dois</button>
+    </div>
     <div class="rot">Onde você aparece</div>
     <div class="seg">
      <button data-act="camModo" data-modo="canto" id="bCanto" title="Você num canto do quadro">No canto do quadro</button>
@@ -621,7 +627,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <details>
       <summary>Aparência, câmera, caneta e mesa</summary>
       <p>Em Aparência, o tema muda também a contagem no cartão (TNT, cronômetro de fiscal ou números), e a cor de destaque pinta o marca-texto, a faixa de atenção e a barra da contagem. As faixas das redes (no Mais, ou tecla Y) mostram o que o Instagram e o TikTok cobrem no 9:16, só na tela; o quadro avisa quando o conteúdo entra na base ou nas laterais.</p>
-      <p>Com a câmera em tela cheia (9:16), arraste a alça acima do cartão para subir ou descer o quadro, ou escolha a posição (no alto, no meio, embaixo) no botão Câmera. No canto do quadro, o tamanho da câmera (pequena, média ou grande: 70%, 100% ou 140%) fica guardado por formato; no 9:16, o grande ocupa a largura toda. "Usar foto ou vídeo do aparelho" põe uma foto ou um vídeo já gravado no lugar da câmera. Com a foto, a sua voz entra pelo microfone e a gravação vai até você parar; com o vídeo, entra o som dele, e a gravação para quando ele acaba. A câmera de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo, e dá para trocar de câmera no meio da gravação (no celular, gravando, há um botão na base). A câmera sem fundo precisa de internet na primeira vez. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai.</p>
+      <p>Com a câmera em tela cheia (9:16), arraste a alça acima do cartão para subir ou descer o quadro, ou escolha a posição (no alto, no meio, embaixo) no botão Câmera. No canto do quadro, o tamanho da câmera (pequena, média ou grande: 70%, 100% ou 140%) fica guardado por formato; no 9:16, o grande ocupa a largura toda. "Usar foto ou vídeo do aparelho" põe uma foto ou um vídeo já gravado no lugar da câmera. Com a foto, a sua voz entra pelo microfone e a gravação vai até você parar; com o vídeo, você escolhe em "Som da gravação" se entra o som dele, a sua voz pelo microfone ou os dois, e a gravação para quando ele acaba. Com "Minha voz", o vídeo toca na tela para você narrar por cima, mas o som dele fica fora do vídeo gravado. A câmera de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo, e dá para trocar de câmera no meio da gravação (no celular, gravando, há um botão na base). A câmera sem fundo precisa de internet na primeira vez. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai.</p>
       <p>Na caneta, Apontar liga o traço que some sozinho, e o Carimbo marca V, F, ✓ ou ✗ no próximo toque no quadro. Limpar pede um segundo toque, e Desfazer traz os rabiscos de volta. Com a S Pen, segure o botão lateral e passe a caneta para apagar. Os rabiscos ficam guardados por cena e por formato.</p>
       <p>Mesa: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro.</p>
     </details>
@@ -1707,7 +1713,13 @@ const Cam = {
   alternar(){ this.on ? this.parar() : this.ligar(); },
   // Vídeo já gravado no lugar da câmera (#54). Ele toca num elemento próprio, sem espelho, e o som
   // passa pelo AudioContext do quadro para entrar na gravação. O arquivo não sai do aparelho.
-  arquivo: null, videoArq: null, urlArq: null, somArq: null, mirrorCam: true, foto: false,
+  arquivo: null, videoArq: null, urlArq: null, somArq: null, ganhoArq: null, mirrorCam: true, foto: false,
+  // Som da gravação com o vídeo de fundo (#79): 'video' (só o som dele), 'voz' (só o microfone; o vídeo
+  // toca na tela, mas não entra na gravação) ou 'ambos'. O professor que filma um lugar e narra depois usa 'voz'.
+  somGrav: (() => { try { const v = localStorage.getItem('quadro-aulas:somGrav'); return ['video', 'voz', 'ambos'].includes(v) ? v : 'video'; } catch (_){ return 'video'; } })(),
+  escolherSom(som){ this.somGrav = som; try { localStorage.setItem('quadro-aulas:somGrav', som); } catch (_){} this.ajustarSomArq(); },
+  ajustarSomArq(){ if (this.ganhoArq) this.ganhoArq.gain.value = this.somGrav === 'voz' ? 0 : 1; },
+  querMic(){ return !(this.arquivo && !this.foto) || this.somGrav !== 'video'; },
   // Foto ou vídeo do aparelho (#72): o tipo do arquivo decide; sem tipo, a extensão.
   usarMidia(file){
     if (!file) return;
@@ -1736,7 +1748,7 @@ const Cam = {
     if (this.stream){ this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
     const v = this.videoArq || (this.videoArq = Object.assign(document.createElement('video'), { playsInline: true }));
     v.setAttribute('playsinline', '');
-    if (!this.somArq && Snd.ac){ try { this.somArq = Snd.ac.createMediaElementSource(v); this.somArq.connect(Snd.ac.destination); this.somArq.connect(Snd.recDest); } catch (_){} }
+    if (!this.somArq && Snd.ac){ try { this.somArq = Snd.ac.createMediaElementSource(v); this.somArq.connect(Snd.ac.destination); this.ganhoArq = Snd.ac.createGain(); this.somArq.connect(this.ganhoArq); this.ganhoArq.connect(Snd.recDest); this.ajustarSomArq(); } catch (_){} }
     if (!v.onended) v.onended = () => { if (Rec.ativo) Rec.parar(); };
     if (this.urlArq) URL.revokeObjectURL(this.urlArq);
     v.src = this.urlArq = URL.createObjectURL(file); v.loop = true;
@@ -2411,7 +2423,8 @@ const Rec = {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('Este navegador não grava vídeo. Use o Chrome, o Edge ou o Safari atualizados.', true); return; }
     Snd.init();
     let mic = null;
-    if (Cam.arquivo && !Cam.foto){} // a voz já está no vídeo: o microfone só somaria o barulho da sala
+    Cam.ajustarSomArq();
+    if (!Cam.querMic()){} // a voz já está no vídeo: o microfone só somaria o barulho da sala
     else if (temMidia()){
       try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
       catch (err){ toast(explicaErroMidia(err, 'Microfone') + ' A gravação segue sem a sua voz.', true); }
@@ -2893,6 +2906,8 @@ function updateUI(){
   $('#bEraser').setAttribute('aria-pressed', app.tool.eraser); $('#bLaser').setAttribute('aria-pressed', app.tool.laser);
   document.querySelectorAll('[data-stamp]').forEach(b => b.setAttribute('aria-pressed', !!(app.tool.stamp && app.tool.stamp.key === b.dataset.stamp)));
   $('#bCam').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').setAttribute('aria-pressed', Cam.on); $('#bCamLiga').textContent = Cam.arquivo ? 'Voltar para a câmera' : Cam.on ? 'Desligar a câmera' : 'Ligar a câmera';
+  const comVideo = !!Cam.arquivo && !Cam.foto; $('#rotSom').hidden = !comVideo; $('#segSom').hidden = !comVideo;
+  document.querySelectorAll('#segSom button').forEach(b => b.setAttribute('aria-pressed', b.dataset.som === Cam.somGrav));
   $('#bVideo').textContent = Cam.arquivo ? 'Trocar a foto ou o vídeo' : 'Usar foto ou vídeo do aparelho'; $('#bVideo').setAttribute('aria-pressed', !!Cam.arquivo);
   $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
   $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
@@ -3244,6 +3259,7 @@ const acts = {
   conviteModelo: () => loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true),
   conviteQuestao: () => setTimeout(() => { if (!$('#pAula').classList.contains('on')) acts.balaoAula(); }, 0), // depois do toque, que fecharia o balão recém-aberto
   formato: (b) => setFormat(b.dataset.f),
+  somGrav: (b) => { Cam.escolherSom(b.dataset.som); updateUI(); },
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
   camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
   // Partida (#68): o vídeo do Instagram num toque, com 9:16, câmera em tela cheia e o quadro no cartão.
