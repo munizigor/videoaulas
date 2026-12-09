@@ -1,5 +1,7 @@
 # Série Lógica Tem Lógica: proposta para o grill
 
+**Atualização de 09/12/2026.** O formato da série mudou, e a fonte dele passou a ser o repositório `aula-muniz`: a ficha do perfil em `docs/redes/logicatemlogica.md` e as regras da série em `redes/ponta-a-ponta.md`. A série das questões de outras matérias se chama agora Lógica de Ponta a Ponta. O reel tem uns 25 segundos, com a voz do Igor sobre um lugar filmado, sem o rosto dele; o pavio de 20 segundos acende no gancho ("Vou responder essa questão em 20 segundos usando a lógica. Valendo!"), e o estouro abre o gabarito no próprio vídeo. A promessa é a lógica ajudando a responder, e não respondendo sozinha. Seguindo a regra de distribuição por formato do plugin `redes`, o número do reel passou a ser a retenção e os envios por DM, e não os comentários. A frase da semana virou a linha "Lógica no dia a dia", e as regras dela, nesta página, continuam valendo. O que está abaixo fica como histórico das decisões de 03 e 04/12. O quadro precisa de dois ajustes para o formato novo: narrar ao vivo por cima de um vídeo de fundo (#79) e juntar uma voz gravada à parte (#80).
+
 Este documento é a proposta da série de stories e reels do perfil de professor do Igor. Ele serve de base para o grill; o que já foi decidido está na seção própria. O que sobreviver ao grill vira cartão pela `/demanda` e entra em "Decisões tomadas" no `docs/negocio.md`.
 
 ## A ideia
