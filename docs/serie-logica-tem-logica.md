@@ -45,7 +45,7 @@ Fica em aberto o reel de fim de semana nas semanas pares. Com um reel por quest�
 
 ## Resposta nos comentários (04/12/2026)
 
-O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`. O estouro toma o vídeo inteiro: uma bola de fogo sai da dinamite, esconde a tela, vira fumaça e se abre sobre a resposta (three.js, #83; até 25/12/2026 eram pó de giz e lascas de papel).
+O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`. O estouro toma o vídeo inteiro: uma bola de fogo sai da dinamite, esconde a tela, vira fumaça e se abre sobre a resposta (three.js, #83; até 25/12/2026 eram pó de giz e lascas de papel). Quando a fumaça abre, o cartão mostra só essa frase com a mãozinha: o título da questão sai junto com o enunciado.
 
 Esse modelo é só de Reels. Cada questão é publicada como reel, com a legenda pedindo C ou E nos comentários e o gabarito no comentário fixado, e depois o reel é compartilhado no Story. Não há story separado com a pergunta.
 

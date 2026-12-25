@@ -1101,7 +1101,7 @@ function bDinamitePausa(i, s, x, yBottom, w, f){
   b.dinamite = true; b.seg = segDinamite(s); return b;
 }
 function bDinamiteCartao(i, s, x, yTop, w, yBottom, f){
-  const limpo = cartaoBranco(); if (limpo){ yTop = 0; yBottom = SH; }
+  const limpo = cartaoBranco(); yTop = 0; yBottom = SH; // o título sai no estouro: a resposta usa o cartão inteiro
   const b = newBlock(i), cor = s.cor || 'amarelo'; let size = 120 * f, fl;
   for (;;){ fl = flow(semChaves(s.texto), size, true, w * .92); if ((fl.h <= (yBottom - yTop) * .9 && !fl.over && !(limpo && fl.lines.length > 2)) || size <= 30 * f) break; size -= 4 * f; }
   placeFlow(b, fl, x, yTop + (yBottom - yTop - fl.h) / 2, cor, 'center', w);
@@ -1379,12 +1379,11 @@ function renderMain(now){
   const c = cx.main, sc = curScene(), L = layoutScene(sc);
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.main.width, cv.main.height); c.setTransform(SC, 0, 0, SC, 0, 0);
   drawReservaGuia(c);
-  drawBlock(c, L.stat, { alpha: 1, pr: 1, filled: 99 });
   const { p, vis } = visibleState(L, sc); let lastPausa = -1, busy = false; app.head = null;
   for (const i of vis.keys()) if (L.blocks[i].pausa) lastPausa = Math.max(lastPausa, i);
   const N = L.actions.length, ativo = p > 0 ? L.actions[p - 1].i : -1, pleno = !app.spot || sc.resumo || p >= N;
   // Dinamite no cartão: depois do estouro, o enunciado sai de todo e a resposta aparece no lugar.
-  // Só o que vem antes da dinamite sai (o título fica); um passo depois dela entra normal.
+  // Só o que vem antes da dinamite sai (o título sai junto); um passo depois dela entra normal.
   let esmaece = 0, iDin = -1;
   // Alternativas com eliminação: as marcadas com cai são riscadas uma a uma durante a contagem.
   const jDin = sc.passos.findIndex(s => s.tipo === 'dinamite'), manter = jDin >= 0 && sc.passos[jDin].desfecho === 'faixa';
@@ -1393,6 +1392,8 @@ function renderMain(now){
     return clamp((now - t0Din - (k + 1) / (caem.length + 1) * L.blocks[jDin].seg * 1000) / 350, 0, 1); };
   for (const i of vis.keys()){ const b = L.blocks[i]; if (!b.resposta) continue;
     const q = faseDinamite(b, i, now).depois; if (q >= esmaece){ esmaece = q; iDin = i; } }
+  // Nas alternativas o cartão continua à vista, e o título continua com ele.
+  const aTitulo = manter ? 1 : 1 - esmaece; if (aTitulo > 0) drawBlock(c, L.stat, { alpha: aTitulo, pr: 1, filled: 99 });
   for (const [i, filled] of vis){
     const b = L.blocks[i]; if (b.pausa && i !== lastPausa) continue;
     if (b.dinamite){

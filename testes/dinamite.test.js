@@ -241,3 +241,32 @@ test('fora do cartão, a dinamite é uma pausa que mostra a resposta no fim da c
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
+
+// Depois do estouro o cartão mostra só a resposta: o título sai em todos os temas e volta com um passo atrás.
+// Nas alternativas, em que o cartão continua à vista, o título fica.
+test('no estouro o título sai do cartão, e só fica quando as alternativas continuam à vista', async () => {
+  const app = await abrir(srv.url, { largura: 600, altura: 1100 });
+  try {
+    const p = app.pagina;
+    // pixels azuis (a cor do título) no alto do cartão; a resposta é coral, vermelha ou escura
+    const faixa = () => p.evaluate(() => { const c = document.querySelector('#cMain'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height * .17 | 0).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i + 2] > d[i] + 60) n++; return n; });
+    const estourar = async (tema, extra) => {
+      const aula = { meta: { titulo: 'T', formato: '9:16', tema }, cenas: [{ id: 'q', titulo: 'PCDF · 2021', cor_titulo: 'azul', passos: [
+        { tipo: 'item', texto: 'Todo bombeiro dorme bem?' }, { tipo: 'dinamite', texto: 'Resposta nos comentários 👇', cor: 'coral', segundos: 1, ...extra }] }] };
+      await p.click('#bAula'); await p.fill('#inTitulo', ''); await p.fill('#taTexto', JSON.stringify(aula)); await p.click('#bTextoAplicar'); await p.waitForTimeout(300);
+      if (!(await p.evaluate(() => document.body.classList.contains('cartao')))){ await p.keyboard.press('d'); await p.waitForTimeout(800); }
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1500); const antes = await faixa();
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(3600); const depois = await faixa();
+      await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(600); return { antes, depois, volta: await faixa() };
+    };
+    for (const tema of ['quadro-negro', 'folha-de-prova']){
+      const n = await estourar(tema, {});
+      assert.ok(n.antes > 200 && n.depois === 0, `${tema}: o título sai no estouro: ${JSON.stringify(n)}`);
+      assert.ok(n.volta > n.antes * .9, `${tema}: voltar um passo traz o título: ${JSON.stringify(n)}`);
+    }
+    const alt = await estourar('quadro-negro', { desfecho: 'faixa' });
+    assert.ok(alt.depois > alt.antes * .9, `nas alternativas o título fica: ${JSON.stringify(alt)}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
