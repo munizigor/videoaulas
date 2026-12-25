@@ -45,7 +45,7 @@ Fica em aberto o reel de fim de semana nas semanas pares. Com um reel por quest�
 
 ## Resposta nos comentários (04/12/2026)
 
-O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`. O estouro toma o vídeo inteiro: o pó de giz e as lascas de papel saem da dinamite em 3D (three.js) e voam em direção à câmera.
+O segundo modelo de reel vem do vídeo do professor Rodrigo: a questão no quadro, a dinamite e, no estouro, o quadro diz "Resposta nos comentários 👇" em vez do gabarito. O gabarito vai no comentário fixado, e a pergunta puxa o comentário de quem quer conferir. No quadro, é o mesmo passo `dinamite`, com esse `texto` e a cor `coral`. O estouro toma o vídeo inteiro: uma bola de fogo sai da dinamite, esconde a tela, vira fumaça e se abre sobre a resposta (three.js, #83; até 25/12/2026 eram pó de giz e lascas de papel).
 
 Esse modelo é só de Reels. Cada questão é publicada como reel, com a legenda pedindo C ou E nos comentários e o gabarito no comentário fixado, e depois o reel é compartilhado no Story. Não há story separado com a pergunta.
 
@@ -73,7 +73,7 @@ O Navegador pediu uma revisão do quadro com um objetivo: engajar no Instagram, 
 
 **O visual.** O cartão do perfil que serviu de exemplo (cartão branco, rótulo, enunciado em negrito, alternativas com letra) é só referência: o visual será próprio. O Piloto monta três direções em `prototipos/`, com a mesma questão e o mesmo vídeo de fundo, e o Navegador escolhe vendo: folha de prova com marca-texto, quadro de giz com mais contraste e placa de alerta.
 
-**A contagem.** O TNT e o cronômetro de fiscal de prova ficam os dois, modelados no three.js para saírem mais bem desenhados. O TNT é a assinatura do Certo ou Errado. O cronômetro vai nos tipos com cara de prova (alternativas, relâmpago e "só X% acertam"). O three.js fica guardado no aparelho depois da primeira abertura, pelo `sw.js`, e o TNT em 2D é a reserva. O efeito 3D roda só nos segundos da contagem e do desfecho, e o texto do cartão continua no canvas 2D. O Navegador grava num Samsung S23 Ultra e o professor Rodrigo num iPhone recente; não haverá teste de WebKit na bateria, por decisão do Navegador.
+**A contagem.** O TNT e o cronômetro de fiscal de prova ficam os dois, modelados no three.js para saírem mais bem desenhados. O TNT é a assinatura do Certo ou Errado. O cronômetro vai nos tipos com cara de prova (alternativas, relâmpago e "só X% acertam"). O three.js fica guardado no aparelho depois da primeira abertura, pelo `sw.js`, e o desenho 2D é a reserva. Em 25/12/2026 o Navegador trocou o TNT do three.js por uma imagem com cara de foto, feita no Blender (`arte/dinamite.py`), com o pavio em corda; o cronômetro continua no three.js. O efeito 3D roda só nos segundos da contagem e do desfecho, e o texto do cartão continua no canvas 2D. O Navegador grava num Samsung S23 Ultra e o professor Rodrigo num iPhone recente; não haverá teste de WebKit na bateria, por decisão do Navegador.
 
 **Os tipos de publicação.** Além do Certo ou Errado com o TNT, ficam sete candidatos e um formato sem contagem:
 
