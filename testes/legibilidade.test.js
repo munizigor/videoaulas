@@ -12,7 +12,7 @@ const CURTA = { meta: { titulo: 'Legível', formato: '9:16' }, cenas: [{ id: 'q'
   { tipo: 'item', texto: PERGUNTA }] }] };
 // Sem o limite do pavio, esta pergunta desce até ele (foi medido assim): o teste pega a falta do limite.
 const COM_DINAMITE = { meta: { titulo: 'Legível', formato: '9:16' }, cenas: [{ id: 'q', titulo: 'CEBRASPE · 2015', passos: [
-  { tipo: 'item', texto: 'O presidente pode sair do país por qualquer tempo sem licença do Congresso?' }, { tipo: 'dinamite', texto: 'Errado', cor: 'coral', segundos: 10 }] }] };
+  { tipo: 'item', texto: 'O presidente pode sair do país por qualquer tempo sem licença do Congresso Nacional durante o mandato?' }, { tipo: 'dinamite', texto: 'Errado', cor: 'coral', segundos: 10 }] }] };
 const LONGA = formato => ({ meta: { titulo: 'Longa', formato }, cenas: [{ id: 'l', titulo: 'Uma cena comprida', passos:
   Array.from({ length: 8 }, (_, k) => ({ tipo: 'item', texto: `Item ${k + 1}: um enunciado comprido de prova, com várias palavras, para ocupar mais de uma linha do quadro.` })) }] });
 
@@ -64,6 +64,11 @@ async function analisar(p, fonte, largura, altura, reg){
 // Última linha da região com texto (pelo menos 40 pixels de giz) e primeira linha do pavio na metade de baixo.
 const fimDoTexto = a => { for (let r = a.giz.length - 1; r >= 0; r--) if (a.giz[r] >= 40) return r; return -1; };
 const topoDoPavio = a => { for (let r = Math.floor(a.corda.length / 2); r < a.corda.length; r++) if (a.corda[r] >= 20) return r; return -1; };
+// Com o pavio no cartão, o texto é procurado só acima dele: o brilho da corda clara tem a cor do giz, e a
+// compressão do vídeo às vezes juntava pixels bastantes para a corda contar como texto. A folga de 30
+// linhas é maior que o vão entre duas linhas de texto, para o texto que passe por trás da corda ser pego.
+const FOLGA = 30;
+const fimAcimaDe = (a, pavio) => { for (let r = pavio - 1; r >= 0; r--) if (a.giz[r] >= 40) return r; return -1; };
 const palco = async p => ({ png: (await (await p.$('#stage')).screenshot()).toString('base64') });
 
 test('a letra do quadro é a Lexend, e sem ela cai numa sem serifa', async () => {
@@ -101,10 +106,10 @@ test('com a dinamite, o texto enche o cartão e para acima do pavio, na tela e n
     const p = app.pagina;
     await carregar(p, COM_DINAMITE); await modoCartao(p); await mostrarTudo(p, 2);
     const confere = (a, onde) => {
-      const fim = fimDoTexto(a), pavio = topoDoPavio(a);
+      const pavio = topoDoPavio(a), fim = fimAcimaDe(a, pavio);
       assert.ok(pavio > 0, `${onde}: o pavio deveria aparecer na base do cartão`);
       assert.ok(fim > K.h * .6, `${onde}: o texto termina a ${(fim / K.h).toFixed(2)} da altura do cartão`);
-      assert.ok(fim < pavio - 3, `${onde}: o texto (até a linha ${fim}) encosta no pavio (linha ${pavio})`);
+      assert.ok(fim < pavio - FOLGA, `${onde}: o texto (até a linha ${fim}) encosta no pavio (linha ${pavio})`);
     };
     confere(await analisar(p, await palco(p), 1080, 1920, K), 'na tela');
     // a gravação volta ao início da cena (#68): a pergunta é escrita de novo, com o pavio ainda apagado
