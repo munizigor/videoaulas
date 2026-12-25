@@ -628,7 +628,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <details>
       <summary>Para quem monta a aula em JSON</summary>
       <div class="keys json">
-        <div><span>Dinamite</span><span>Passo <code>dinamite</code> (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o clarão e o pó de giz tomam o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
+        <div><span>Dinamite</span><span>Passo <code>dinamite</code> (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o fogo toma o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
         <div><span>Roteiro</span><span>Campo <code>fala</code> do passo, ou da cena para a abertura. Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
         <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada em Aparência. O perfil exibido no topo vem de <code>meta.rede_social</code></span></div>
         <div><span>Imagem</span><span>Passo <code>imagem</code>, com <code>arquivo</code> (o caminho dentro do .zip, como <code>imagens/aviao.webp</code>) e <code>alt</code> (o que a imagem mostra). A aula vem num .zip com o <code>aula.json</code> e a pasta <code>imagens/</code>; só PNG, JPEG e WebP, até 10 MB cada e 50 MB no total, com nomes sem acento. Aberto como .json solto, o quadro mostra uma moldura com o <code>alt</code> no lugar da imagem</span></div>
@@ -760,7 +760,7 @@ const THEMES = {
   'quadro-negro': { nome: 'Quadro-negro', bg: '#1f2b28', contagem: 'tnt', grifo: 'sublinhado', desfecho: 'texto',
     cores: { branco: '#f3efe4', amarelo: '#ffe169', azul: '#8fd0ff', verde: '#a3e68f', coral: '#ff9480', rosa: '#ffb3d1', laranja: '#ffbe6b' }, laser: '#fff6b8' },
   'quadro-branco': { nome: 'Quadro-branco', bg: '#f8fafc', contagem: 'tnt', grifo: 'sublinhado', desfecho: 'texto',
-    cores: { branco: '#1e293b', amarelo: '#b45309', azul: '#1d4ed8', verde: '#15803d', coral: '#dc2626', rosa: '#be185d', laranja: '#c2410c' }, laser: '#ef4444' },
+    cores: { papel: '#ffffff', branco: '#0f172a', amarelo: '#b45309', azul: '#1d4ed8', verde: '#15803d', coral: '#dc2626', rosa: '#be185d', laranja: '#c2410c' }, laser: '#ef4444' },
   'folha-de-prova': { nome: 'Folha de prova', bg: '#fbf8ef', contagem: 'cronometro', grifo: 'marca', desfecho: 'carimbo',
     cores: { branco: '#1c2433', amarelo: '#8a5a00', azul: '#24427a', verde: '#166534', coral: '#c62828', rosa: '#9d174d', laranja: '#9a3412' }, laser: '#ef4444' },
   'placa-de-alerta': { nome: 'Placa de alerta', bg: '#101114', contagem: 'numeros', grifo: 'fundo', desfecho: 'placa',
@@ -821,7 +821,7 @@ function fit(){
     const w = Math.round((todo ? cssW : K.w * e) * dpr), h = Math.round((todo ? cssH : K.h * e) * dpr);
     if (el.width !== w || el.height !== h){ el.width = w; el.height = h; }
     Object.assign(el.style, todo ? { left: '', top: '', width: '', height: '', borderRadius: '' }
-      : { left: K.x * e + 'px', top: K.y * e + 'px', width: K.w * e + 'px', height: K.h * e + 'px', borderRadius: CARTAO.raio * e + 'px' });
+      : { left: K.x * e + 'px', top: K.y * e + 'px', width: K.w * e + 'px', height: K.h * e + 'px', borderRadius: raioCartao() * e + 'px' });
     if (k === 'bg') W = w;
   }
   SC = W / SW;
@@ -847,6 +847,8 @@ function noiseTile(alphaMax){
   for (let i = 0; i < n * n; i++){ const v = Math.random() > .5 ? 255 : 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = Math.random() * alphaMax; }
   x.putImageData(im, 0, 0); return c;
 }
+const cartaoBranco = () => emCartao() && app.theme === 'quadro-branco';
+const raioCartao = () => cartaoBranco() ? 34 : CARTAO.raio;
 function renderBg(){
   const c = cx.bg, W = cv.bg.width, H = cv.bg.height, chalk = isChalk();
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
@@ -865,6 +867,13 @@ function renderBg(){
     const v = c.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * .35, SW / 2, SH / 2, Math.max(SW, SH) * .75);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = v; c.fillRect(0, 0, SW, SH);
   } else if (app.theme === 'folha-de-prova' || app.theme === 'placa-de-alerta'){ fundoDoTema(c); return; }
+  else if (cartaoBranco()){
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, SW, SH);
+    const g = c.createLinearGradient(0, SH * .55, 0, SH); g.addColorStop(0, 'rgba(226,232,240,0)'); g.addColorStop(1, 'rgba(226,232,240,.55)'); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+    c.strokeStyle = '#cbd5e1'; c.lineWidth = 16; rrect(c, 0, 0, SW, SH, 36); c.stroke();
+    c.strokeStyle = 'rgba(71,85,105,.25)'; c.lineWidth = 2; rrect(c, 9, 9, SW - 18, SH - 18, 28); c.stroke();
+    return;
+  }
   else {
     const g = c.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, '#fbfcfe'); g.addColorStop(.55, '#f8fafc'); g.addColorStop(1, '#eef2f6');
     c.fillStyle = g; c.fillRect(0, 0, SW, SH);
@@ -1034,9 +1043,10 @@ function bDestaque(i, s, x, y, w, f){
   b.h = fl.h; return b;
 }
 function bItem(i, s, x, y, w, f){
-  const b = newBlock(i), size = 44 * f, pad = 44 * f, cor = s.cor || 'branco';
-  const fl = flow(s.texto, size, false, w - pad); placeFlow(b, fl, x + pad, y, cor);
-  b.prims.push({ k: 'dot', x: x + 16 * f, y: y + fl.lineH * .56, r: 7 * f, color: cor });
+  const limpo = cartaoBranco() && curScene().passos.filter(q => q.tipo === 'item').length === 1;
+  const b = newBlock(i), size = 44 * f, pad = limpo ? 0 : 44 * f, cor = s.cor || 'branco';
+  const fl = flow(s.texto, size, limpo, w - pad); placeFlow(b, fl, x + pad, y, cor);
+  if (!limpo) b.prims.push({ k: 'dot', x: x + 16 * f, y: y + fl.lineH * .56, r: 7 * f, color: cor });
   b.h = fl.h; return b;
 }
 function bResumo(i, s, x, y, w, f){
@@ -1091,8 +1101,9 @@ function bDinamitePausa(i, s, x, yBottom, w, f){
   b.dinamite = true; b.seg = segDinamite(s); return b;
 }
 function bDinamiteCartao(i, s, x, yTop, w, yBottom, f){
+  const limpo = cartaoBranco(); if (limpo){ yTop = 0; yBottom = SH; }
   const b = newBlock(i), cor = s.cor || 'amarelo'; let size = 120 * f, fl;
-  for (;;){ fl = flow(semChaves(s.texto), size, true, w * .92); if ((fl.h <= (yBottom - yTop) * .9 && !fl.over) || size <= 30 * f) break; size -= 4 * f; }
+  for (;;){ fl = flow(semChaves(s.texto), size, true, w * .92); if ((fl.h <= (yBottom - yTop) * .9 && !fl.over && !(limpo && fl.lines.length > 2)) || size <= 30 * f) break; size -= 4 * f; }
   placeFlow(b, fl, x, yTop + (yBottom - yTop - fl.h) / 2, cor, 'center', w);
   b.dinamite = true; b.resposta = true; b.seg = segDinamite(s); b.h = 0; return b;
 }
@@ -1108,6 +1119,10 @@ function desenharDesfecho(c, b, a){
     c.fillText(semChaves(passo.texto), SW / 2, SH - FRAME - FAIXA_H / 2 + 2, SW - 80); c.restore(); return;
   }
   const estilo = tema().desfecho;
+  if (cartaoBranco()){ // o cartão inteiro na cor da etiqueta, com o texto branco
+    c.save(); c.globalAlpha = a; c.fillStyle = resolveColor('azul'); c.fillRect(0, 0, SW, SH); corForcada = '#ffffff';
+    try { drawBlock(c, b, { alpha: a, pr: 1, filled: 99 }); } finally { corForcada = null; c.restore(); } return;
+  }
   if (estilo === 'texto'){ drawBlock(c, b, { alpha: a, pr: 1, filled: 99 }); return; }
   const x0 = Math.min(...b.lines.map(l => l.x)), x1 = Math.max(...b.lines.map(l => l.x + l.w)), y0 = Math.min(...b.lines.map(l => l.y)), y1 = Math.max(...b.lines.map(l => l.y + l.h));
   c.save(); c.globalAlpha = a;
@@ -1157,9 +1172,9 @@ function bImagem(i, s, x, y, w, f){
   b.h = h; return b;
 }
 function layoutScene(scene){
-  const key = scene.id + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
+  const key = scene.id + '|' + app.theme + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
-  const padX = vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
+  const padX = cartaoBranco() ? 38 : vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const temFaixa = scene.passos.some(s => s.tipo === 'dinamite' && s.desfecho === 'faixa'); // a faixa do desfecho ocupa a base
   const top = FRAME + (vert ? SH * .06 : 30), bottom = SH - FRAME - (vert ? SH * .10 : 40) - (temFaixa ? FAIXA_H - 20 : 0);
   const R = reserva();
@@ -1171,7 +1186,7 @@ function layoutScene(scene){
   const fundo = faixaLarga ? Math.min(bottom, R.y - 24) : bottom;
   // cabeçalho: rede social à esquerda, disciplina e página à direita, título embaixo
   const stat = newBlock(-1);
-  let ts = vert ? 62 : 58, tf;
+  let ts = cartaoBranco() ? 40 : vert ? 62 : 58, tf;
   for (;;){ tf = flow(scene.titulo, ts, true, W); if ((tf.lines.length <= 2 && !tf.over) || ts <= 32) break; ts -= 4; }
   const n = app.lesson.cenas.length, disc = app.lesson.meta.disciplina || '';
   const pag = scene.resumo ? 'RESUMO' : `${app.lesson.cenas.indexOf(scene) + 1}/${n}`;
@@ -1183,9 +1198,10 @@ function layoutScene(scene){
   if (tag && tagW(tagSize) > W - rsW) tag = pag;
   if (rs) stat.prims.push({ k: 'social', str: rs, x: x0, y: top + 22, size: 30 });
   if (tag) stat.prims.push({ k: 'tag', str: tag, x: x0 + W, y: top + 22, size: tagSize });
-  const tagH = tag || rs ? 40 : 0; placeFlow(stat, tf, x0, top + tagH, scene.cor_titulo || 'branco');
+  const tagH = tag || rs ? 40 : 0; if (cartaoBranco() && scene.titulo) stat.prims.push({ k: 'etiqueta', x: x0, y: top + tagH - 6, w: tf.w + 48, h: tf.h + 12, color: scene.cor_titulo || 'azul' });
+  placeFlow(stat, tf, x0 + (cartaoBranco() ? 24 : 0), top + tagH, cartaoBranco() ? 'papel' : scene.cor_titulo || 'branco');
   const uy = top + tagH + tf.h + 8;
-  if (scene.titulo) stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 }); // sem título (o quadro vazio da primeira tela), não há o que sublinhar
+  if (scene.titulo && !cartaoBranco()) stat.prims.push({ k: 'rule', x1: x0, y1: uy, x2: x0 + Math.min(W, tf.w + 50), y2: uy + 3, color: 'amarelo', lw: 5, a: .9 }); // sem título (o quadro vazio da primeira tela), não há o que sublinhar
   const cTop = uy + 34;
 
   // Com a dinamite no cartão, o pavio corre pela base do quadro: o texto para acima dele e da faísca.
@@ -1305,6 +1321,7 @@ function drawDeco(c, p){
   const base = c.globalAlpha;
   switch (p.k){
     case 'bar': c.fillStyle = ink(p.color); rrect(c, p.x, p.y, p.w, Math.max(p.w, p.h), p.w / 2); c.fill(); break;
+    case 'etiqueta': c.fillStyle = ink(p.color); rrect(c, p.x, p.y, p.w, p.h, p.h / 2); c.fill(); break;
     case 'dot': c.fillStyle = ink(p.color); c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill(); break;
     case 'check': drawCheck(c, p.x, p.y, p.s, p.color); break;
     case 'rule': c.globalAlpha = base * (p.a ?? 1); c.strokeStyle = ink(p.color); c.lineWidth = p.lw; c.lineCap = 'round'; c.setLineDash(p.dash || []);
@@ -1627,13 +1644,17 @@ const Snd = {
       return () => { try { g.gain.setTargetAtTime(0, ac.currentTime, .02); src.stop(ac.currentTime + .1); } catch (_){} };
     } catch (_){ return null; }
   },
-  // Estouro abafado: ruído que decai, passado por um passa-baixa.
+  // Estouro: o estalo, o ruído grave que decai devagar e um baque que desce até quase sumir.
   estouro(){
     if (!this.ac || app.muted) return;
-    try { const ac = this.ac, t = ac.currentTime, n = Math.floor(ac.sampleRate * .8), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
-      const src = ac.createBufferSource(); src.buffer = b; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-      const g = ac.createGain(); g.gain.value = 2.2; src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t); } catch (_){}
+    try { const ac = this.ac, t = ac.currentTime, dur = 1.7, n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const sai = ac.createDynamicsCompressor(); sai.threshold.value = -10; sai.ratio.value = 8; sai.connect(this.master);
+      const src = ac.createBufferSource(); src.buffer = b; const lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(260, t + .45);
+      const g = ac.createGain(); g.gain.value = 1.7; src.connect(lp); lp.connect(g); g.connect(sai); src.start(t);
+      const os = ac.createOscillator(), go = ac.createGain(); os.frequency.setValueAtTime(130, t); os.frequency.exponentialRampToValueAtTime(34, t + .7);
+      go.gain.setValueAtTime(1.1, t); go.gain.exponentialRampToValueAtTime(.001, t + 1.1); os.connect(go); go.connect(sai); os.start(t); os.stop(t + 1.15); } catch (_){}
   },
   mute(m){ if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ac.currentTime, .02); }
 };
@@ -1933,12 +1954,38 @@ const Fundo = {
 /* Efeitos em 3D com o three.js (decisão de 04/12/2026: os efeitos usam o three.js daqui para frente).
    Carrega pela CDN só quando a cena tem dinamite, como o MediaPipe; sem internet, o estouro fica no
    desenho 2D. O three.js desenha num canvas próprio, copiado para o cDin, que a tela e a gravação já
-   compõem. No estouro, o pó de giz e as lascas de papel saem da dinamite em 3D, voam em direção à
-   câmera e tomam o vídeo inteiro. Tudo sai do tempo desde o estouro: o mesmo instante dá a mesma cena. */
+   compõem. No estouro, uma bola de fogo sai da dinamite, toma o vídeo inteiro, vira fumaça e se abre
+   sobre a resposta, com faíscas e estilhaços. Tudo sai do tempo desde o estouro: o mesmo instante dá
+   a mesma cena. */
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+const FOGO_VS = 'varying vec2 uvv; void main(){ uvv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const FOGO_FS = `
+  varying vec2 uvv; uniform float t, asp, sem; uniform vec2 o;
+  float acaso(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(acaso(i), acaso(i + vec2(1., 0.)), f.x), mix(acaso(i + vec2(0., 1.)), acaso(i + vec2(1., 1.)), f.x), f.y); }
+  float nuvem(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+  void main(){
+    vec2 p = (uvv - o) * vec2(asp, 1.); float r = length(p);
+    float R = 1.75 * (1. - exp(-6.5 * t));                      // a frente do fogo, em alturas do vídeo
+    vec2 q = p / (.3 + R * .55) * 3.2 + sem;                    // a textura cresce junto com a bola
+    vec2 dobra = vec2(nuvem(q + vec2(0., -t * 1.3)), nuvem(q + vec2(5.2, 1.3 - t)));
+    float n = nuvem(q + dobra * 1.9);
+    float corpo = smoothstep(0., .16, R - r + (n - .5) * .55 * min(1., R * 2.));
+    float calor = 1.5 - t * 1.75 + (n - .47) * 2.1 - r / (R + .15) * .35;
+    vec3 fumaca = mix(vec3(.07, .06, .06), vec3(.34, .31, .29), clamp(n * 1.5 - .25 + dobra.x * .3, 0., 1.));
+    vec3 cor = mix(fumaca, vec3(.62, .09, .02), smoothstep(-.05, .3, calor));
+    cor = mix(cor, vec3(1., .42, .05), smoothstep(.25, .6, calor));
+    cor = mix(cor, vec3(1., .82, .28), smoothstep(.55, .95, calor));
+    cor = mix(cor, vec3(1., .98, .88), smoothstep(.95, 1.35, calor));
+    float some = smoothstep(.5, 1.65, t) * 1.35;                // a fumaça se abre em buracos até sumir
+    float a = corpo * smoothstep(some - .3, some, n + .28 - .3 * step(1.7, t));
+    float onda = exp(-pow((r - 3.4 * t) * 16., 2.)) * smoothstep(.5, .05, t) * .8; // a onda de choque
+    gl_FragColor = vec4(cor * a * (1. - onda) + vec3(1., .95, .82) * onda, max(a, onda));
+  }`;
 const Efeitos3D = {
-  T: null, r: null, cena: null, cam: null, po: null, papel: null, prom: null, pts: null, giro: null, aux: null,
-  N_PO: 900, N_PAPEL: 160, DIST: 10, FOV: 50,
+  T: null, r: null, cena: null, cam: null, fogo: null, risco: null, caco: null, prom: null, pts: null, giro: null, aux: null,
+  N_FAISCA: 420, N_CACO: 90, LARGURA: 720, DIST: 10, FOV: 50,
   carregar(){
     if (this.prom || REDUCED) return this.prom;
     this.prom = import(THREE_URL).then(T => { this.T = T; this.montar(); document.body.dataset.efeitos = '3d'; })
@@ -1953,26 +2000,29 @@ const Efeitos3D = {
     this.cam = new T.PerspectiveCamera(this.FOV, OW / OH, .1, 100); this.cam.position.set(0, 0, this.DIST);
     this.cena.add(new T.AmbientLight(0xffffff, 1.5));
     const luz = new T.DirectionalLight(0xffffff, 1.6); luz.position.set(2, 3, 6); this.cena.add(luz);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.N_PO * 3), 3));
-    this.po = new T.Points(g, new T.PointsMaterial({ color: 0xf2efe6, size: .24, sizeAttenuation: true, transparent: true, depthWrite: false, map: this.disco() }));
-    this.papel = new T.InstancedMesh(new T.PlaneGeometry(.34, .17), new T.MeshLambertMaterial({ color: 0xd23c27, side: T.DoubleSide, transparent: true }), this.N_PAPEL);
-    this.papel.frustumCulled = false; this.po.frustumCulled = false;
-    this.cena.add(this.po, this.papel); this.aux = new T.Object3D();
-  },
-  disco(){
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new this.T.CanvasTexture(c);
+    // O fogo e a fumaça são um sombreador no vídeo inteiro: ruído em camadas, que esfria do branco ao cinza.
+    this.fogo = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ vertexShader: FOGO_VS, fragmentShader: FOGO_FS, transparent: true, depthTest: false, depthWrite: false,
+      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
+      uniforms: { t: { value: 9 }, o: { value: new T.Vector2() }, asp: { value: OW / OH }, sem: { value: 0 } } }));
+    this.risco = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }), this.N_FAISCA);
+    this.caco = new T.InstancedMesh(new T.TetrahedronGeometry(.16), new T.MeshStandardMaterial({ roughness: .8, flatShading: true, transparent: true }), this.N_CACO);
+    const cor = new T.Color();
+    for (let i = 0; i < this.N_FAISCA; i++) this.risco.setColorAt(i, cor.set([0xfff3c4, 0xffc74a, 0xff8a1f][i % 3]));
+    for (let i = 0; i < this.N_CACO; i++) this.caco.setColorAt(i, cor.set(i % 4 ? 0x1c1210 : 0x5a1a10));
+    [this.fogo, this.caco, this.risco].forEach((m, i) => { m.frustumCulled = false; m.renderOrder = i; this.cena.add(m); });
+    this.aux = new T.Object3D();
+    this.r.setSize(16, 16, false); this.r.render(this.cena, this.cam); // compila agora, para o estouro não engasgar
   },
   // Ponto do vídeo (px de OW x OH) no plano z = 0, que a câmera vê inteiro.
   mundo(px, py){ const h = 2 * this.DIST * Math.tan(this.FOV / 2 * Math.PI / 180), w = h * OW / OH; return { x: (px / OW - .5) * w, y: (.5 - py / OH) * h }; },
   // Sorteia as trajetórias a partir do ponto do estouro.
   estouro(px, py){
     if (!this.r) return false;
-    const o = this.mundo(px, py), sai = () => { const a = Math.random() * 6.2832, z = Math.random() * 1.6 - .3, v = 2.5 + Math.random() * 11;
-      return { x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 2, vz: z * v * .7 }; };
-    this.pts = Array.from({ length: this.N_PO }, sai);
-    this.giro = Array.from({ length: this.N_PAPEL }, () => ({ ...sai(), rx: Math.random() * 6, ry: Math.random() * 6, wx: (Math.random() - .5) * 18, wy: (Math.random() - .5) * 18 }));
+    const o = this.mundo(px, py), sai = (v0, dv) => { const a = Math.random() * 6.2832, v = v0 + Math.random() * dv;
+      return { x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 3, vz: (Math.random() * 1.4 - .3) * v * .5 }; };
+    this.fogo.material.uniforms.o.value.set(px / OW, 1 - py / OH); this.fogo.material.uniforms.sem.value = Math.random() * 50;
+    this.pts = Array.from({ length: this.N_FAISCA }, () => ({ ...sai(5, 22), vida: .45 + Math.random() * 1.1, esp: .025 + Math.random() * .05 }));
+    this.giro = Array.from({ length: this.N_CACO }, () => ({ ...sai(8, 24), sx: .15 + Math.random() * .4, sy: .5 + Math.random() * 1.1, rx: Math.random() * 6, ry: Math.random() * 6, wx: (Math.random() - .5) * 18, wy: (Math.random() - .5) * 18 }));
     return true;
   },
   limpar(){ this.pts = null; this.giro = null; },
@@ -2040,16 +2090,19 @@ const Efeitos3D = {
   // Desenha o instante t (0 a 1 da duração) por cima do contexto c, que cobre o vídeo inteiro.
   quadro(c, t, dur){
     if (!this.r || !this.pts) return false;
-    const cv2 = c.canvas, ts = t * dur / 1000;
-    if (this.r.domElement.width !== cv2.width || this.r.domElement.height !== cv2.height) this.r.setSize(cv2.width, cv2.height, false);
-    const pa = this.po.geometry.attributes.position;
-    this.pts.forEach((q, i) => { const [x, y, z] = this.pos(q, ts); pa.setXYZ(i, x, y, z); }); pa.needsUpdate = true;
-    this.giro.forEach((q, i) => { const [x, y, z] = this.pos(q, ts); this.aux.position.set(x, y, z);
-      this.aux.rotation.set(q.rx + q.wx * ts, q.ry + q.wy * ts, 0); this.aux.updateMatrix(); this.papel.setMatrixAt(i, this.aux.matrix); });
-    this.papel.instanceMatrix.needsUpdate = true;
-    const a = 1 - t * t * t; this.po.material.opacity = a; this.papel.material.opacity = a;
+    // O fogo é macio: sai numa largura menor e é esticado, para o celular dar conta enquanto grava.
+    const cv2 = c.canvas, ts = t * dur / 1000, w = Math.min(cv2.width, this.LARGURA), h = Math.round(w * cv2.height / cv2.width), A = this.aux;
+    if (this.r.domElement.width !== w || this.r.domElement.height !== h) this.r.setSize(w, h, false);
+    this.fogo.material.uniforms.t.value = ts;
+    this.pts.forEach((q, i) => { // cada faísca é um risco na direção em que voa, que encurta e apaga
+      const [x, y, z] = this.pos(q, ts), k = Math.exp(-1.4 * ts), vx = q.vx * k, vy = q.vy * k - 4.4 * ts, resta = Math.max(0, 1 - ts / q.vida);
+      A.position.set(x, y, z); A.rotation.set(0, 0, Math.atan2(vy, vx)); A.scale.set(Math.max(1e-4, Math.hypot(vx, vy) * .055 * resta), Math.max(1e-4, q.esp * resta), 1); A.updateMatrix(); this.risco.setMatrixAt(i, A.matrix); });
+    this.giro.forEach((q, i) => { const [x, y, z] = this.pos(q, ts); A.position.set(x, y, z);
+      A.rotation.set(q.rx + q.wx * ts, q.ry + q.wy * ts, 0); A.scale.set(q.sx, q.sy, q.sx); A.updateMatrix(); this.caco.setMatrixAt(i, A.matrix); });
+    this.risco.instanceMatrix.needsUpdate = this.caco.instanceMatrix.needsUpdate = true;
+    this.caco.material.opacity = Math.max(0, 1 - ts / 1.1);
     this.r.render(this.cena, this.cam);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.r.domElement, 0, 0); c.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.r.domElement, 0, 0, cv2.width, cv2.height); c.restore();
     return true;
   }
 };
@@ -2072,11 +2125,11 @@ const Din = {
     const U = this.U, K = cartaoRect(), C = { x: K.x / U, y: K.y / U, w: K.w / U, h: K.h / U };
     const xb = C.x + C.w, yb = C.y + C.h, embaixo = OH / U - yb >= 25;
     if (embaixo){
-      const d = { x: xb - 6.6, y: yb + 9.9, s: 1.15, rot: -8 }, pt = this.ponta(d);
+      const e = 11, d = { x: xb - 6.6 - e, y: yb + 9.9, s: 1.15, rot: -8 }, pt = this.ponta(d);
       return { C, d, pt, estouro: { x: d.x, y: d.y - 2 }, segs: [
-        [[C.x + 4.6, yb - 5], [C.x + 24.6, yb - 8], [C.x + 46.6, yb - 2], [C.x + 64.6, yb - 5]],
-        [[C.x + 64.6, yb - 5], [C.x + 70.6, yb - 8], [xb - 1, yb - 3], [xb + 1, yb + 1]],
-        [[xb + 1, yb + 1], [xb + 3, yb + 5], [pt.x + 3, pt.y - 6], [pt.x, pt.y]]] };
+        [[C.x + 4.6, yb - 5], [C.x + 20.6, yb - 8], [C.x + 38.6, yb - 2], [C.x + 64.6 - e, yb - 5]],
+        [[C.x + 64.6 - e, yb - 5], [C.x + 70.6 - e, yb - 8], [xb - 1 - e, yb - 3], [xb + 1 - e, yb + 1]],
+        [[xb + 1 - e, yb + 1], [xb + 3 - e, yb + 5], [pt.x + 3, pt.y - 6], [pt.x, pt.y]]] };
     }
     const yt = C.y, d = { x: xb - 6.6, y: yt - 13.5, s: 1.15, rot: -8 }, pt = this.ponta(d);
     return { C, d, pt, estouro: { x: d.x, y: d.y }, segs: [
@@ -2147,13 +2200,13 @@ const Din = {
     c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = '#101114'; c.strokeText(String(n), 0, 0);
     c.fillStyle = '#ffffff'; c.fillText(String(n), 0, 0); c.restore();
   },
-  // Deslocamento do tremor no estouro, em px do vídeo (o protótipo usa 4 px num celular de ~360 px).
+  // Deslocamento do tremor no estouro, em px do vídeo ; o quadro cresce um pouco (z) para a borda não aparecer.
   tremor(now){
-    if (!this.estourou || REDUCED) return { x: 0, y: 0 };
-    const u = (now - this.tEstouro) / 650; if (u < 0 || u >= 1) return { x: 0, y: 0 };
-    const K = [[0, 0, 0], [.15, -4, 2], [.3, 4, -2], [.45, -3, -2], [.6, 3, 2], [.8, -1, 1], [1, 0, 0]];
-    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 5;
-    return { x: (a[1] + (b[1] - a[1]) * t) * e, y: (a[2] + (b[2] - a[2]) * t) * e };
+    if (!this.estourou || REDUCED) return { x: 0, y: 0, z: 1 };
+    const u = (now - this.tEstouro) / 800; if (u < 0 || u >= 1) return { x: 0, y: 0, z: 1 };
+    const K = [[0, 0, 0], [.08, -4, 3], [.17, 4, -3], [.27, -3.5, -3], [.38, 3, 2.5], [.5, -2.2, 2], [.63, 1.6, -1.4], [.8, -.8, .7], [1, 0, 0]];
+    let k = 1; while (K[k][0] < u) k++; const [a, b] = [K[k - 1], K[k]], t = (u - a[0]) / (b[0] - a[0]), e = 9;
+    return { x: (a[1] + (b[1] - a[1]) * t) * e, y: (a[2] + (b[2] - a[2]) * t) * e, z: 1 + .07 * Math.sqrt(1 - u) * Math.min(1, u * 20) };
   },
   pararChiado(){ if (this.chiado){ this.chiado(); this.chiado = null; } },
   // Roda a cada quadro: acompanha o passo, toca o som e desenha. Devolve true enquanto anima.
@@ -2170,12 +2223,12 @@ const Din = {
     const G = e && fase !== 'nada' ? this.geometria() : null;
     if (fase === 'estouro' && !this.estourou){
       this.estourou = true; this.tEstouro = e.t0 + e.b.seg * 1000; this.pararChiado(); Snd.estouro();
-      // o pó de giz se espalha pelo vídeo inteiro: os mais rápidos passam do canto mais distante
+      // o fogo passa do canto mais distante do vídeo
       const W = OW / this.U, H = OH / this.U, x0 = G.estouro.x, y0 = G.estouro.y;
       const longe = Math.max(Math.hypot(x0, y0), Math.hypot(W - x0, y0), Math.hypot(x0, H - y0), Math.hypot(W - x0, H - y0));
       this.em3d = !REDUCED && Efeitos3D.estouro(G.estouro.x * this.U, G.estouro.y * this.U);
-      if (!REDUCED && !this.em3d) for (let k = 0; k < 220; k++){ const papel = k % 6 === 0;
-        this.pedacos.push({ a: Math.random() * 6.2832, v: longe * (.2 + Math.random() * .9), papel, r: .5 + Math.random() * 2.2, giro: Math.random() * 12.6 }); }
+      if (!REDUCED && !this.em3d) for (let k = 0; k < 90; k++)
+        this.pedacos.push({ a: Math.random() * 6.2832, v: longe * Math.sqrt(Math.random()), r: 26 + Math.random() * 26, atraso: Math.random() * .1 });
     }
     const c = cx.din, k = cv.din.width / OW * this.U;
     const desenha = fase === 'espera' || fase === 'queima' || (fase === 'estouro' && now - this.tEstouro < this.DURA);
@@ -2205,17 +2258,17 @@ const Din = {
       }
       return fase === 'queima';
     }
-    // estouro: clarão no vídeo inteiro, pó de giz e lascas de papel vermelho até as bordas
-    const t = clamp((now - this.tEstouro) / this.DURA, 0, 1), ee = 1 - Math.pow(1 - t, 3), x = G.estouro.x, y = G.estouro.y;
-    if (!REDUCED){ c.globalAlpha = .85 * Math.max(0, 1 - t * 4); c.fillStyle = '#fff8e6'; c.fillRect(0, 0, OW / this.U, OH / this.U); }
-    c.globalAlpha = Math.max(0, 1 - t * 3); c.fillStyle = '#fff8e6'; c.beginPath(); c.arc(x, y, 2 + ee * 34 * .9, 0, 6.2832); c.fill();
-    c.globalAlpha = 1 - t;
-    if (this.em3d){ c.globalAlpha = 1; Efeitos3D.quadro(c, t, this.DURA); return true; }
-    for (const p of this.pedacos){
-      const px = x + Math.cos(p.a) * p.v * ee, py = y + Math.sin(p.a) * p.v * ee + t * t * 10;
-      if (p.papel){ c.save(); c.translate(px, py); c.rotate(p.giro * t); c.fillStyle = tema().contagem === 'tnt' ? '#d23c27' : destaque; c.fillRect(0, 0, 2.4, 1.2); c.restore(); }
-      else { c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(px, py, p.r, 0, 6.2832); c.fill(); }
+    // estouro: clarão, e a bola de fogo que toma o vídeo inteiro e vira fumaça (em 3D, ou em 2D de reserva)
+    const t = clamp((now - this.tEstouro) / this.DURA, 0, 1), x = G.estouro.x, y = G.estouro.y;
+    if (this.em3d) Efeitos3D.quadro(c, t, this.DURA);
+    else for (const p of this.pedacos){ // bolas de fogo que crescem, esfriam e somem, das de fora para as de dentro
+      const v = t * 1.25 - p.atraso; if (v <= 0 || v >= 1) continue;
+      const ee = 1 - Math.pow(1 - v, 4), px = x + Math.cos(p.a) * p.v * ee, py = y + Math.sin(p.a) * p.v * ee, raio = p.r * (.25 + ee);
+      const g = c.createRadialGradient(px, py, 0, px, py, raio), cor = v < .14 ? '255,240,190' : v < .3 ? '255,170,40' : v < .45 ? '214,72,18' : '74,66,62';
+      g.addColorStop(0, `rgba(${cor},1)`); g.addColorStop(.55, `rgba(${cor},.8)`); g.addColorStop(1, `rgba(${cor},0)`);
+      c.globalAlpha = Math.min(1, (1 - v) * 2); c.fillStyle = g; c.beginPath(); c.arc(px, py, raio, 0, 6.2832); c.fill();
     }
+    if (!REDUCED){ c.globalAlpha = Math.max(0, 1 - t * 14); c.fillStyle = '#fff8e6'; c.fillRect(0, 0, OW / this.U, OH / this.U); }
     c.globalAlpha = 1; return true;
   }
 };
@@ -2449,13 +2502,14 @@ const Rec = {
   frame(){
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    const tm = Din.tremor(performance.now()), s0 = W / OW; c.save(); c.translate(tm.x * s0, tm.y * s0);
+    const tm = Din.tremor(performance.now()), s0 = W / OW; c.save();
+    c.translate(W / 2 + tm.x * s0, H / 2 + tm.y * s0); c.scale(tm.z, tm.z); c.translate(-W / 2, -H / 2);
     try { this.compor(c, W, H); } finally { c.restore(); }
   },
   compor(c, W, H){
     if (emCartao()){
       if (Cam.on) c.drawImage(cv.cam, 0, 0, W, H);
-      const K = cartaoRect(), s = W / OW, x = K.x * s, y = K.y * s, w = K.w * s, h = K.h * s, raio = CARTAO.raio * s;
+      const K = cartaoRect(), s = W / OW, x = K.x * s, y = K.y * s, w = K.w * s, h = K.h * s, raio = raioCartao() * s;
       c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 24 * s; c.shadowOffsetY = 6 * s; c.fillStyle = THEMES[app.theme].bg; rrect(c, x, y, w, h, raio); c.fill(); c.restore();
       c.save(); rrect(c, x, y, w, h, raio); c.clip();
       for (const k of ['bg', 'main', 'draw', 'trans', 'fx']){
