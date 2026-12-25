@@ -51,7 +51,7 @@ async function analisar(p, fonte, largura, altura, reg){
       for (let q = 0; q < reg.w; q++){
         const i = (r * reg.w + q) * 4, R = d[i], G = d[i + 1], B = d[i + 2];
         if (R > 170 && G > 170 && B > 150 && Math.max(R, G, B) - Math.min(R, G, B) < 45) g++;
-        if (R > 130 && G > 95 && B < 110 && R - B > 50 && R - G < 70) k++;
+        if (R > 130 && G > 95 && B < 165 && R - B > 45 && R - G < 70) k++; // a corda clara da arte/corda.webp
       }
       giz.push(g); corda.push(k);
     }

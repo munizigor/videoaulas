@@ -1205,7 +1205,7 @@ function layoutScene(scene){
   const cTop = uy + 34;
 
   // Com a dinamite no cartão, o pavio corre pela base do quadro: o texto para acima dele e da faísca.
-  const fundoTexto = emCartao() && scene.passos.some(s => s.tipo === 'dinamite') ? Math.min(fundo, SH - 130) : fundo;
+  const fundoTexto = emCartao() && scene.passos.some(s => s.tipo === 'dinamite') ? Math.min(fundo, SH - 136) : fundo;
   const build = (f, tabelaEstreita) => {
     // a pausa e a resposta da dinamite ficam no tamanho de antes: só o texto da cena cresce
     const fr = Math.min(f, F_ANTES);
@@ -2026,25 +2026,14 @@ const Efeitos3D = {
     return true;
   },
   limpar(){ this.pts = null; this.giro = null; },
-  /* Objetos da contagem (#55): o TNT e o cronômetro de fiscal, modelados na unidade do desenho 2D
-     (1 = 12 px do vídeo) para caberem no mesmo lugar. Têm cena e luzes próprias; o pavio e as
-     fagulhas continuam no 2D, por cima. */
+  /* Objeto da contagem (#55): o cronômetro de fiscal, modelado na unidade do desenho 2D (1 = 12 px do
+     vídeo) para caber no mesmo lugar, com cena e luzes próprias. O TNT é uma imagem (Din.foto). */
   objs: null, cenaObj: null,
   montarObjetos(){
     const T = this.T, cena = this.cenaObj = new T.Scene();
     cena.add(new T.HemisphereLight(0xffffff, 0x50443a, 1.6));
     const luz = new T.DirectionalLight(0xffffff, 2.2); luz.position.set(-3, 5, 8); cena.add(luz);
     const mat = (cor, o = {}) => new T.MeshStandardMaterial({ color: cor, roughness: .55, metalness: 0, ...o });
-    // TNT: três bastões vermelhos, duas cintas escuras, o rótulo de papel e o começo do pavio
-    const tnt = new T.Group(), papel = mat(0xead7b0, { roughness: .9 });
-    [[-5.1, 0], [0, 1.4], [5.1, 0]].forEach(([x, z]) => {
-      const b = new T.Mesh(new T.CylinderGeometry(2.55, 2.55, 20, 32), [mat(0xc2321f, { roughness: .45 }), papel, papel]); b.position.set(x, 0, z); tnt.add(b); });
-    for (const y of [6, -5]){ const c = new T.Mesh(new T.BoxGeometry(15.6, 2.4, 6.9), mat(0x1f1a18, { roughness: .4 })); c.position.set(0, y, .7); tnt.add(c); }
-    const rot = this.textura(256, 104, x => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, 256, 104); x.strokeStyle = '#8c6a3c'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 100);
-      x.fillStyle = '#7a1b11'; x.font = '700 70px "IBM Plex Sans", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TNT', 128, 56); });
-    const lab = new T.Mesh(new T.PlaneGeometry(12.6, 5.1), new T.MeshStandardMaterial({ map: rot, roughness: .9 })); lab.position.set(0, .2, 4.05); tnt.add(lab);
-    const pav = new T.CatmullRomCurve3([new T.Vector3(0, 10, 1.4), new T.Vector3(.2, 12, 1.4), new T.Vector3(1.4, 13.4, 1.2), new T.Vector3(1.2, 14.6, 1)]);
-    tnt.add(new T.Mesh(new T.TubeGeometry(pav, 16, .45, 8), mat(0xc9a46a, { roughness: .9 })));
     // Cronômetro: caixa metálica, mostrador com o setor na cor de destaque, ponteiro vermelho e coroa
     const cron = new T.Group(), metal = mat(0x2b3340, { roughness: .3, metalness: .6 });
     const caixa = new T.Mesh(new T.CylinderGeometry(8.6, 8.6, 3, 64), metal); caixa.rotation.x = Math.PI / 2; cron.add(caixa);
@@ -2056,7 +2045,7 @@ const Efeitos3D = {
     const coroa = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 2.6, 24), mat(0x9aa3ae, { roughness: .3, metalness: .7 })); coroa.position.y = 9.6; cron.add(coroa);
     const botao = new T.Mesh(new T.CylinderGeometry(2.4, 2.4, 1.2, 24), mat(0x6b7380, { roughness: .3, metalness: .7 })); botao.position.y = 11.3; cron.add(botao);
     const lado = new T.Mesh(new T.CylinderGeometry(.9, .9, 2, 16), mat(0x9aa3ae, { roughness: .3, metalness: .7 })); lado.position.set(6.6, 6.6, 0); lado.rotation.z = -Math.PI / 4; cron.add(lado);
-    cena.add(tnt, cron); this.objs = { tnt, cron, pont };
+    cena.add(cron); this.objs = { cron, pont };
   },
   textura(w, h, pinta){ const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d')); const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace; t.anisotropy = 4; return t; },
   pintarMostrador(u, cor){
@@ -2068,18 +2057,17 @@ const Efeitos3D = {
       x.beginPath(); x.moveTo(m + Math.sin(a) * m * (gr ? .78 : .86), m - Math.cos(a) * m * (gr ? .78 : .86)); x.lineTo(m + Math.sin(a) * m * .95, m - Math.cos(a) * m * .95); x.stroke(); }
     t.needsUpdate = true;
   },
-  // Desenha o objeto da contagem no contexto c (que cobre o vídeo inteiro): px, py é o centro em px do
+  // Desenha o cronômetro da contagem no contexto c (que cobre o vídeo inteiro): px, py é o centro em px do
   // vídeo, esc a escala do 2D, rot o giro do 2D em graus, u o andamento da contagem. Devolve false sem 3D.
-  objeto(c, tipo, px, py, esc, rot, u, agora){
+  objeto(c, px, py, esc, rot, u, agora){
     if (!this.r) return false;
     if (!this.objs) this.montarObjetos();
-    const { tnt, cron, pont } = this.objs, g = tipo === 'cronometro' ? cron : tnt, o = this.mundo(px, py);
-    tnt.visible = g === tnt; cron.visible = g === cron;
+    const { cron: g, pont } = this.objs, o = this.mundo(px, py);
     const porUnid = 2 * this.DIST * Math.tan(this.FOV / 2 * Math.PI / 180) / OH * Din.U * esc;
     g.position.set(o.x, o.y, 0); g.scale.setScalar(porUnid);
     const bal = REDUCED ? 0 : Math.sin(agora / 700) * .06;
-    g.rotation.set(-.12, (g === tnt ? -.38 : .22) + bal, -rot * Math.PI / 180);
-    if (g === cron){ this.pintarMostrador(u, destaque); pont.rotation.z = -u * 6.2832; }
+    g.rotation.set(-.12, .22 + bal, -rot * Math.PI / 180);
+    this.pintarMostrador(u, destaque); pont.rotation.z = -u * 6.2832;
     const cv2 = c.canvas; if (this.r.domElement.width !== cv2.width || this.r.domElement.height !== cv2.height) this.r.setSize(cv2.width, cv2.height, false);
     this.r.render(this.cenaObj, this.cam);
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.r.domElement, 0, 0); c.restore();
@@ -2125,11 +2113,11 @@ const Din = {
     const U = this.U, K = cartaoRect(), C = { x: K.x / U, y: K.y / U, w: K.w / U, h: K.h / U };
     const xb = C.x + C.w, yb = C.y + C.h, embaixo = OH / U - yb >= 25;
     if (embaixo){
-      const e = 11, d = { x: xb - 6.6 - e, y: yb + 9.9, s: 1.15, rot: -8 }, pt = this.ponta(d);
+      const e = 11, s = OH / U - yb >= 32 ? 1.5 : 1.15, d = { x: xb - 6.6 - e, y: yb - 3 + 14.63 * s, s, rot: -8 }, pt = this.ponta(d);
       return { C, d, pt, estouro: { x: d.x, y: d.y - 2 }, segs: [
-        [[C.x + 4.6, yb - 5], [C.x + 20.6, yb - 8], [C.x + 38.6, yb - 2], [C.x + 64.6 - e, yb - 5]],
-        [[C.x + 64.6 - e, yb - 5], [C.x + 70.6 - e, yb - 8], [xb - 1 - e, yb - 3], [xb + 1 - e, yb + 1]],
-        [[xb + 1 - e, yb + 1], [xb + 3 - e, yb + 5], [pt.x + 3, pt.y - 6], [pt.x, pt.y]]] };
+        [[C.x + 4.6, yb - 4.4], [C.x + 20.6, yb - 6], [C.x + 38.6, yb - 1.4], [pt.x - 9, yb - 3]],
+        [[pt.x - 9, yb - 3], [pt.x - 6, yb - 3.7], [pt.x - 5, pt.y - 2.2], [pt.x - 2.2, pt.y - 2.2]],
+        [[pt.x - 2.2, pt.y - 2.2], [pt.x - .8, pt.y - 2.2], [pt.x + .2, pt.y - 1.6], [pt.x, pt.y]]] }; // sobe e entra na emenda por cima
     }
     const yt = C.y, d = { x: xb - 6.6, y: yt - 13.5, s: 1.15, rot: -8 }, pt = this.ponta(d);
     return { C, d, pt, estouro: { x: d.x, y: d.y }, segs: [
@@ -2152,6 +2140,26 @@ const Din = {
     const p0 = ps[k - 1], p1 = ps[k], u = p1.L > p0.L ? clamp((a - p0.L) / (p1.L - p0.L), 0, 1) : 0;
     return { x: p0.x + (p1.x - p0.x) * u, y: p0.y + (p1.y - p0.y) * u }; },
   trilha(c, P, ate){ c.beginPath(); let a = 0; for (const p of P.pts){ if (p.L > ate){ const q = this.noPonto(P, ate); c.lineTo(q.x, q.y); break; } a ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); a++; } c.stroke(); },
+  // A arte da dinamite (arte/): o TNT e um pedaço de corda que se repete. Enquanto não carrega, ou sem ela, vale o desenho 2D.
+  arte: null,
+  carregarArte(){ if (this.arte) return; this.arte = {}; for (const k of ['dinamite', 'corda']){ const i = new Image(); i.onload = () => { this.arte[k] = i; }; i.src = `arte/${k}.webp`; } },
+  // O TNT: na imagem, 36,5 px valem uma unidade, e o centro do desenho fica em (200, 558); a ponta do pavio cai em ponta().
+  foto(c, d){
+    const i = this.arte && this.arte.corda && this.arte.dinamite; if (!i) return false;
+    const k = 1 / 36.5;
+    c.save(); c.translate(d.x, d.y); c.rotate(d.rot * Math.PI / 180); c.scale(d.s, d.s); c.imageSmoothingQuality = 'high';
+    c.drawImage(i, -200 * k, -558 * k, i.width * k, i.height * k); c.restore(); return true;
+  },
+  // A corda do pavio, de a até o fim: fatias curtas do pedaço de corda, giradas ao longo da trilha.
+  corda(c, P, a, esc){
+    const i = this.arte.corda, N = 14, larg = 5.585 * esc, alt = larg * i.height / i.width, ds = larg / N, sw = i.width / N;
+    for (let k = Math.floor(a / ds); k * ds < P.L; k++){
+      const x0 = Math.max(a, k * ds), x1 = Math.min(P.L, (k + 1) * ds); if (x1 - x0 < .01) continue;
+      const p = this.noPonto(P, x0), q = this.noPonto(P, x1), f0 = (x0 - k * ds) / ds, fw = (x1 - x0) / ds;
+      c.save(); c.translate(p.x, p.y); c.rotate(Math.atan2(q.y - p.y, q.x - p.x));
+      c.drawImage(i, (k % N + f0) * sw, 0, fw * sw, i.height, 0, -alt / 2, x1 - x0 + .06, alt); c.restore();
+    }
+  },
   bastao(c, d){
     const w = 5.2, h = 20, n = 3, larg = n * w;
     c.save(); c.translate(d.x, d.y); c.rotate(d.rot * Math.PI / 180); c.scale(d.s, d.s);
@@ -2174,8 +2182,8 @@ const Din = {
     c.strokeStyle = '#c9a46a'; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -h / 2); c.bezierCurveTo(0, -h / 2 - 2, 1.6, -h / 2 - 3, 1.2, -h / 2 - 4.6); c.stroke();
     c.restore();
   },
-  // Marca no body se a contagem saiu em 3D ou no desenho 2D de reserva (os testes leem).
-  modo(em3d){ const m = em3d ? '3d' : '2d'; if (document.body.dataset.contagem !== m) document.body.dataset.contagem = m; },
+  // Marca no body se a contagem saiu com a foto do TNT, em 3D ou no desenho 2D de reserva (os testes leem).
+  modo(em3d){ const m = em3d === 'foto' ? em3d : em3d ? '3d' : '2d'; if (document.body.dataset.contagem !== m) document.body.dataset.contagem = m; },
   // Cronômetro de fiscal de prova, no lugar do TNT: o setor na cor de destaque e o ponteiro dão a volta.
   cronometro(c, d, u){
     const R = 8.6, x = d.x, y = d.y - 2;
@@ -2212,7 +2220,7 @@ const Din = {
   // Roda a cada quadro: acompanha o passo, toca o som e desenha. Devolve true enquanto anima.
   tick(now){
     const e = this.passo();
-    if (e) Efeitos3D.carregar();
+    if (e){ Efeitos3D.carregar(); this.carregarArte(); }
     let fase = 'nada', u = 0;
     if (e){ if (!e.visivel) fase = 'espera'; else if (e.t0 == null) fase = 'feito'; else { u = (now - e.t0) / (e.b.seg * 1000); fase = u < 1 ? 'queima' : 'estouro'; } }
     const chave = e ? curScene().id + '|' + e.visivel + '|' + e.t0 : '';
@@ -2238,17 +2246,20 @@ const Din = {
     c.setTransform(k, 0, 0, k, 0, 0); this.sujo = true;
     const objeto = tema().contagem;
     if ((fase === 'espera' || fase === 'queima') && objeto !== 'tnt'){
-      if (objeto === 'cronometro') this.modo(Efeitos3D.objeto(c, 'cronometro', G.d.x * this.U, (G.d.y - 2) * this.U, 1, 0, clamp(u, 0, 1), now) || (this.cronometro(c, G.d, clamp(u, 0, 1)), false));
+      if (objeto === 'cronometro') this.modo(Efeitos3D.objeto(c, G.d.x * this.U, (G.d.y - 2) * this.U, 1, 0, clamp(u, 0, 1), now) || (this.cronometro(c, G.d, clamp(u, 0, 1)), false));
       else this.numeros(c, G, e.b.seg, clamp(u, 0, 1), now);
       return fase === 'queima';
     }
     if (fase === 'espera' || fase === 'queima'){
       const P = this.pontos(G.segs), a = P.L * clamp(u, 0, 1);
-      this.modo(Efeitos3D.objeto(c, 'tnt', G.d.x * this.U, G.d.y * this.U, G.d.s, G.d.rot, u, now) || (this.bastao(c, G.d), false));
-      c.lineCap = 'round'; c.strokeStyle = '#c9a46a'; c.lineWidth = 1; this.trilha(c, P, P.L);
-      c.setLineDash([.6, .9]); c.strokeStyle = '#7d5a2c'; this.trilha(c, P, P.L); c.setLineDash([]);
+      const foto = this.foto(c, G.d); if (!foto) this.bastao(c, G.d); this.modo(foto ? 'foto' : false);
+      if (!foto){ c.lineCap = 'round'; c.strokeStyle = '#c9a46a'; c.lineWidth = 1; this.trilha(c, P, P.L);
+        c.setLineDash([.6, .9]); c.strokeStyle = '#7d5a2c'; this.trilha(c, P, P.L); c.setLineDash([]); }
+      if (a > 0){ // o que já queimou: um fio de cinza, mais fino
+        c.lineCap = 'round'; c.strokeStyle = '#3b3633'; c.lineWidth = foto ? .8 : 1.15; this.trilha(c, P, a);
+        if (foto){ c.strokeStyle = 'rgba(160,152,146,.45)'; c.lineWidth = .3; this.trilha(c, P, a); } }
+      if (foto) this.corda(c, P, a, G.d.s * .86);
       if (fase === 'queima'){
-        if (a > 0){ c.strokeStyle = '#3b3633'; c.lineWidth = 1.15; this.trilha(c, P, a); }
         const q = this.noPonto(P, a);
         if (!REDUCED && Math.random() < .45) this.fagulhas.push({ x: q.x, y: q.y, a: Math.random() * 6.2832, v: 2 + Math.random() * 3.5, t0: now });
         for (let j = this.fagulhas.length - 1; j >= 0; j--){ const f = this.fagulhas[j], t = (now - f.t0) / 320; if (t >= 1){ this.fagulhas.splice(j, 1); continue; }

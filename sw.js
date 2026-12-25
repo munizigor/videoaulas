@@ -1,8 +1,8 @@
 // Service worker do Quadro de Aulas: permite instalar como app e abrir sem internet.
 // A página (index.html) vem sempre da rede quando há conexão, para as atualizações chegarem
 // na hora; o cache só é usado quando a rede falha.
-const VERSAO = 'quadro-v3';
-const CASCA = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VERSAO = 'quadro-v4';
+const CASCA = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './arte/dinamite.webp', './arte/corda.webp'];
 // Arquivos externos que não mudam (fontes e o modelo de recorte de fundo): cache primeiro.
 const EXTERNOS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'storage.googleapis.com'];
 

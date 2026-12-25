@@ -1,6 +1,6 @@
-// Critérios do #55: no cartão, a contagem mostra o TNT e o cronômetro de fiscal modelados no three.js,
-// na tela e na gravação (os dois saem do cDin); sem o three.js, a contagem volta ao desenho 2D sem erro;
-// e o service worker guarda o three.js na instalação, para a contagem em 3D funcionar sem rede.
+// Critérios do #55: no cartão, a contagem mostra a imagem realista do TNT (arte/) e o cronômetro de fiscal
+// modelado no three.js, na tela e na gravação (os dois saem do cDin); sem a imagem ou sem o three.js, a
+// contagem volta ao desenho 2D sem erro; e o service worker guarda os dois na instalação, para funcionar sem rede.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -28,7 +28,7 @@ const objeto = p => p.evaluate(() => {
 });
 const modo = p => p.evaluate(() => document.body.dataset.contagem || '');
 
-test('com o three.js, o TNT e o cronômetro de fiscal da contagem saem em 3D', async () => {
+test('o TNT da contagem sai com a imagem realista, e o cronômetro de fiscal em 3D', async () => {
   const app = await abrir(srv.url, { largura: 600, altura: 1100 });
   try {
     const p = app.pagina, vistos = {};
@@ -39,22 +39,27 @@ test('com o three.js, o TNT e o cronômetro de fiscal da contagem saem em 3D', a
       await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(200);
     }
     const txt = JSON.stringify(vistos);
-    assert.strictEqual(vistos['quadro-negro'].modo, '3d', `o TNT deveria sair em 3D: ${txt}`);
-    assert.ok(vistos['quadro-negro'].tnt > 1500, `o TNT em 3D aparece no cDin: ${txt}`);
+    assert.strictEqual(vistos['quadro-negro'].modo, 'foto', `o TNT deveria sair com a imagem: ${txt}`);
+    assert.ok(vistos['quadro-negro'].tnt > 1500, `o TNT aparece no cDin: ${txt}`);
     assert.strictEqual(vistos['folha-de-prova'].modo, '3d', `o cronômetro deveria sair em 3D: ${txt}`);
     assert.ok(vistos['folha-de-prova'].ambar > 300, `o setor do cronômetro em 3D anda na cor de destaque: ${txt}`);
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
 
-test('sem o three.js, a contagem sai no desenho 2D, sem erro', async () => {
-  const app = await abrir(srv.url, { largura: 600, altura: 1100, preparar: pg => pg.context().route(/three@/, r => r.abort()) });
+test('sem a imagem do TNT e sem o three.js, a contagem sai no desenho 2D, sem erro', async () => {
+  const app = await abrir(srv.url, { largura: 600, altura: 1100, preparar: pg => pg.context().route(/three@|arte\//, r => r.abort()) });
   try {
     const p = app.pagina;
     await carregar(p, 'quadro-negro');
     await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1200);
     assert.strictEqual(await modo(p), '2d');
     assert.ok((await objeto(p)).tnt > 1500, 'o TNT em 2D aparece no cDin');
+    await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(200);
+    await carregar(p, 'folha-de-prova');
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1200);
+    assert.strictEqual(await modo(p), '2d');
+    assert.ok((await objeto(p)).ambar > 300, 'o cronômetro em 2D aparece no cDin');
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
@@ -64,4 +69,9 @@ test('o service worker guarda na instalação a mesma versão do three.js que o 
   const url = html.match(/const THREE_URL = '([^']+)'/)[1], base = url.replace(/three\.module\.js$/, '');
   assert.ok(sw.includes(url), `o sw.js deveria guardar ${url}`);
   assert.ok(sw.includes(base + 'three.core.js'), 'o sw.js deveria guardar também o three.core.js, que o módulo importa');
+});
+
+test('o service worker guarda na instalação as imagens do TNT e da corda, que existem no repositório', () => {
+  const raiz = path.join(__dirname, '..'), sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
+  for (const f of ['arte/dinamite.webp', 'arte/corda.webp']){ assert.ok(sw.includes(`'./${f}'`), `o sw.js deveria guardar ${f}`); assert.ok(fs.existsSync(path.join(raiz, f)), `falta ${f}`); }
 });
