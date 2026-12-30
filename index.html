@@ -478,7 +478,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     </div>
     <div class="rot">Ligar e desligar</div>
     <div class="chaves" id="gChaves">
-     <button data-act="mute" id="bMute" class="chave" title="Sons do quadro (M)"><span class="rotulo"><b>Sons do quadro</b><small>O giz, o pavio e o estouro entram no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
+     <button data-act="mute" id="bMute" class="chave" title="Sons do quadro (M)"><span class="rotulo"><b>Sons do quadro</b><small>O apagador, o pavio e o estouro entram no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
+     <button data-act="somGiz" id="bGiz" class="chave" title="Som do giz ou do marcador ao escrever e riscar"><span class="rotulo"><b>Som do giz</b><small>O risco ao escrever e ao desenhar.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
      <button data-act="spot" id="bSpot" class="chave" title="Holofote no passo atual (L)"><span class="rotulo"><b>Holofote</b><small>Escurece o quadro em volta do passo atual.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
     </div>
   </div>
@@ -1611,6 +1612,9 @@ function renderFx(now){
 }
 
 /* ============================== 12. Áudio procedural ============================== */
+// O risco do giz (e do marcador) começa mudo: irrita quem grava (#86). A escolha fica no aparelho.
+const GIZ_CHAVE = 'quadro-aulas:somGiz';
+let somGiz = (() => { try { return localStorage.getItem(GIZ_CHAVE) === '1'; } catch (_){ return false; } })();
 const Snd = {
   ac: null,
   init(){
@@ -1627,7 +1631,7 @@ const Snd = {
     } catch (_){ this.ac = null; }
   },
   tune(){ if (!this.bp) return; this.bp.frequency.value = isChalk() ? 3400 : 1100; this.bp.Q.value = isChalk() ? .9 : 1.6; },
-  write(on){ if (!this.wg) return; const g = on ? (isChalk() ? .034 : .016) * (.3 + Math.random() * .9) : 0; this.wg.gain.setTargetAtTime(g, this.ac.currentTime, on ? .02 : .05); },
+  write(on){ if (!this.wg) return; const g = on && somGiz ? (isChalk() ? .034 : .016) * (.3 + Math.random() * .9) : 0; this.wg.gain.setTargetAtTime(g, this.ac.currentTime, on ? .02 : .05); },
   eraser(){
     if (!this.ac || app.muted) return;
     try { const ac = this.ac, t = ac.currentTime, src = ac.createBufferSource(); src.buffer = this.buf;
@@ -2966,7 +2970,7 @@ function updateUI(){
   $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
   $('#bFundo').hidden = !Cam.on || emCartao() || Cam.foto; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
-  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted);
+  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted); $('#bGiz').setAttribute('aria-pressed', somGiz);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
   document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
   $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
@@ -3349,6 +3353,7 @@ const acts = {
   undo, clear: limparPeloBotao,
   mesa: () => Mesa.abrirNoQuadro(),
   mute: () => { app.muted = !app.muted; Snd.mute(app.muted); updateUI(); },
+  somGiz: () => { somGiz = !somGiz; try { localStorage.setItem(GIZ_CHAVE, somGiz ? '1' : '0'); } catch (_){} updateUI(); },
   load: () => { fecharBaloes(); $('#file').click(); },
   export: () => { fecharBaloes(); $('#taJson').value = lessonJson(); openModal('#mJson'); },
   rec: () => setRec(!app.rec),

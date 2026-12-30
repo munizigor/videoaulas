@@ -38,6 +38,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **30/12/2026.** O som do giz e do marcador passa a começar desligado, porque irrita quem grava. Ele tem chave própria no Mais, e o pavio, o estouro e o apagador continuam ligados por padrão (cartão 86).
 - **25/12/2026.** Os Reels de questão do @logicatemlogica vão alternar entre o vídeo explicado e o modelo da dinamite, com a resposta nos comentários. Para isso, o quadro-branco ganhou um desenho mais limpo no cartão, e o estouro virou uma explosão que toma o vídeo inteiro, no lugar do pó de giz e das lascas de papel (#83).
 - **25/12/2026.** O TNT da contagem passa a ser uma imagem realista, feita no Blender a partir de uma foto de referência do Navegador: bastões vermelhos foscos, duas fitas pretas e fios que se juntam no pavio. O pavio fica em corda clara, para a queima aparecer também no quadro-negro. O gerador está em `arte/dinamite.py`.
 - **04/12/2026.** O cartão do Reels fica com as três direções do protótipo `prototipos/visual.html` (folha de prova, quadro de giz e placa de alerta), e o professor escolhe a cada publicação. Elas entram como temas, ao lado do quadro-negro e do quadro-branco, e a contagem segue o tema: TNT, cronômetro de fiscal ou números (#53, implementação no #62).
