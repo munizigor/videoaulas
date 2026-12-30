@@ -144,7 +144,7 @@ body.rec #topo,body.rec #trilho{display:none}
   #bLimpar{margin-top:0}
   #tbCor{display:inline-flex}
   #trilho>#gCores{display:none}
-  #gEsp .sz:not([aria-pressed="true"]){display:none}
+  #gEsp .sz:not(.atual){display:none}
 }
 @media (max-width:900px),(max-height:520px){
   #topo .vazio{display:none}
@@ -426,13 +426,13 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
  <button data-act="eraser" id="bEraser" title="Borracha (E)" aria-label="Borracha" data-aviso="borracha" data-aviso-texto="Borracha: passe sobre o traço para apagar (tecla E)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10M5.5 13.5l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5l-3-3a1.8 1.8 0 0 1 0-2.5zM10 9l5 5"/></svg><span class="nm">Borracha</span></button>
  <button data-act="laser" id="bLaser" title="Apontar: o traço some sozinho (também Shift + desenhar)" aria-label="Apontar, com o traço que some sozinho" data-aviso="giz" data-aviso-texto="Apontar: o traço some sozinho em alguns segundos. Bom para mostrar sem sujar o quadro."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c2-6 4-6 6 0s4 4 5-1"/><path d="M17 12h.01M19.5 9.5h.01M21 6.5h.01" stroke-width="2.6"/></svg><span class="nm">Apontar</span></button>
  <div class="tem-balao" id="tbCarimbo">
-  <button data-act="balaoCarimbos" id="bCarimbo" aria-expanded="false" aria-controls="pCarimbos" title="Carimbos: V, F, certo e errado" aria-label="Carimbos" data-aviso="carimbos" data-aviso-texto="Carimbos: escolha V, F, certo ou errado e toque no quadro para marcar."><span class="vf"><b class="cv">V</b><b class="cf">F</b></span><span class="nm">Carimbo</span></button>
-  <div class="balao lado" id="pCarimbos" role="group" aria-label="Carimbos: toque no botão e depois no quadro">
+  <button data-act="balaoCarimbos" id="bCarimbo" aria-expanded="false" aria-controls="pCarimbos" title="Marcar V, F, certo ou errado" aria-label="Marcar" data-aviso="carimbos" data-aviso-texto="Marcar: escolha V, F, certo ou errado e toque no quadro quantas vezes quiser."><span class="vf"><b class="cv">V</b><b class="cf">F</b></span><span class="nm">Marcar</span></button>
+  <div class="balao lado" id="pCarimbos" role="group" aria-label="Marcas: escolha uma e toque no quadro">
    <div class="linha">
-    <button class="st v" data-stamp="V" title="Carimbo V verde (tecla V)">V</button>
-    <button class="st f" data-stamp="F" title="Carimbo F coral (tecla X)">F</button>
-    <button class="st v" data-stamp="ok" title="Carimbo ✓ verde (tecla K)">✓</button>
-    <button class="st f" data-stamp="no" title="Carimbo ✗ coral (tecla N)">✗</button>
+    <button class="st v" data-stamp="V" title="Marcar V verde (tecla V)">V</button>
+    <button class="st f" data-stamp="F" title="Marcar F coral (tecla X)">F</button>
+    <button class="st v" data-stamp="ok" title="Marcar ✓ verde (tecla K)">✓</button>
+    <button class="st f" data-stamp="no" title="Marcar ✗ coral (tecla N)">✗</button>
    </div>
   </div>
  </div>
@@ -478,7 +478,8 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     </div>
     <div class="rot">Ligar e desligar</div>
     <div class="chaves" id="gChaves">
-     <button data-act="mute" id="bMute" class="chave" title="Sons do quadro (M)"><span class="rotulo"><b>Sons do quadro</b><small>O giz, o pavio e o estouro entram no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
+     <button data-act="mute" id="bMute" class="chave" title="Sons do quadro (M)"><span class="rotulo"><b>Sons do quadro</b><small>O apagador, o pavio e o estouro entram no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
+     <button data-act="somGiz" id="bGiz" class="chave" title="Som do giz ou do marcador ao escrever e riscar"><span class="rotulo"><b>Som do giz</b><small>O risco ao escrever e ao desenhar.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
      <button data-act="spot" id="bSpot" class="chave" title="Holofote no passo atual (L)"><span class="rotulo"><b>Holofote</b><small>Escurece o quadro em volta do passo atual.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
     </div>
   </div>
@@ -495,6 +496,10 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <div class="seg">
      <button data-act="camModo" data-modo="canto" id="bCanto" title="Você num canto do quadro">No canto do quadro</button>
      <button data-act="camModo" data-modo="cheia" id="bCartao" title="Você em tela cheia e o quadro num cartão no meio do vídeo, no formato 9:16 (D)">Em tela cheia</button>
+    </div>
+    <div class="rot" id="rotForma">Formato</div>
+    <div class="seg" id="segForma">
+     <button data-act="camForma" data-forma="ret">Retângulo</button><button data-act="camForma" data-forma="circ" title="Você num círculo, no canto inferior esquerdo">Círculo</button>
     </div>
     <div class="rot" id="rotTam">Tamanho</div>
     <div class="seg" id="segTam">
@@ -622,7 +627,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <summary>Aparência, câmera, caneta e mesa</summary>
       <p>Em Aparência, o tema muda também a contagem no cartão (TNT, cronômetro de fiscal ou números), e a cor de destaque pinta o marca-texto, a faixa de atenção e a barra da contagem. As faixas das redes (no Mais, ou tecla Y) mostram o que o Instagram e o TikTok cobrem no 9:16, só na tela; o quadro avisa quando o conteúdo entra na base ou nas laterais.</p>
       <p>Com a câmera em tela cheia (9:16), arraste a alça acima do cartão para subir ou descer o quadro, ou escolha a posição (no alto, no meio, embaixo) no botão Câmera. No canto do quadro, o tamanho da câmera (pequena, média ou grande: 70%, 100% ou 140%) fica guardado por formato; no 9:16, o grande ocupa a largura toda. "Usar foto ou vídeo do aparelho" põe uma foto ou um vídeo já gravado no lugar da câmera. Com a foto, a sua voz entra pelo microfone e a gravação vai até você parar; com o vídeo, entra o som dele, e a gravação para quando ele acaba. A câmera de trás entra sem espelhar, para a letra de um caderno sair certa no vídeo, e dá para trocar de câmera no meio da gravação (no celular, gravando, há um botão na base). A câmera sem fundo precisa de internet na primeira vez. Câmera e microfone só funcionam com o arquivo aberto direto no navegador, fora do claude.ai.</p>
-      <p>Na caneta, Apontar liga o traço que some sozinho, e o Carimbo marca V, F, ✓ ou ✗ no próximo toque no quadro. Limpar pede um segundo toque, e Desfazer traz os rabiscos de volta. Com a S Pen, segure o botão lateral e passe a caneta para apagar. Os rabiscos ficam guardados por cena e por formato.</p>
+      <p>Na caneta, Apontar liga o traço que some sozinho, e Marcar põe V, F, ✓ ou ✗ a cada toque no quadro, até você voltar ao traço. Limpar pede um segundo toque, e Desfazer traz os rabiscos de volta. Com a S Pen, segure o botão lateral e passe a caneta para apagar. Os rabiscos ficam guardados por cena e por formato.</p>
       <p>Mesa: o celular ou tablet vira mesa digitalizadora. Aponte a câmera dele para o código, abra o link e mostre à câmera deste aparelho o código que aparecer lá; os dois precisam estar no mesmo Wi-Fi (ou ligados por cabo). Na mesa, ◀ e ▶ avançam e voltam os passos do quadro.</p>
     </details>
     <details>
@@ -1141,10 +1146,18 @@ const AREA_PADRAO = { '16:9': { largura: .28, altura: .34 }, '9:16': { largura: 
 // Tamanho da câmera escolhido na barra (P, M ou G), guardado por formato. Multiplica a área livre do JSON.
 const CAM_TAMANHOS = { P: .7, M: 1, G: 1.4 };
 const camTam = (() => { const pad = { '16:9': 'M', '9:16': 'M' }; try { const v = JSON.parse(localStorage.getItem('quadro-aulas:camTam')); if (v && typeof v === 'object') for (const k in pad) if (CAM_TAMANHOS[v[k]]) pad[k] = v[k]; } catch (_){} return pad; })();
+// Câmera do canto em círculo (#89): no canto inferior esquerdo, com o diâmetro pelo tamanho escolhido.
+const FORMA_CHAVE = 'quadro-aulas:camForma';
+let camForma = (() => { try { return localStorage.getItem(FORMA_CHAVE) === 'circ' ? 'circ' : 'ret'; } catch (_){ return 'ret'; } })();
+function circulo(){
+  const d = Math.round(Math.min(SW, SH) * .3 * (CAM_TAMANHOS[camTam[app.format]] || 1)), m = FRAME + 16;
+  return { x: m, y: SH - m - d, w: d, h: d };
+}
 function reserva(){
   if (emCartao()) return null; // a câmera já é o fundo do vídeo inteiro
   const m = app.lesson && app.lesson.meta ? app.lesson.meta.area_livre : undefined;
   if (m === false) return null;
+  if (camForma === 'circ'){ const k = circulo(); return { x: 0, y: k.y - 16, w: k.x + k.w, h: SH - k.y + 16, esq: true }; }
   let r = AREA_PADRAO[app.format];
   if (m && typeof m === 'object'){ const o = m[app.format] || m; if (o && (o.largura != null || o.altura != null)) r = { largura: o.largura ?? r.largura, altura: o.altura ?? r.altura }; }
   const e = CAM_TAMANHOS[camTam[app.format]] || 1;
@@ -1172,7 +1185,7 @@ function bImagem(i, s, x, y, w, f){
   b.h = h; return b;
 }
 function layoutScene(scene){
-  const key = scene.id + '|' + app.theme + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format]) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
+  const key = scene.id + '|' + app.theme + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format] + camForma) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
   const padX = cartaoBranco() ? 38 : vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const temFaixa = scene.passos.some(s => s.tipo === 'dinamite' && s.desfecho === 'faixa'); // a faixa do desfecho ocupa a base
@@ -1180,8 +1193,10 @@ function layoutScene(scene){
   const R = reserva();
   // Ao lado da área livre sobra pouco espaço quando ela é larga (câmera grande no 9:16, por exemplo).
   // Nesse caso o conteúdo não desce até ela: termina acima, usando a largura inteira.
-  const faixaLarga = !!R && R.x - 32 - x0 < W * .45;
-  const Wn = R && !faixaLarga ? Math.max(W * .3, R.x - 32 - x0) : W; // largura útil ao lado da área livre
+  const sobra = !R ? W : R.esq ? x0 + W - (R.x + R.w + 32) : R.x - 32 - x0; // o que resta de largura ao lado dela
+  const faixaLarga = !!R && sobra < W * .45;
+  const Wn = R && !faixaLarga ? Math.max(W * .3, sobra) : W; // largura útil ao lado da área livre
+  const xn = R && R.esq && !faixaLarga ? x0 + W - Wn : x0; // com o círculo à esquerda, o que desce vai para a direita
   const naFaixa = (y, h) => R && !faixaLarga && y + h > R.y - 10; // o bloco desce até a altura da área livre?
   const fundo = faixaLarga ? Math.min(bottom, R.y - 24) : bottom;
   // cabeçalho: rede social à esquerda, disciplina e página à direita, título embaixo
@@ -1214,7 +1229,7 @@ function layoutScene(scene){
     steps.forEach((s, i) => {
       if (s.tipo === 'dinamite' && emCartao()){ const b = bDinamiteCartao(i, s, x0, cTop, W, fundo, fr); blocks[i] = b; over = over || b.over; return; }
       if (s.tipo !== 'pausa_interativa' && s.tipo !== 'dinamite') return;
-      const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, x0, fundo, Wn, fr) : bPausa(i, s, x0, fundo, Wn, fr);
+      const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, xn, fundo, Wn, fr) : bPausa(i, s, xn, fundo, Wn, fr);
       blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over;
     });
     let cols = null;
@@ -1223,18 +1238,19 @@ function layoutScene(scene){
       const rights = steps.filter(s => s.tipo === 'linha').map(s => semChaves(s.direita).length);
       const media = rights.length ? rights.reduce((a, b) => a + b, 0) / rights.length : 0;
       const ratio = vert ? (media > 10 ? .5 : .62) : (media > 22 ? .5 : .62);
-      cols = { xL: x0, wL: Wt * ratio, xR: x0 + Wt * ratio, wR: Wt * (1 - ratio), gap };
+      const xt = tabelaEstreita ? xn : x0;
+      cols = { xL: xt, wL: Wt * ratio, xR: xt + Wt * ratio, wR: Wt * (1 - ratio), gap };
       if (scene.colunas && scene.colunas.length >= 2){
         const hb = newBlock(-1), size = 38 * f;
         const fa = flow(scene.colunas[0], size, true, cols.wL - 20), fb = flow(scene.colunas[1], size, true, cols.wR - 20);
         placeFlow(hb, fa, cols.xL + 8 * f, y, 'azul'); placeFlow(hb, fb, cols.xR + 10, y, 'azul', 'center', cols.wR - 20);
         const hh = Math.max(fa.h, fb.h);
-        hb.prims.push({ k: 'rule', x1: x0, y1: y + hh + gap * .3, x2: x0 + Wt, y2: y + hh + gap * .3, color: 'azul', lw: 3 * f, a: .8 });
+        hb.prims.push({ k: 'rule', x1: xt, y1: y + hh + gap * .3, x2: xt + Wt, y2: y + hh + gap * .3, color: 'azul', lw: 3 * f, a: .8 });
         extra.push(...hb.prims); over = over || hb.over; y += hh + gap * 1.1;
       }
     }
-    const make = (s, i, yy, w) => s.tipo === 'destaque' ? bDestaque(i, s, x0, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x0, yy, w, f) : s.tipo === 'imagem' ? bImagem(i, s, x0, yy, w, f)
-      : s.tipo === 'resumo' ? bResumo(i, s, x0, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x0, yy, w, f, cols) : bCard(i, s, x0, yy, w, f);
+    const make = (s, i, yy, w, x = x0) => s.tipo === 'destaque' ? bDestaque(i, s, x, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x, yy, w, f) : s.tipo === 'imagem' ? bImagem(i, s, x, yy, w, f)
+      : s.tipo === 'resumo' ? bResumo(i, s, x, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x, yy, w, f, cols) : bCard(i, s, x, yy, w, f);
     for (let i = 0; i < steps.length; i++){
       const s = steps[i]; if (s.tipo === 'pausa_interativa' || s.tipo === 'dinamite') continue;
       if (s.tipo === 'card' && scene.layout === 'cards'){
@@ -1242,19 +1258,19 @@ function layoutScene(scene){
         const cnt = j - i, nc = vert ? 1 : (cnt <= 3 ? cnt : cnt === 4 ? 2 : 3), g = 22 * f;
         for (let k = 0; k < cnt; k += nc){
           const inRow = Math.min(nc, cnt - k);
-          const fazRow = Wr => {
+          const fazRow = (Wr, xr = x0) => {
             const cw = (Wr - g * (nc - 1)) / nc, offX = (Wr - (cw * inRow + g * (inRow - 1))) / 2, row = [];
-            for (let q = 0; q < inRow; q++) row.push(bCard(i + k + q, steps[i + k + q], x0 + offX + q * (cw + g), y, cw, f));
+            for (let q = 0; q < inRow; q++) row.push(bCard(i + k + q, steps[i + k + q], xr + offX + q * (cw + g), y, cw, f));
             const rh = Math.max(...row.map(b => b.h)); row.forEach(b => { b.box.h = rh; b.h = rh; }); return { row, rh };
           };
-          let rr = fazRow(W); if (naFaixa(y, rr.rh)) rr = fazRow(Wn);
+          let rr = fazRow(W); if (naFaixa(y, rr.rh)) rr = fazRow(Wn, xn);
           rr.row.forEach((b, q) => { blocks[i + k + q] = b; over = over || b.over; }); y += rr.rh + g;
         }
         y += gap - g; i = j - 1; continue;
       }
       let b;
       if (s.tipo === 'linha' && cols){ b = make(s, i, y, W); if (naFaixa(y, b.h) && !tabelaEstreita) tabelaNaFaixa = true; }
-      else { b = make(s, i, y, W); if (naFaixa(y, b.h)) b = make(s, i, y, Wn); }
+      else { b = make(s, i, y, W); if (naFaixa(y, b.h)) b = make(s, i, y, Wn, xn); }
       blocks[i] = b; over = over || b.over; y += b.h + gap;
     }
     // No 9:16 de tela cheia, crescer além do tamanho de antes não pode levar o texto à base que o Instagram cobre.
@@ -1276,8 +1292,10 @@ function layoutScene(scene){
 }
 function drawReservaGuia(c){
   const R = reserva(); if (!R || app.rec || Cam.on || Rec.ativo || !$('#pCam').classList.contains('on')) return; // só enquanto o professor ajusta a câmera (#69)
-  const x = R.x, y = R.y, w = SW - FRAME - x, h = SH - FRAME - y, col = resolveColor('branco');
-  c.save(); c.globalAlpha = .28; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([14, 10]); c.strokeRect(x, y, w, h); c.setLineDash([]);
+  const k = R.esq ? circulo() : null, { x, y } = k || R, w = k ? k.w : SW - FRAME - x, h = k ? k.h : SH - FRAME - y, col = resolveColor('branco');
+  c.save(); c.globalAlpha = .28; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([14, 10]);
+  if (k){ c.beginPath(); c.arc(x + w / 2, y + h / 2, w / 2, 0, 6.2832); c.stroke(); } else c.strokeRect(x, y, w, h);
+  c.setLineDash([]);
   c.globalAlpha = .4; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '600 24px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('ÁREA LIVRE', x + w / 2, y + h / 2 - 16);
   c.font = '400 20px "IBM Plex Sans", system-ui, sans-serif'; c.fillText('câmera (W) · some ao gravar', x + w / 2, y + h / 2 + 16);
@@ -1571,7 +1589,7 @@ cv.draw.addEventListener('pointerdown', e => {
   const pt = toStage(e); lastPtr = pt;
   if (app.rec && e.pointerType === 'touch'){ const r = cv.draw.getBoundingClientRect(); if (e.clientX - r.left < 70 && e.clientY - r.top < 70) cornerTimer = setTimeout(() => { if (active && active.op) { const s = strokes(); const k = s.indexOf(active.op); if (k >= 0) s.splice(k, 1); dirtyStrokes = true; } active = null; setRec(false); }, 900); }
   if (apagaCaneta){ const op = novoTraco(true); strokes().push(op); active = { op, caneta: true }; addPoint(pt); return; }
-  if (app.tool.stamp){ const st = app.tool.stamp; app.tool.stamp = null; lastPtr = pt; stamp(st.ch, st.color); $('#toast').classList.remove('on'); updateUI(); return; }
+  if (app.tool.stamp){ const st = app.tool.stamp; stamp(st.ch, st.color); $('#toast').classList.remove('on'); return; } // a marca segue escolhida (#88)
   if (e.shiftKey || app.tool.laser){ const lz = { pts: [pt], tEnd: null }; lasers.push(lz); active = { laser: lz }; return; }
   const op = novoTraco(app.tool.eraser);
   strokes().push(op); active = { op, caneta: e.pointerType === 'pen' }; addPoint(pt);
@@ -1611,6 +1629,9 @@ function renderFx(now){
 }
 
 /* ============================== 12. Áudio procedural ============================== */
+// O risco do giz (e do marcador) começa mudo: irrita quem grava (#86). A escolha fica no aparelho.
+const GIZ_CHAVE = 'quadro-aulas:somGiz';
+let somGiz = (() => { try { return localStorage.getItem(GIZ_CHAVE) === '1'; } catch (_){ return false; } })();
 const Snd = {
   ac: null,
   init(){
@@ -1627,7 +1648,7 @@ const Snd = {
     } catch (_){ this.ac = null; }
   },
   tune(){ if (!this.bp) return; this.bp.frequency.value = isChalk() ? 3400 : 1100; this.bp.Q.value = isChalk() ? .9 : 1.6; },
-  write(on){ if (!this.wg) return; const g = on ? (isChalk() ? .034 : .016) * (.3 + Math.random() * .9) : 0; this.wg.gain.setTargetAtTime(g, this.ac.currentTime, on ? .02 : .05); },
+  write(on){ if (!this.wg) return; const g = on && somGiz ? (isChalk() ? .034 : .016) * (.3 + Math.random() * .9) : 0; this.wg.gain.setTargetAtTime(g, this.ac.currentTime, on ? .02 : .05); },
   eraser(){
     if (!this.ac || app.muted) return;
     try { const ac = this.ac, t = ac.currentTime, src = ac.createBufferSource(); src.buffer = this.buf;
@@ -1796,6 +1817,7 @@ const Cam = {
     this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId);
   },
   rect(){
+    if (camForma === 'circ') return circulo();
     const R = reserva() || { x: SW * .72, y: SH * .66 }, m = 16;
     return { x: R.x + m, y: R.y + m, w: SW - FRAME - R.x - 2 * m, h: SH - FRAME - R.y - 2 * m };
   },
@@ -1807,7 +1829,7 @@ const Cam = {
     if (emCartao()) return this.drawCheia(v, c);
     c.setTransform(SC, 0, 0, SC, 0, 0);
     const r = this.rect(); if (r.w < 20 || r.h < 20) return;
-    const vw = v.videoWidth, vh = v.videoHeight, A = r.w / r.h, rad = 18;
+    const redonda = camForma === 'circ', vw = v.videoWidth, vh = v.videoHeight, A = r.w / r.h, rad = redonda ? r.w / 2 : 18;
     // Trecho do vídeo que preenche a área sem distorcer (centralizado).
     let qw = Math.min(vw, vh * A), qh = qw / A, qx = (vw - qw) / 2, qy = (vh - qh) / 2;
     let d = { x: r.x, y: r.y, w: r.w, h: r.h }; // onde o vídeo é desenhado
@@ -1815,7 +1837,8 @@ const Cam = {
     // Recorte fixo da parte de cima da imagem, com folga para a cabeça; ele não segue o rosto, para a
     // imagem não "flutuar" quando a pessoa se mexe (#43). Se a janela ficar mais larga que o vídeo,
     // a imagem fica no centro e as laterais recebem o vídeo desfocado (ou o quadro, com o recorte de fundo).
-    if (qh / vh < .7){
+    if (redonda) qy = clamp(vh * .42 - qh / 2, 0, vh - qh); // o rosto fica um pouco acima do meio
+    else if (qh / vh < .7){
       const j = { cx: vw / 2, cy: vh * .42, ch: clamp(vh * .75, qh, vh) };
       qh = j.ch; const cw = qh * A; qw = Math.min(vw, cw);
       qx = clamp(j.cx - qw / 2, 0, vw - qw); qy = clamp(j.cy - qh / 2, 0, vh - qh);
@@ -1832,7 +1855,10 @@ const Cam = {
       p.globalCompositeOperation = 'destination-in'; p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
       p.filter = `blur(${Math.max(1, d.w * E / 220).toFixed(1)}px)`; // suaviza a borda da máscara (onde houver suporte)
       p.drawImage(mask, qx * k, qy * k, qw * k, qh * k, ox, oy, d.w * E, d.h * E); p.filter = 'none';
-      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pc, Math.round(r.x * SC), Math.round(r.y * SC));
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (redonda){ c.save(); c.beginPath(); c.arc((r.x + r.w / 2) * SC, (r.y + r.h / 2) * SC, rad * SC, 0, 6.2832); c.clip(); }
+      c.drawImage(pc, Math.round(r.x * SC), Math.round(r.y * SC));
+      if (redonda) c.restore();
       return;
     }
     c.save(); rrect(c, r.x, r.y, r.w, r.h, rad); c.clip();
@@ -2765,10 +2791,10 @@ const Mesa = {
   aoMudar(){
     if (this.ehMesa()){ this.mostrarLatencia(); return; }
     if (!this.conectada() || !app.lesson) return;
-    const est = [aulaVer, app.theme, app.format, app.cartao, cartaoY.toFixed(3)].join('|');
+    const est = [aulaVer, app.theme, app.format, app.cartao, cartaoY.toFixed(3), camForma, camTam[app.format]].join('|');
     if (est !== this.enviado.estado){
       this.enviado.estado = est; this.enviado.passo = [app.scene, app.p, app.resumo].join('|');
-      this.enviar({ t: 'estado', aula: app.lesson, tema: app.theme, formato: app.format, cartao: app.cartao, cartaoY, cena: app.scene, p: app.p, resumo: app.resumo, tracos: strokeStore });
+      this.enviar({ t: 'estado', aula: app.lesson, tema: app.theme, formato: app.format, cartao: app.cartao, cartaoY, camTam, camForma, cena: app.scene, p: app.p, resumo: app.resumo, tracos: strokeStore });
       if (this.enviado.imagens !== aulaVer){ this.enviado.imagens = aulaVer; this.enviarImagens(aulaVer).catch(err => console.warn('[mesa] imagens:', err)); }
       return;
     }
@@ -2806,6 +2832,8 @@ const Mesa = {
     loadLesson(m.aula, true);
     if (THEMES[m.tema]) app.theme = m.tema; app.format = m.formato === '9:16' ? '9:16' : '16:9'; app.cartao = !!m.cartao;
     if (Number.isFinite(+m.cartaoY)) cartaoY = clamp(+m.cartaoY, CARTAO_MIN, CARTAO_MAX);
+    camForma = m.camForma === 'circ' ? 'circ' : 'ret';
+    for (const k in camTam) if (m.camTam && CAM_TAMANHOS[m.camTam[k]]) camTam[k] = m.camTam[k];
     for (const k in strokeStore) delete strokeStore[k]; Object.assign(strokeStore, m.tracos || {});
     app.scene = clamp(m.cena | 0, 0, app.lesson.cenas.length - 1); app.p = m.p | 0; app.resumo = !!m.resumo;
     Snd.tune(); fit(); enterScene(); updateUI();
@@ -2963,12 +2991,19 @@ function updateUI(){
   $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
   $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
   const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
+  $('#rotForma').hidden = $('#segForma').hidden = emCartao();
+  document.querySelectorAll('#segForma button').forEach(b => b.setAttribute('aria-pressed', b.dataset.forma === camForma));
   $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
   $('#bFundo').hidden = !Cam.on || emCartao() || Cam.foto; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
-  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted);
+  $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted); $('#bGiz').setAttribute('aria-pressed', somGiz);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
-  document.querySelectorAll('.sz').forEach((b, i) => b.setAttribute('aria-pressed', app.tool.size === i));
+  document.querySelectorAll('.sz').forEach((b, i) => { b.classList.toggle('atual', app.tool.size === i); b.setAttribute('aria-pressed', !app.tool.stamp && app.tool.size === i); });
+  const marca = app.tool.stamp && document.querySelector(`[data-stamp="${app.tool.stamp.key}"]`), bm = $('#bCarimbo');
+  bm.setAttribute('aria-pressed', !!marca);
+  const vf = bm.querySelector('.vf'), qual = marca ? marca.dataset.stamp : '';
+  // só redesenha quando a marca muda: trocar o conteúdo no meio do toque no botão fecharia o balão
+  if ((vf.dataset.marca || '') !== qual){ vf.dataset.marca = qual; vf.innerHTML = marca ? `<b class="${marca.classList.contains('v') ? 'cv' : 'cf'}">${marca.textContent}</b>` : '<b class="cv">V</b><b class="cf">F</b>'; }
   $('#bZona').hidden = app.format !== '9:16'; $('#bZona').setAttribute('aria-pressed', zonaRedes);
   $('#zonaRedes').hidden = !(zonaRedes && app.format === '9:16');
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
@@ -3245,6 +3280,14 @@ function tamanhoCam(t){
   const nome = { P: 'pequena', M: 'média', G: 'grande' }[t], cabe = layoutScene(curScene()).fits;
   toast(cabe ? `Câmera ${nome} no formato ${f}.` : `Câmera ${nome}. Esta cena não cabe mais inteira: divida em duas ou use um tamanho menor.`, !cabe);
 }
+function formaCam(f){
+  if (Rec.ativo){ toast('Termine a gravação antes de mudar o formato da câmera.', true); return; }
+  camForma = f === 'circ' ? 'circ' : 'ret';
+  try { localStorage.setItem(FORMA_CHAVE, camForma); } catch (_){}
+  dirtyMain = true; dirtyStrokes = true; updateUI();
+  const cabe = layoutScene(curScene()).fits;
+  toast(cabe ? `Câmera em ${camForma === 'circ' ? 'círculo' : 'retângulo'}.` : 'Esta cena não cabe mais inteira: divida em duas ou use um tamanho menor.', !cabe);
+}
 function posicaoCartao(k){
   if (Rec.ativo){ toast('Termine a gravação antes de mudar a posição do quadro.', true); return; }
   cartaoY = CARTAO_POS[k]; guardarCartao(); fit(); updateUI();
@@ -3311,6 +3354,7 @@ const acts = {
   conviteQuestao: () => setTimeout(() => { if (!$('#pAula').classList.contains('on')) acts.balaoAula(); }, 0), // depois do toque, que fecharia o balão recém-aberto
   formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
+  camForma: (b) => formaCam(b.dataset.forma),
   camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
   // Partida (#68): o vídeo do Instagram num toque, com 9:16, câmera em tela cheia e o quadro no cartão.
   partida: async () => {
@@ -3349,6 +3393,7 @@ const acts = {
   undo, clear: limparPeloBotao,
   mesa: () => Mesa.abrirNoQuadro(),
   mute: () => { app.muted = !app.muted; Snd.mute(app.muted); updateUI(); },
+  somGiz: () => { somGiz = !somGiz; try { localStorage.setItem(GIZ_CHAVE, somGiz ? '1' : '0'); } catch (_){} updateUI(); },
   load: () => { fecharBaloes(); $('#file').click(); },
   export: () => { fecharBaloes(); $('#taJson').value = lessonJson(); openModal('#mJson'); },
   rec: () => setRec(!app.rec),
@@ -3376,9 +3421,13 @@ CORES_RAPIDAS.forEach((k, i) => { const b = document.createElement('button'); b.
 const CARIMBOS = { V: { ch: 'V', color: 'verde' }, F: { ch: 'F', color: 'coral' }, ok: { ch: 'ok', color: 'verde' }, no: { ch: 'no', color: 'coral' } };
 document.querySelectorAll('[data-stamp]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.stamp; app.tool.stamp = app.tool.stamp && app.tool.stamp.key === k ? null : { ...CARIMBOS[k], key: k };
-  fecharBaloes(); if (app.tool.stamp) toast('Toque no quadro onde vai o carimbo.'); updateUI();
+  if (app.tool.stamp){ app.tool.eraser = false; app.tool.laser = false; }
+  fecharBaloes(); if (app.tool.stamp) toast('Toque no quadro para marcar. Toque no traço para voltar a riscar.'); updateUI();
 }));
-document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { app.tool.size = mqFileira.matches ? (app.tool.size + 1) % 3 : +b.dataset.size; updateUI(); }));
+document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => {
+  if (app.tool.stamp) app.tool.stamp = null; // o primeiro toque no traço só sai da marca (#88)
+  else app.tool.size = mqFileira.matches ? (app.tool.size + 1) % 3 : +b.dataset.size;
+  updateUI(); }));
 // alça do quadro no modo câmera cheia: arrastar na vertical, entre as margens
 {
   const alca = $('#alcaCartao'); let arrasto = null;
@@ -3456,7 +3505,7 @@ window.addEventListener('keydown', e => {
     case '?': acts.help(); break;
     case '[': app.tool.size = Math.max(0, app.tool.size - 1); updateUI(); break;
     case ']': app.tool.size = Math.min(2, app.tool.size + 1); updateUI(); break;
-    case 'Escape': if (document.querySelector('.balao.on')) fecharBaloes(); else if (document.body.classList.contains('mais')) painelMais(false); else if (app.rec) setRec(false); break;
+    case 'Escape': if (document.querySelector('.balao.on')) fecharBaloes(); else if (app.tool.stamp){ app.tool.stamp = null; updateUI(); } else if (document.body.classList.contains('mais')) painelMais(false); else if (app.rec) setRec(false); break;
     default:
       if (k >= '1' && k <= '5'){ app.tool.color = +k - 1; app.tool.eraser = false; app.tool.laser = false; app.tool.stamp = null; updateUI(); } else hit = false;
   }

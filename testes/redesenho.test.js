@@ -81,7 +81,7 @@ for (const [nome, tela] of TELAS){
     const app = await abrir(srv.url, tela);
     try {
       const p = app.pagina;
-      const esperado = { '#bEraser': 'Borracha', '#bLaser': 'Apontar', '#bCarimbo': 'Carimbo', '#trilho [data-act="undo"]': 'Desfazer', '#bLimpar': 'Limpar' };
+      const esperado = { '#bEraser': 'Borracha', '#bLaser': 'Apontar', '#bCarimbo': 'Marcar', '#trilho [data-act="undo"]': 'Desfazer', '#bLimpar': 'Limpar' };
       if (nome === 'celular'){ esperado['#bCorAtual'] = 'Cor'; esperado['#gEsp .sz[aria-pressed="true"]'] = 'Traço'; }
       for (const [sel, texto] of Object.entries(esperado)){
         assert.strictEqual((await p.textContent(`${sel} .nm`)).trim(), texto);
