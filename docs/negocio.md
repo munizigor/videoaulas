@@ -38,6 +38,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **30/12/2026.** No círculo, a câmera passa a acompanhar o rosto, já ligada e com a chave "Estabilizar" para desligar (cartão 91). No primeiro vídeo contínuo do Navegador, o rosto ficava embaixo na imagem, para a questão caber em cima, e o círculo mostrava só a testa. A decisão de 30/11/2026 de não seguir o rosto continua valendo na tela cheia e no retângulo.
 - **30/12/2026.** O vídeo de resposta de uma questão passa a poder ser gravado sem parar, com a câmera em movimento e o gabarito no fim (cartão 90). A aula vem pelo JSON ou pelo .zip; montá-la pelos campos de título e texto fica para outro cartão. O código do desenho da passagem fica em arquivo próprio, `continuo.js`.
 - **30/12/2026.** A ferramenta "Carimbo" passa a se chamar "Marcar" e a marca escolhida fica ativa até o professor voltar ao traço, para marcar uma tabela inteira em sequência (cartão 88). A câmera do canto ganha o formato em círculo, no canto inferior esquerdo, como nos stories que o Navegador já publica; o retângulo continua sendo o padrão (cartão 89).
 - **30/12/2026.** O som do giz e do marcador passa a começar desligado, porque irrita quem grava. Ele tem chave própria no Mais, e o pavio, o estouro e o apagador continuam ligados por padrão (cartão 86).
