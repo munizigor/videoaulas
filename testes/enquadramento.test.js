@@ -1,4 +1,4 @@
-// Critérios do #43: a câmera não segue mais o rosto. O recorte fica parado (no canto do 9:16 e em tela
+// Critérios do #43: fora do círculo (#91), a câmera não segue o rosto. O recorte fica parado (no canto do 9:16 e em tela
 // cheia), o detector de rosto não é baixado, e o recorte de fundo continua usando o MediaPipe.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');

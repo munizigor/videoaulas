@@ -514,6 +514,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
      <button data-act="espelhar" id="bEspelhar" title="Espelhar a câmera">Espelhar</button>
      <button data-act="trocarCam" id="bTrocar" title="Usar outra câmera">Trocar câmera</button>
      <button data-act="semFundo" id="bFundo" title="Remove o fundo da câmera e deixa só você (B)">Sem fundo</button>
+     <button data-act="estabilizar" id="bEstab" title="O círculo acompanha o seu rosto, para ele não sair do quadro quando você ou o celular se mexem">Estabilizar</button>
     </div>
    </div>
   </div>
@@ -1916,6 +1917,7 @@ const Cam = {
     if (this.trocando) return; // durante a troca fica o último quadro da câmera anterior
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.cam.width, cv.cam.height);
     if (!v || v.readyState < 2 || !v.videoWidth) return;
+    Rosto.acompanhar(v);
     if (emCartao()) return this.drawCheia(v, c);
     c.setTransform(SC, 0, 0, SC, 0, 0);
     const r = this.rect(); if (r.w < 20 || r.h < 20) return;
@@ -1969,7 +1971,9 @@ const Cam = {
   // Modo cartão: o vídeo cobre o palco inteiro. Se a câmera estiver deitada, sobra só uma faixa em pé,
   // fixa no centro da imagem (#43: não segue mais o rosto).
   recorteCheio(v, A){ const vw = v.videoWidth, vh = v.videoHeight, w = Math.min(vw, vh * A), h = w / A; return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; },
-  recorteRedondo(v){ const vw = v.videoWidth, vh = v.videoHeight, q = Math.min(vw, vh); return { x: (vw - q) / 2, y: clamp(vh * .42 - q / 2, 0, vh - q), w: q, h: q }; }, // o rosto um pouco acima do meio
+  // No círculo, o recorte acompanha o rosto (#91); sem o detector, vale um pedaço fixo da imagem.
+  recorteRedondo(v){ return Rosto.recorte(v) || this.recorteFixo(v); },
+  recorteFixo(v){ const vw = v.videoWidth, vh = v.videoHeight, q = Math.min(vw, vh); return { x: (vw - q) / 2, y: clamp(vh * .42 - q / 2, 0, vh - q), w: q, h: q }; }, // o rosto um pouco acima do meio
   drawCheia(v, c){
     const S = cv.cam.width / OW;
     const { x: qx, y: qy, w: qw, h: qh } = this.recorteCheio(v, OW / OH);
@@ -1983,7 +1987,7 @@ const Cam = {
 // Carrega só quando a opção é ligada pela primeira vez (cerca de 10 MB, depois fica no cache).
 const MP_VER = '0.10.21', MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
-// Biblioteca do MediaPipe carregada uma vez só, quando o recorte de fundo é ligado.
+// Biblioteca do MediaPipe carregada uma vez só, para o recorte de fundo e para o estabilizador do círculo.
 const MP = {
   promessa: null,
   carregar(){
@@ -1992,6 +1996,71 @@ const MP = {
       return { V, arquivos: await V.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`) };
     })().catch(err => { this.promessa = null; throw err; });
     return this.promessa;
+  }
+};
+// Estabilizador do círculo (#91): acha o rosto algumas vezes por segundo (modelo de ~230 KB, no processador)
+// e leva o recorte até ele. O enquadramento que o #43 tirou parecia "flutuar", porque seguia qualquer
+// tremida e mudava o zoom o tempo todo. Aqui o recorte só anda quando o rosto sai da folga, e o zoom
+// não muda durante a gravação. A tela cheia e o retângulo continuam parados.
+const MP_ROSTO = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
+const ESTAB_CHAVE = 'quadro-aulas:estabilizar';
+const ROSTO_FOLGA = .07, ROSTO_CHEGOU = .012, ROSTO_TEMPO = 350; // folga e chegada em fração do recorte; tempo do movimento em ms
+const Rosto = {
+  quer: (() => { try { return localStorage.getItem(ESTAB_CHAVE) !== '0'; } catch (_){ return true; } })(),
+  det: null, carregando: false, falhou: false, fonte: null, ts: 0, custo: 0, alvo: null, atual: null, andando: false, passo: 0,
+  cabe(){ return Cam.on && !Cam.foto && formaCamera() === 'circ' && (continuo() || !emCartao()); }, // no contínuo, já procura o rosto antes de o círculo aparecer
+  vale(){ return this.quer && this.cabe(); },
+  carregar(){
+    if (this.det || this.carregando || this.falhou) return;
+    this.carregando = true;
+    MP.carregar().then(({ V, arquivos }) => V.FaceDetector.createFromOptions(arquivos, { baseOptions: { modelAssetPath: MP_ROSTO, delegate: 'CPU' }, runningMode: 'VIDEO', minDetectionConfidence: .5 }))
+      .then(det => { this.det = det; }, err => { this.falhou = true; console.warn('Estabilizador indisponível:', err); toast('O estabilizador não carregou, e o círculo vai ficar parado. Confira a internet e ligue a câmera de novo.', true); })
+      .finally(() => { this.carregando = false; });
+  },
+  detectar(v){
+    const agora = performance.now();
+    if (!this.det){ this.carregar(); return; }
+    // em aparelho lento, no máximo um oitavo do tempo; e nada durante a passagem, para ela não engasgar
+    if (passagem || agora - this.ts < Math.max(160, this.custo * 8)) return;
+    this.ts = agora;
+    const vw = v.videoWidth, k = Math.min(1, 320 / Math.max(vw, v.videoHeight)), c = this.mini || (this.mini = document.createElement('canvas'));
+    const w = Math.round(vw * k), h = Math.round(v.videoHeight * k); if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+    try {
+      c.getContext('2d').drawImage(v, 0, 0, w, h);
+      const caixas = (this.det.detectForVideo(c, agora).detections || []).map(d => d.boundingBox).filter(Boolean).sort((a, b) => b.height - a.height);
+      if (caixas[0]){ const b = caixas[0]; this.alvo = { x: (b.originX + b.width / 2) / k, y: (b.originY + b.height / 2) / k, h: b.height / k }; }
+      const ms = performance.now() - agora; this.custo = this.custo ? this.custo * .8 + ms * .2 : ms;
+    } catch (err){ console.error(err); }
+  },
+  // Chamado a cada quadro da câmera. Sem rosto à vista, o recorte fica onde estava.
+  acompanhar(v){
+    if (!this.vale()) return;
+    const fonte = v.srcObject || v.src;
+    if (this.fonte !== fonte){ this.fonte = fonte; this.alvo = this.atual = null; this.andando = false; this.falhou = false; }
+    this.detectar(v);
+    if (!this.alvo) return;
+    const vw = v.videoWidth, vh = v.videoHeight, lado = Math.min(vw, vh), a = this.alvo, agora = performance.now();
+    // a caixa do detector vai da testa ao queixo: 1,7x deixa o cabelo e o pescoço
+    const zoom = clamp(a.h * 1.7, lado * .5, lado), visivel = !emCartao();
+    if (!this.atual){ const f = Cam.recorteFixo(v); this.atual = { x: f.x + f.w / 2, y: f.y + f.h / 2, q: f.w, achou: false }; this.passo = agora; }
+    const s = this.atual, m = 1 - Math.exp(-Math.min(100, agora - this.passo) / ROSTO_TEMPO); this.passo = agora;
+    if (!Rec.ativo || !s.achou) s.zoom = zoom; // gravando, o zoom fica como estava
+    s.achou = true;
+    s.q = visivel ? s.q + (s.zoom - s.q) * m : s.zoom;
+    const x = clamp(a.x, s.q / 2, vw - s.q / 2), y = clamp(a.y - a.h * .08, s.q / 2, vh - s.q / 2), longe = Math.hypot(x - s.x, y - s.y) / s.q;
+    if (!visivel){ s.x = x; s.y = y; this.andando = false; return; }
+    if (longe > ROSTO_FOLGA) this.andando = true; else if (longe < ROSTO_CHEGOU) this.andando = false;
+    if (this.andando){ s.x += (x - s.x) * m; s.y += (y - s.y) * m; }
+  },
+  recorte(v){
+    const s = this.atual; if (!s || !this.vale() || this.fonte !== (v.srcObject || v.src)) return null;
+    const q = Math.min(s.q, v.videoWidth, v.videoHeight); // o celular pode virar com a câmera ligada
+    return { x: clamp(s.x - q / 2, 0, v.videoWidth - q), y: clamp(s.y - q / 2, 0, v.videoHeight - q), w: q, h: q };
+  },
+  alternar(){
+    if (Rec.ativo){ toast('Termine a gravação antes de mudar o estabilizador.', true); return; }
+    this.quer = !this.quer; this.falhou = false; this.atual = null; this.alvo = null; try { localStorage.setItem(ESTAB_CHAVE, this.quer ? '1' : '0'); } catch (_){}
+    updateUI(); toast(this.quer ? 'O círculo acompanha o seu rosto.' : 'O círculo fica parado.');
   }
 };
 const Fundo = {
@@ -3086,10 +3155,11 @@ function updateUI(){
   $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
   $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
   const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
-  $('#rotForma').hidden = $('#segForma').hidden = emCartao();
+  $('#rotForma').hidden = $('#segForma').hidden = emCartao() || continuo(); // no contínuo o formato é sempre o círculo
   document.querySelectorAll('#segForma button').forEach(b => b.setAttribute('aria-pressed', b.dataset.forma === camForma));
   $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
+  $('#bEstab').hidden = !Rosto.cabe(); $('#bEstab').setAttribute('aria-pressed', Rosto.quer);
   $('#bFundo').hidden = !Cam.on || emCartao() || Cam.foto; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
   $('#bPausar').hidden = !Rec.ativo; $('#bPausar').textContent = compacto() ? (Rec.pausado ? '▶' : '❚❚') : (Rec.pausado ? 'Retomar' : 'Pausar'); $('#bPausar').setAttribute('aria-label', Rec.pausado ? 'Retomar a gravação' : 'Pausar a gravação'); $('#bMute').setAttribute('aria-pressed', !app.muted); $('#bGiz').setAttribute('aria-pressed', somGiz);
   document.querySelectorAll('.sw').forEach((b, i) => { b.style.background = resolveColor(CORES_RAPIDAS[i]); b.setAttribute('aria-pressed', !app.tool.eraser && !app.tool.laser && app.tool.color === i); });
@@ -3432,6 +3502,7 @@ const acts = {
   espelhar: () => { Cam.mirror = !Cam.mirror; updateUI(); },
   trocarCam: () => Cam.trocar(),
   semFundo: () => Fundo.alternar(),
+  estabilizar: () => Rosto.alternar(),
   balaoCam: () => alternarBalao('pCam'),
   roteiro: () => {
     if (!temFala()){ toast('Esta aula não tem roteiro. Escreva a fala de cada passo no campo "fala" do JSON.'); return; }
