@@ -28,19 +28,29 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #meio{flex:1;min-height:0;display:flex}
 #wrap{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
 /* Roteiro (#35): faixa só de tela, na primeira linha, o mais perto possível da lente */
-#roteiro{flex:none;position:relative;background:#050607;color:#f5f7f8;border-bottom:1px solid var(--borda);padding:8px 56px 8px 16px}
+#roteiro{flex:none;background:#050607;color:#f5f7f8;border-bottom:1px solid var(--borda)}
 #roteiro[hidden]{display:none}
-#roteiroTexto,#roteiroMedida{max-width:980px;margin:0 auto;font:500 24px/1.35 var(--ui);text-align:center;white-space:normal}
-#roteiroTexto{height:calc(3 * 1.35em);overflow:hidden;display:flex;align-items:center;justify-content:center}
-#roteiroMedida{position:absolute;left:16px;right:56px;top:0;visibility:hidden;pointer-events:none}
-#roteiroPos{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 12px var(--ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+#roteiroJanela{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#roteiroTexto{position:absolute;left:0;right:0;top:0;max-width:980px;margin:0 auto;padding:0 24px;font:500 22px/1.35 var(--ui);text-align:center;will-change:transform}
+#roteiroTexto p{position:relative;margin:0 0 .7em}
+#roteiroTexto p.toque::before{content:"";position:absolute;left:50%;top:-.42em;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--acento)} /* aqui entra a fala do passo seguinte */
+#roteiroTexto p.lembrete{color:var(--tinta-2);font-style:italic}
+#roteiroGuia{position:absolute;left:max(0px,calc(50% - 490px));width:0;height:0;border:8px solid transparent;border-left-color:var(--acento);pointer-events:none}
+#roteiroBarra{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px 8px 0}
+#roteiroBarra button{min-width:44px;height:44px;padding:0 10px;justify-content:center;font-size:15px}
+#roteiroBarra .valor{min-width:62px;font:500 12px/1.25 var(--ui);color:var(--tinta-2);text-align:center}
+#roteiroBarra .valor b{display:block;font-size:14px;color:var(--tinta)}
+#bRotRodar{background:var(--acento);border-color:var(--acento);color:#1a1204}
+#roteiroAlca{flex:1 0 100%;height:26px;display:grid;place-items:center;touch-action:none;cursor:ns-resize}
+#roteiroAlca::before{content:"";width:56px;height:5px;border-radius:3px;background:#77828a}
+@media (min-width:600px){ #roteiroBarra{flex-wrap:nowrap;padding:0 12px} #roteiroAlca{flex:1 1 auto;height:44px} } /* com largura, a barrinha fica na mesma linha dos botões */
+@media (min-width:901px){ #roteiroBarra{padding:4px 12px} #roteiroBarra button,#roteiroAlca{height:36px} }
 body.mesa #roteiro{display:none}
 #stage #cCont{z-index:2;pointer-events:none}
 #stage #cCont[hidden]{display:none}
 body.sem-cartao #cBg,body.sem-cartao #cMain,body.sem-cartao #cDraw,body.sem-cartao #cTrans,body.sem-cartao #cFx,body.sem-cartao #alcaCartao{visibility:hidden}
 #bRoteiro{display:inline-flex;align-items:center;gap:6px}
 #bTrocarGrav{display:none}
-@media (max-width:900px),(max-height:520px){ #roteiroTexto,#roteiroMedida{font-size:18px} #roteiro{padding:6px 44px 6px 10px} #roteiroMedida{left:10px;right:44px} }
 /* Topo (#37): preparar a aula */
 #topo{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--barra);border-bottom:1px solid var(--borda);white-space:nowrap;min-width:0}
 #topo>*{flex:none}
@@ -361,8 +371,16 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
 </head>
 <body>
 <!-- Topo (#37): preparar a aula. Nome da aula com o painel "Aula", formato, tema; Mesa, tela cheia e ajuda à direita. -->
-<!-- Roteiro (#35): a fala do passo atual, na primeira linha da tela, junto da lente. Só na tela: a gravação junta os canvas, e isto não é canvas. -->
-<div id="roteiro" hidden aria-live="polite"><div id="roteiroTexto"></div><span id="roteiroPos"></span><div id="roteiroMedida" aria-hidden="true"></div></div>
+<!-- Roteiro (#35, #95): as falas da aula num texto corrido, na primeira linha da tela, junto da lente. Só na tela: a gravação junta os canvas, e isto não é canvas. -->
+<div id="roteiro" hidden role="group" aria-label="Roteiro">
+ <div id="roteiroJanela" title="Toque para rodar ou parar; arraste para mudar a posição"><div id="roteiroTexto"></div><i id="roteiroGuia" aria-hidden="true"></i></div>
+ <div id="roteiroBarra">
+  <button data-act="rotRodar" id="bRotRodar" title="Rodar ou parar o texto (U)">▶</button>
+  <button data-act="rotVel" data-d="-1" title="Mais devagar" aria-label="Roteiro mais devagar">−</button><span class="valor">Velocidade<b id="rotVel"></b></span><button data-act="rotVel" data-d="1" title="Mais rápido" aria-label="Roteiro mais rápido">+</button>
+  <button data-act="rotLetra" data-d="-2" title="Letra menor" aria-label="Letra do roteiro menor">A−</button><button data-act="rotLetra" data-d="2" title="Letra maior" aria-label="Letra do roteiro maior">A+</button>
+  <div id="roteiroAlca" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Altura do roteiro: arraste, ou use as setas para cima e para baixo" title="Arraste para mudar a altura da janela"></div>
+ </div>
+</div>
 <header id="topo" role="toolbar" aria-label="Aula">
  <div class="tem-balao">
   <button data-act="balaoAula" id="bAula" aria-expanded="false" aria-controls="pAula" title="Trocar a aula: inserir uma questão, abrir um arquivo ou usar a aula modelo"><small>Aula</small><span id="nomeAula"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -519,7 +537,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
    </div>
   </div>
   <button data-act="trocarCam" id="bTrocarGrav" hidden title="Trocar entre a câmera da frente e a de trás (I)" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><path d="M9.5 13.5a2.8 2.8 0 0 1 4.6-1.6M14.5 12.8a2.8 2.8 0 0 1-4.6 1.6"/><path d="M14.6 10.6v1.5h-1.5M9.4 15.4v-1.5h1.5"/></svg></button>
-  <button data-act="roteiro" id="bRoteiro" hidden title="Roteiro: a fala de cada passo no alto da tela, junto da lente; nunca entra no vídeo (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg><span class="rotulo"><b>Roteiro</b><small>A sua fala no alto da tela; nunca entra no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
+  <button data-act="roteiro" id="bRoteiro" hidden title="Roteiro: as suas falas subindo no alto da tela, junto da lente; nunca entra no vídeo (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg><span class="rotulo"><b>Roteiro</b><small>A sua fala no alto da tela; nunca entra no vídeo.</small></span><em aria-hidden="true"></em><i aria-hidden="true"></i></button>
   <button data-act="gravar" id="bGravar" title="Gravar vídeo (G)">● Gravar</button>
   <button data-act="pausarGrav" id="bPausar" title="Pausar a gravação (P)">Pausar</button>
  </div>
@@ -597,6 +615,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
         <div><kbd>L</kbd><span>Liga ou desliga o holofote</span></div>
         <div><kbd>M</kbd><span>Som ligado ou mudo</span></div>
         <div><kbd>O</kbd><span>Roteiro no alto da tela</span></div>
+        <div><kbd>U</kbd><span>Rodar ou parar o texto do roteiro; <kbd>↑</kbd> e <kbd>↓</kbd> mudam a posição</span></div>
         <div><kbd>Ctrl</kbd><kbd>V</kbd><span>Cola um texto no quadro</span></div>
         <h3>Caneta</h3>
         <div><kbd>1</kbd>…<kbd>5</kbd><span>Cor do traço</span></div>
@@ -639,7 +658,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
       <summary>Para quem monta a aula em JSON</summary>
       <div class="keys json">
         <div><span>Dinamite</span><span>Passo <code>dinamite</code> (campos <code>texto</code> com a resposta, <code>cor</code> e <code>segundos</code>, 5 se faltar). Com a câmera em tela cheia (D), o pavio queima pela base do cartão até a dinamite do lado de fora e, no estouro, o fogo toma o vídeo inteiro, a resposta aparece e o enunciado sai, ficando só o título. Para deixar a resposta para os comentários, use no <code>texto</code> algo como "Resposta nos comentários 👇". Nos outros modos, é uma pausa com contagem que mostra a resposta no fim. Voltar um passo desfaz</span></div>
-        <div><span>Roteiro</span><span>Campo <code>fala</code> do passo, ou da cena para a abertura. Fala longa vem em trechos: avançar passa o trecho antes do passo. Nunca entra no vídeo</span></div>
+        <div><span>Roteiro</span><span>Campo <code>fala</code> do passo, ou da cena para a abertura. As falas viram um texto corrido, que sobe sozinho; o risquinho laranja marca a fala do passo seguinte. Nunca entra no vídeo</span></div>
         <div><span>Cabeçalho</span><span>A disciplina (<code>meta.disciplina</code>) e a página, como "Lógica Tem Lógica · 1/6", só aparecem no topo do quadro se a opção estiver marcada em Aparência. O perfil exibido no topo vem de <code>meta.rede_social</code></span></div>
         <div><span>Imagem</span><span>Passo <code>imagem</code>, com <code>arquivo</code> (o caminho dentro do .zip, como <code>imagens/aviao.webp</code>) e <code>alt</code> (o que a imagem mostra). A aula vem num .zip com o <code>aula.json</code> e a pasta <code>imagens/</code>; só PNG, JPEG e WebP, até 10 MB cada e 50 MB no total, com nomes sem acento. Aberto como .json solto, o quadro mostra uma moldura com o <code>alt</code> no lugar da imagem</span></div>
         <div><span>Cor do título</span><span>Campo <code>cor_titulo</code> na cena, com uma das cores do quadro (<code>azul</code>, <code>amarelo</code>, <code>verde</code>, <code>coral</code>...). Sem ele, o título sai branco</span></div>
@@ -792,6 +811,7 @@ const DESTAQUES = ['#f59e0b', '#2563eb', '#16a34a', '#e11d48'];
 let destaque = (() => { try { const v = localStorage.getItem('quadro-aulas:destaque'); return DESTAQUES.includes(v) ? v : DESTAQUES[0]; } catch (_){ return DESTAQUES[0]; } })();
 let corForcada = null; // enquanto desenha o desfecho, o texto sai numa cor só (a placa pinta o cartão)
 const isChalk = () => app.theme === 'quadro-negro';
+const temaClaro = () => app.theme === 'quadro-branco' || app.theme === 'folha-de-prova';
 function hexToRgb(h){ h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function lum([r, g, b]){ const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); }
 function contrast(a, b){ const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); }
@@ -832,12 +852,15 @@ function fit(){
   const cssW = Math.min(aw, ah * OW / OH), cssH = cssW * OH / OW;
   const st = $('#stage'); st.style.width = cssW + 'px'; st.style.height = cssH + 'px';
   let dpr = window.devicePixelRatio || 1;
-  const maxPx = 3840 * 2160 * 1.1; if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
-  const K = card ? cartaoRect() : { x: 0, y: 0, w: OW, h: OH }, e = cssW / OW;
+  // A janela do roteiro encolhe o quadro só na tela (#95): os canvas ficam com os pixels que teriam sem
+  // ela, para o vídeo sair com a mesma nitidez e nada piscar enquanto se arrasta a altura.
+  const pxW = Math.min(aw, (ah + $('#roteiro').offsetHeight) * OW / OH), pxH = pxW * OH / OW;
+  const maxPx = 3840 * 2160 * 1.1; if (pxW * pxH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (pxW * pxH));
+  const K = card ? cartaoRect() : { x: 0, y: 0, w: OW, h: OH }, e = cssW / OW, px = pxW / OW;
   let W = 0;
   for (const k in cv){
     const el = cv[k], todo = k === 'cam' || k === 'din' || !card; // a câmera e a dinamite cobrem o vídeo inteiro
-    const w = Math.round((todo ? cssW : K.w * e) * dpr), h = Math.round((todo ? cssH : K.h * e) * dpr);
+    const w = Math.round((todo ? pxW : K.w * px) * dpr), h = Math.round((todo ? pxH : K.h * px) * dpr);
     if (el.width !== w || el.height !== h){ el.width = w; el.height = h; }
     Object.assign(el.style, todo ? { left: '', top: '', width: '', height: '', borderRadius: '' }
       : { left: K.x * e + 'px', top: K.y * e + 'px', width: K.w * e + 'px', height: K.h * e + 'px', borderRadius: raioCartao() * e + 'px' });
@@ -1389,7 +1412,7 @@ function drawDeco(c, p){
       c.fillStyle = THEMES[app.theme].bg; c.fillText(p.str, p.x + p.size * .6, p.y + p.size * .06); c.textBaseline = 'alphabetic'; break; }
     case 'social': c.font = `600 ${p.size}px "IBM Plex Sans", system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       c.fillStyle = resolveColor('amarelo'); c.fillText(p.str, p.x, p.y + 4); break;
-    case 'img': { const bm = Imagens.get(p.arquivo); if (bm) c.drawImage(bm, p.x, p.y, p.w, p.h); break; }
+    case 'img': { const bm = Imagens.paraTema(p.arquivo); if (bm) c.drawImage(bm, p.x, p.y, p.w, p.h); break; }
     case 'imgvazia': { c.strokeStyle = ink(p.color); c.lineWidth = 3; c.setLineDash([14, 10]); rrect(c, p.x, p.y, p.w, p.h, 12); c.stroke(); c.setLineDash([]);
       const sz = clamp(p.h / 7, 18, 40); c.globalAlpha = base * .8; c.fillStyle = ink(p.color); c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = fontOf(sz, true); c.fillText('IMAGEM', p.x + p.w / 2, p.y + p.h / 2 - sz * .8, p.w - 40);
@@ -1507,7 +1530,6 @@ function finishAnim(){
 }
 function next(){
   if (app.resumo) return toggleResumo();
-  if (roteiroAnda(1)){ updateUI(); return; }
   const L = layoutScene(curScene()); finishAnim();
   if (app.p < L.actions.length){ const a = L.actions[app.p]; app.p++; startAnim(a); }
   else if (app.scene < app.lesson.cenas.length - 1) goScene(app.scene + 1, 0);
@@ -1516,7 +1538,6 @@ function next(){
 }
 function prev(){
   if (app.resumo) return toggleResumo();
-  if (roteiroAnda(-1)){ updateUI(); return; }
   finishAnim();
   if (app.p > (continuo() ? inicioDaCena() : 0)){ app.p--; const { vis } = visibleState(layoutScene(curScene()), curScene()); for (const k in app.timers) if (!vis.has(+k)) delete app.timers[k]; dirtyMain = true; }
   else if (app.scene > 0) goScene(app.scene - 1, 'end');
@@ -1591,7 +1612,7 @@ function desenharPassagem(now){
   const para = passagem.para = pontaAtual(passagem.para && passagem.para.img);
   const el = $('#cCont'), ref = cv.cam; if (el.width !== ref.width || el.height !== ref.height){ el.width = ref.width; el.height = ref.height; }
   const c = el.getContext('2d'), k = el.width / OW; c.setTransform(k, 0, 0, k, 0, 0);
-  passagem.quadro = { de: passagem.de, para, u, video: para.recorte && passagem.de.recorte ? Cam.video : null, espelho: Cam.mirror, borda: isChalk() ? '#74471f' : '#94a3b8', claro: app.theme === 'quadro-branco' || app.theme === 'folha-de-prova', largura: OW, altura: OH };
+  passagem.quadro = { de: passagem.de, para, u, video: para.recorte && passagem.de.recorte ? Cam.video : null, espelho: Cam.mirror, borda: isChalk() ? '#74471f' : '#94a3b8', claro: temaClaro(), largura: OW, altura: OH };
   Continuo.compor(c, passagem.quadro);
 }
 
@@ -2669,6 +2690,7 @@ const Rec = {
       catch (err){ toast(explicaErroMidia(err, 'Microfone') + ' A gravação segue sem a sua voz.', true); }
     } else toast('Microfone indisponível aqui. A gravação segue sem a sua voz.', true);
     this.mic = mic;
+    Roteiro.irParaCena(app.scene);
     voltarAoInicio(); // o ensaio não entra no vídeo: a gravação parte do início da cena
     // contagem regressiva fora do vídeo
     const cont = $('#contagem'); cont.classList.add('on');
@@ -2691,7 +2713,7 @@ const Rec = {
     this.mr.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data); };
     this.mr.onstop = () => this.salvar();
     this.mr.start(1000);
-    this.ativo = true; this.pausado = false; this.acum = 0; this.t0 = performance.now();
+    this.ativo = true; this.pausado = false; this.acum = 0; this.t0 = performance.now(); Roteiro.rodar(true);
     this.audT0 = Snd.ac ? Snd.ac.currentTime : null; this.audP0 = this.t0; this.audAviso = false;
     document.body.classList.add('gravando'); dirtyMain = true; this.semCompartilhar();
     this.tick = setInterval(() => this.relogio(), 500); this.relogio();
@@ -2748,8 +2770,8 @@ const Rec = {
   },
   pausar(){
     if (!this.ativo || !this.mr) return;
-    if (!this.pausado){ this.mr.pause(); this.acum += performance.now() - this.t0; this.pausado = true; if (Cam.arquivo && !Cam.foto) Cam.videoArq.pause(); }
-    else { this.mr.resume(); this.t0 = performance.now(); this.pausado = false; if (Cam.arquivo && !Cam.foto) Cam.videoArq.play().catch(() => {}); }
+    if (!this.pausado){ this.mr.pause(); this.acum += performance.now() - this.t0; this.pausado = true; Roteiro.pausar(); if (Cam.arquivo && !Cam.foto) Cam.videoArq.pause(); }
+    else { this.mr.resume(); this.t0 = performance.now(); this.pausado = false; Roteiro.retomar(); if (Cam.arquivo && !Cam.foto) Cam.videoArq.play().catch(() => {}); }
     this.relogio(); updateUI();
   },
   parar(){ if (!this.ativo || !this.mr) return; try { this.mr.stop(); } catch (_){ this.salvar(); } },
@@ -2758,7 +2780,7 @@ const Rec = {
     if (this.micNode){ try { this.micNode.disconnect(); } catch (_){} this.micNode = null; }
     if (this.mic){ this.mic.getTracks().forEach(t => t.stop()); this.mic = null; }
     if (this.wake){ this.wake.release().catch(() => {}); this.wake = null; }
-    this.ativo = false; this.pausado = false; this.mr = null; Cam.soltarArquivo();
+    this.ativo = false; this.pausado = false; this.mr = null; Roteiro.rodar(false); Cam.soltarArquivo();
     document.body.classList.remove('gravando'); $('#bGravar').textContent = '● Gravar'; $('#bGravar').removeAttribute('aria-label'); dirtyMain = true; updateUI();
   },
   async salvar(){
@@ -2844,7 +2866,7 @@ function frame(now){
     const needFx = particles.length || lasers.length || tr || (app.anim && app.head);
     if (needFx || fxLive) fxLive = !!renderFx(now);
     Snd.write(!!app.anim || (active && now - lastDrawMove < 90));
-    Din.tick(now);
+    Din.tick(now); Roteiro.tick(now);
     const tm = Din.tremor(now), stg = $('#stage').style, e = $('#stage').clientWidth / OW;
     const desl = tm.x || tm.y ? `${tm.x * e}px ${tm.y * e}px` : ''; if (stg.translate !== desl) stg.translate = desl;
     if (Cam.on) Cam.draw();
@@ -3174,7 +3196,7 @@ function updateUI(){
   if (!zonaT) zonaT = setTimeout(avisarZona, 0);
   $('#bMesa').setAttribute('aria-pressed', Mesa.conectada());
   Mesa.aoMudar();
-  atualizarRoteiro();
+  Roteiro.atualizar();
   // no celular, os balões ficam logo acima da base (e da fileira da caneta) ou logo abaixo do topo
   const baseTopo = Math.min($('#bar').getBoundingClientRect().top, mqFileira.matches ? $('#trilho').getBoundingClientRect().top : Infinity);
   document.documentElement.style.setProperty('--barH', Math.max(0, innerHeight - baseTopo) + 'px');
@@ -3356,6 +3378,32 @@ async function carregarZip(file){
 const Imagens = {
   mapa: new Map(), blobs: new Map(),
   get(nome){ return this.mapa.get(nome) || null; },
+  // Figura para o tema atual (#94). A de fundo transparente, desenhada com as cores do giz (como uma
+  // tabela), some no fundo claro; nesses temas, cada cor do giz vira a cor equivalente do tema.
+  repintadas: new WeakMap(),
+  paraTema(nome){
+    const bm = this.get(nome); if (!bm || !temaClaro()) return bm;
+    let porTema = this.repintadas.get(bm); if (!porTema) this.repintadas.set(bm, porTema = {});
+    if (!(app.theme in porTema)) porTema[app.theme] = this.repintar(bm);
+    return porTema[app.theme] || bm;
+  },
+  // Devolve null quando a figura não é de giz: foto, print, fundo cheio ou outras cores ficam como vieram.
+  repintar(bm){
+    const k = Math.min(1, 2048 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0, c.width, c.height);
+    const img = x.getImageData(0, 0, c.width, c.height), d = img.data, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const giz = THEMES['quadro-negro'].cores, pares = Object.keys(giz).map(nome => [rgb(giz[nome]), rgb(resolveColor(nome))]);
+    let pintados = 0, deGiz = 0;
+    for (let i = 0; i < d.length; i += 4){
+      if (d[i + 3] < 8) continue; // transparente
+      pintados++; let menor = 3000, cor = null; // distância ao quadrado: cerca de 55 em 255
+      for (const [de, para] of pares){ const q = (de[0] - d[i]) ** 2 + (de[1] - d[i + 1]) ** 2 + (de[2] - d[i + 2]) ** 2; if (q < menor){ menor = q; cor = para; } }
+      if (cor){ deGiz++; d[i] = cor[0]; d[i + 1] = cor[1]; d[i + 2] = cor[2]; }
+    }
+    if (!pintados || pintados > d.length / 4 * .8 || deGiz < pintados * .95) return null;
+    x.putImageData(img, 0, 0); return c;
+  },
   async definir(blobs){
     // Antes de decodificar, as medidas do cabeçalho: uma imagem pequena no arquivo pode pedir gigabytes
     // de memória decodificada e fechar a aba. Acima do limite, recusa.
@@ -3394,49 +3442,82 @@ function openModal(id){ closeModals(); $(id).classList.add('on'); }
 function closeModals(){ document.querySelectorAll('.modal.on').forEach(m => { if (m.id === 'mPrev'){ if (Previa.podeSair()) Previa.soltar(); return; } m.classList.remove('on'); }); Mesa.pararLeitura(); }
 
 let dlNs = null; // salvamento mediado pelo visualizador, quando existir; fora dele vale o link de download comum
-// Roteiro (#35): a fala do passo atual numa faixa só de tela. Fala longa vira trechos que cabem em três
-// linhas da faixa; com o roteiro ligado, avançar passa os trechos antes de revelar o passo seguinte.
-const ROTEIRO_CHAVE = 'quadro-aulas:roteiro';
-const roteiro = { ligado: (() => { try { return localStorage.getItem(ROTEIRO_CHAVE) === '1'; } catch (_){ return false; } })(), chave: '', idx: 0, trechos: [], largura: 0, texto: '' };
+// Roteiro (#35, #95): as falas da aula num texto corrido, que sobe sozinho numa janela só de tela. Ele não
+// depende dos passos: avançar mexe no quadro, e o texto se move pela velocidade ou pela mão.
+const ROTEIRO_CHAVE = 'quadro-aulas:roteiro', ROTEIRO_AJUSTES = 'quadro-aulas:roteiroAjustes';
 const temFala = () => !!app.lesson && app.lesson.cenas.some(c => c.fala || c.passos.some(s => s.fala || (s.tipo === 'imagem' && s.alt)));
-const roteiroVisivel = () => roteiro.ligado && temFala() && !Mesa.ehMesa();
-// A fala do momento: a da cena enquanto só o título aparece, depois a do passo revelado por último.
-function falaAtual(){
-  if (app.resumo) return { chave: 'resumo', texto: '' };
-  const sc = curScene(), L = layoutScene(sc), p = Math.min(app.p, L.actions.length);
-  if (p === 0) return { chave: `${app.scene}|abertura`, texto: String(sc.fala || '') };
-  const i = L.actions[p - 1].i, s = sc.passos[i]; // na imagem sem fala, o texto alternativo lembra o que ela mostra
-  return { chave: `${app.scene}|${i}`, texto: String(s.fala || (s.tipo === 'imagem' && s.alt ? 'Imagem: ' + s.alt : '')) };
-}
-// Divide a fala em trechos de até três linhas, medindo na largura real da faixa.
-function dividirFala(texto){
-  const m = $('#roteiroMedida'), limite = parseFloat(getComputedStyle($('#roteiroTexto')).height) + 1;
-  const palavras = texto.split(/\s+/).filter(Boolean), trechos = []; let atual = [];
-  for (const w of palavras){
-    m.textContent = [...atual, w].join(' ');
-    if (atual.length && m.scrollHeight > limite){ trechos.push(atual.join(' ')); atual = [w]; } else atual.push(w);
+const roteiroVisivel = () => Roteiro.ligado && temFala() && !Mesa.ehMesa();
+const Roteiro = {
+  ligado: (() => { try { return localStorage.getItem(ROTEIRO_CHAVE) === '1'; } catch (_){ return false; } })(),
+  vel: 5, letra: 22, alt: 130, // alt: a altura do texto, em pixels
+  y: 0, rodando: false, retoma: false, mao: false, antes: 0, aula: null, falas: [], tops: [], total: 0, palavras: 1,
+  lerAjustes(){ try { const a = JSON.parse(localStorage.getItem(ROTEIRO_AJUSTES) || '{}'); for (const [k, min, max] of [['vel', 1, 10], ['letra', 16, 44], ['alt', 48, 2000]]) if (Number.isFinite(a[k])) this[k] = clamp(a[k], min, max); } catch (_){} },
+  guardar(){ try { localStorage.setItem(ROTEIRO_AJUSTES, JSON.stringify({ vel: this.vel, letra: this.letra, alt: Math.round(this.alt) })); } catch (_){} },
+  altura(){ return Math.min(this.alt, innerHeight < 520 ? 64 : Math.round(innerHeight * .5 - 70)); }, // sobra sempre lugar para o quadro
+  // As falas na ordem da aula. A marca aparece onde é preciso avançar para chegar ao passo daquela fala;
+  // os passos que a cena já mostra ao entrar ("inicio") não pedem toque.
+  montar(){
+    this.falas = []; let lugar = '0|0';
+    app.lesson.cenas.forEach((c, i) => {
+      const ini = c.inicio | 0, toques = ini ? layoutScene(c).actions : null, por = (texto, p, lembrete) => { if (!String(texto || '').trim()) return; const aqui = `${i}|${Math.max(p, ini)}`; this.falas.push({ cena: i, texto: String(texto), lembrete, toque: this.falas.length > 0 && aqui !== lugar }); lugar = aqui; };
+      por(c.fala, 0);
+      c.passos.forEach((s, j) => por(s.fala || (s.tipo === 'imagem' && s.alt ? 'Imagem: ' + s.alt : ''), toques ? toques.findIndex(a => a.i === j) + 1 : j + 1, !s.fala)); // na imagem sem fala, o texto alternativo lembra o que ela mostra
+    });
+    $('#roteiroTexto').replaceChildren(...this.falas.map(f => { const el = document.createElement('p'); el.textContent = f.texto; el.className = (f.toque ? 'toque ' : '') + (f.lembrete ? 'lembrete' : ''); return el; }));
+    this.palavras = Math.max(1, this.falas.reduce((n, f) => n + f.texto.split(/\s+/).length, 0));
+    this.aula = app.lesson; this.y = 0; this.rodando = false; this.tops = [];
+  },
+  // Mede o texto. Quando a letra ou a largura mudam, a linha que estava sendo lida continua na guia.
+  medir(){
+    const el = $('#roteiroTexto'); let i = -1, fr = 0;
+    if (this.tops.length){ i = this.tops.findLastIndex(t => t <= this.y + 1); if (i >= 0) fr = (this.y - this.tops[i]) / ((this.tops[i + 1] || this.total) - this.tops[i]); }
+    this.tops = [...el.children].map(c => c.offsetTop); this.total = el.offsetHeight;
+    if (i >= 0) this.y = this.tops[i] + fr * ((this.tops[i + 1] || this.total) - this.tops[i]);
+  },
+  fim(){ return Math.max(0, this.total - this.letra * 2.05); }, // a última linha chega até a guia
+  desenhar(){
+    this.y = clamp(this.y, 0, this.fim()); if (this.rodando && this.y >= this.fim()) { this.rodando = false; this.botao(); }
+    $('#roteiroTexto').style.transform = `translateY(${(8 - this.y).toFixed(2)}px)`;
+  },
+  botao(){ const b = $('#bRotRodar'); b.textContent = this.rodando ? '❚❚' : '▶'; b.setAttribute('aria-label', this.rodando ? 'Parar o texto do roteiro' : 'Rodar o texto do roteiro'); },
+  atualizar(){
+    const faixa = $('#roteiro'), mostra = roteiroVisivel();
+    $('#bRoteiro').hidden = !temFala(); $('#bRoteiro').setAttribute('aria-pressed', this.ligado);
+    if (faixa.hidden === mostra){ faixa.hidden = !mostra; requestAnimationFrame(fit); }
+    if (!mostra){ this.rodando = false; return; }
+    if (this.aula !== app.lesson) this.montar();
+    $('#roteiroTexto').style.fontSize = this.letra + 'px'; $('#roteiroJanela').style.height = this.altura() + 'px';
+    $('#roteiroGuia').style.top = 8 + this.letra * .675 - 8 + 'px'; $('#rotVel').textContent = this.vel;
+    this.medir(); this.botao(); this.desenhar();
+  },
+  rodar(sim){ if (!roteiroVisivel()) sim = false; this.rodando = sim; this.retoma = false; this.botao(); },
+  alternar(){ if (!this.rodando && this.y >= this.fim() - 1){ this.y = 0; this.desenhar(); } this.rodar(!this.rodando); }, // no fim, o toque recomeça
+  pausar(){ this.retoma = this.rodando; this.rodando = false; this.botao(); },
+  retomar(){ if (this.retoma) this.rodar(true); },
+  mover(d){ this.y += d; this.desenhar(); },
+  // Ao gravar, o texto vai para a primeira fala da cena (ou da próxima que tiver fala).
+  irParaCena(i){ if (!roteiroVisivel()) return; this.rodando = false; const n = this.falas.findIndex(f => f.cena >= i); this.y = n < 0 ? this.fim() : this.tops[n]; this.botao(); this.desenhar(); },
+  // A velocidade é em palavras (5 dá umas 150 por minuto): letra ou janela maior não muda o ritmo da leitura.
+  tick(now){
+    const dt = Math.min(100, now - this.antes); this.antes = now;
+    if (this.rodando && !this.mao) this.mover(this.total / this.palavras * (1 + this.vel * .3) * dt / 1000);
+  },
+  ajustar(k, d, min, max){ this[k] = clamp(this[k] + d, min, max); this.guardar(); this.atualizar(); },
+  ligarGestos(){
+    const j = $('#roteiroJanela'), a = $('#roteiroAlca'); let g = null, h = null;
+    j.addEventListener('pointerdown', e => { if (g || e.button) return; j.setPointerCapture(e.pointerId); g = { id: e.pointerId, y0: e.clientY, y: this.y, andou: false }; this.mao = true; });
+    j.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const d = e.clientY - g.y0; if (Math.abs(d) > 6) g.andou = true; if (g.andou){ this.y = g.y - d; this.desenhar(); } });
+    const solta = (e, toque) => { if (!g || e.pointerId !== g.id) return; if (toque && !g.andou) this.alternar(); g = null; this.mao = false; };
+    j.addEventListener('pointerup', e => solta(e, true)); j.addEventListener('pointercancel', e => solta(e, false));
+    j.addEventListener('wheel', e => { e.preventDefault(); this.mover(e.deltaY); }, { passive: false });
+    a.addEventListener('pointerdown', e => { if (h || e.button) return; a.setPointerCapture(e.pointerId); h = { id: e.pointerId, y0: e.clientY, alt: this.altura() }; });
+    a.addEventListener('pointermove', e => { if (!h || e.pointerId !== h.id) return; this.alt = Math.max(48, Math.round(h.alt + e.clientY - h.y0)); this.alt = this.altura(); $('#roteiroJanela').style.height = this.alt + 'px'; });
+    const fim = e => { if (h && e.pointerId === h.id){ h = null; this.guardar(); } }; a.addEventListener('pointerup', fim); a.addEventListener('pointercancel', fim);
   }
-  if (atual.length) trechos.push(atual.join(' '));
-  m.textContent = ''; return trechos.length ? trechos : [''];
-}
-function atualizarRoteiro(){
-  const faixa = $('#roteiro'), mostra = roteiroVisivel();
-  $('#bRoteiro').hidden = !temFala(); $('#bRoteiro').setAttribute('aria-pressed', roteiro.ligado);
-  if (faixa.hidden === mostra){ faixa.hidden = !mostra; requestAnimationFrame(fit); }
-  if (!mostra) return;
-  const f = falaAtual(), largura = $('#roteiroTexto').clientWidth;
-  if (f.chave !== roteiro.chave){ roteiro.chave = f.chave; roteiro.idx = 0; roteiro.texto = null; }
-  if (f.texto !== roteiro.texto || largura !== roteiro.largura){ roteiro.texto = f.texto; roteiro.largura = largura; roteiro.trechos = dividirFala(f.texto); roteiro.idx = Math.min(roteiro.idx, roteiro.trechos.length - 1); }
-  $('#roteiroTexto').textContent = roteiro.trechos[roteiro.idx];
-  $('#roteiroPos').textContent = roteiro.trechos.length > 1 ? `${roteiro.idx + 1}/${roteiro.trechos.length}` : '';
-}
-// Avançar e voltar passam primeiro pelos trechos da fala atual.
-function roteiroAnda(d){
-  if (!roteiroVisivel()) return false;
-  const n = roteiro.idx + d; if (n < 0 || n >= roteiro.trechos.length) return false;
-  roteiro.idx = n; atualizarRoteiro(); return true;
-}
-if (window.ResizeObserver) new ResizeObserver(() => { if (roteiroVisivel()) atualizarRoteiro(); }).observe($('#roteiro'));
+};
+Roteiro.lerAjustes(); Roteiro.ligarGestos();
+if (window.ResizeObserver) new ResizeObserver(() => { if (roteiroVisivel()) Roteiro.atualizar(); }).observe($('#roteiroTexto'));
+window.addEventListener('resize', () => { if (roteiroVisivel()) Roteiro.atualizar(); });
 
 // Câmera: tamanho no canto do quadro e posição do quadro na câmera cheia, escolhidos direto no balão
 function tamanhoCam(t){
@@ -3506,8 +3587,8 @@ const acts = {
   balaoCam: () => alternarBalao('pCam'),
   roteiro: () => {
     if (!temFala()){ toast('Esta aula não tem roteiro. Escreva a fala de cada passo no campo "fala" do JSON.'); return; }
-    roteiro.ligado = !roteiro.ligado; try { localStorage.setItem(ROTEIRO_CHAVE, roteiro.ligado ? '1' : '0'); } catch (_){}
-    updateUI(); toast(roteiro.ligado ? 'Roteiro ligado: a fala aparece no alto da tela e nunca entra no vídeo.' : 'Roteiro desligado.');
+    Roteiro.ligado = !Roteiro.ligado; try { localStorage.setItem(ROTEIRO_CHAVE, Roteiro.ligado ? '1' : '0'); } catch (_){}
+    updateUI(); toast(Roteiro.ligado ? 'Roteiro ligado: toque no texto para rodar ou parar. Ele nunca entra no vídeo.' : 'Roteiro desligado.');
   },
   balaoAula: () => { alternarBalao('pAula'); if ($('#pAula').classList.contains('on')) $('#inTitulo').focus(); }, // na hora: quem digita logo depois do toque já escreve no título
   balaoAparencia: () => alternarBalao('pApar'),
@@ -3536,6 +3617,9 @@ const acts = {
   },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
+  rotRodar: () => Roteiro.alternar(),
+  rotVel: b => Roteiro.ajustar('vel', +b.dataset.d, 1, 10),
+  rotLetra: b => Roteiro.ajustar('letra', +b.dataset.d, 16, 44),
   compartilhar: () => Rec.compartilhar(),
   prev, next, reset: resetScene, resumo: toggleResumo,
   theme: () => setTheme(ORDEM_TEMAS[(ORDEM_TEMAS.indexOf(app.theme) + 1) % ORDEM_TEMAS.length]),
@@ -3665,6 +3749,9 @@ window.addEventListener('keydown', e => {
     case 'm': acts.mute(); break;
     case 'h': acts.rec(); break;
     case 'o': acts.roteiro(); break;
+    case 'u': if (roteiroVisivel()) acts.rotRodar(); else hit = false; break;
+    case 'ArrowUp': case 'ArrowDown': { if (!roteiroVisivel()){ hit = false; break; } const d = k === 'ArrowDown' ? 1 : -1;
+      if (document.activeElement === $('#roteiroAlca')){ Roteiro.alt = clamp(Roteiro.altura() + d * 16, 48, 2000); Roteiro.alt = Roteiro.altura(); Roteiro.guardar(); Roteiro.atualizar(); } else Roteiro.mover(d * Roteiro.letra * 1.35); break; }
     case 'i': acts.trocarCam(); break;
     case 'w': acts.cam(); break;
     case 'b': if (Cam.on) Fundo.alternar(); break;

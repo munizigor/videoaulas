@@ -38,6 +38,9 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **30/12/2026.** O roteiro passa a rolar sozinho, com velocidade, letra e altura ajustáveis, controle pela mão e sem ligação com o "Próximo passo" (cartão 95). Isto revê a decisão de 30/11/2026, que tinha deixado a rolagem de fora por não acompanhar o ritmo: no uso, passar a fala em trechos pelo mesmo botão do quadro atrapalhou mais, e agora dá para parar e arrastar o texto.
+- **30/12/2026.** Nos temas claros, a figura feita com as cores do giz troca para as cores do tema, sem o professor refazer o arquivo (cartão 94). Um passo de tabela em texto ficou de fora por enquanto.
+- **30/12/2026.** Resultado do estabilizador (cartão 91): confirmado. O Navegador gravou pelo celular, o rosto ficou no círculo durante toda a explicação e ele não notou engasgo.
 - **30/12/2026.** No círculo, a câmera passa a acompanhar o rosto, já ligada e com a chave "Estabilizar" para desligar (cartão 91). No primeiro vídeo contínuo do Navegador, o rosto ficava embaixo na imagem, para a questão caber em cima, e o círculo mostrava só a testa. A decisão de 30/11/2026 de não seguir o rosto continua valendo na tela cheia e no retângulo.
 - **30/12/2026.** O vídeo de resposta de uma questão passa a poder ser gravado sem parar, com a câmera em movimento e o gabarito no fim (cartão 90). A aula vem pelo JSON ou pelo .zip; montá-la pelos campos de título e texto fica para outro cartão. O código do desenho da passagem fica em arquivo próprio, `continuo.js`.
 - **30/12/2026.** A ferramenta "Carimbo" passa a se chamar "Marcar" e a marca escolhida fica ativa até o professor voltar ao traço, para marcar uma tabela inteira em sequência (cartão 88). A câmera do canto ganha o formato em círculo, no canto inferior esquerdo, como nos stories que o Navegador já publica; o retângulo continua sendo o padrão (cartão 89).
