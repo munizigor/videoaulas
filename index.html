@@ -1590,7 +1590,7 @@ function desenharPassagem(now){
   const para = passagem.para = pontaAtual(passagem.para && passagem.para.img);
   const el = $('#cCont'), ref = cv.cam; if (el.width !== ref.width || el.height !== ref.height){ el.width = ref.width; el.height = ref.height; }
   const c = el.getContext('2d'), k = el.width / OW; c.setTransform(k, 0, 0, k, 0, 0);
-  passagem.quadro = { de: passagem.de, para, u, video: para.recorte && passagem.de.recorte ? Cam.video : null, espelho: Cam.mirror, borda: isChalk() ? '#74471f' : '#94a3b8', largura: OW, altura: OH };
+  passagem.quadro = { de: passagem.de, para, u, video: para.recorte && passagem.de.recorte ? Cam.video : null, espelho: Cam.mirror, borda: isChalk() ? '#74471f' : '#94a3b8', claro: app.theme === 'quadro-branco' || app.theme === 'folha-de-prova', largura: OW, altura: OH };
   Continuo.compor(c, passagem.quadro);
 }
 

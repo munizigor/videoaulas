@@ -14,7 +14,7 @@ window.Continuo = (() => {
   const retangulo = (a, b, t) => ({ x: entre(a.x, b.x, t), y: entre(a.y, b.y, t), w: entre(a.w, b.w, t), h: entre(a.h, b.h, t) });
   function canto(c, r, raio){ c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, Math.max(0, Math.min(raio, r.w / 2, r.h / 2))); }
 
-  function compor(c, { de, para, u, video, espelho, borda, largura, altura }){
+  function compor(c, { de, para, u, video, espelho, borda, claro, largura, altura }){
     const e = suave(limita(u));
     c.save(); c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, largura, altura);
     const camera = (r, recorte, raio) => {
@@ -37,8 +37,7 @@ window.Continuo = (() => {
     const r = retangulo(de.cam, para.cam, e), raio = entre(de.raio, para.raio, e);
     camera(r, de.recorte && para.recorte && retangulo(de.recorte, para.recorte, e), raio);
     if (raio > 40){ c.globalAlpha = limita(raio / (r.w / 2)); c.lineWidth = 6; c.strokeStyle = borda; canto(c, r, raio); c.stroke(); c.globalAlpha = 1; }
-    // O cartão vai por cima da câmera. Para o quadro, ele encolhe, sobe e só some no fim, quando o
-    // texto do quadro já está à vista; na volta é o contrário.
+    // O cartão vai por cima da câmera. Para o quadro, ele encolhe e sobe; na volta é o contrário.
     const k = retangulo(de.cartao, para.cartao, e);
     const cartao = (img, a) => {
       if (a <= .003) return;
@@ -46,8 +45,23 @@ window.Continuo = (() => {
       c.save(); c.globalAlpha = a; c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 24; c.shadowOffsetY = 6;
       c.drawImage(img, k.x, k.y, k.w, h); c.restore();
     };
-    if (de.modo === 'cartao') cartao(de.img, para.modo === 'quadro' ? 1 - suave(limita((e - .5) / .45)) : 1);
-    if (para.modo === 'cartao') cartao(para.img, de.modo === 'quadro' ? suave(limita((e - .05) / .45)) : de.modo === 'cartao' ? e : 1);
+    const doCartao = de.modo === 'cartao' ? de : para.modo === 'cartao' ? para : null;
+    if (doCartao && quadros.length === 1){
+      // t vai de 0 (cartão) a 1 (quadro). O texto do quadro aparece por dentro do cartão antes de o
+      // cartão sumir, para nunca haver um instante com os dois apagados. 'lighten' (no fundo escuro) e
+      // 'darken' (no claro) deixam a letra em força total.
+      const t = para.modo === 'quadro' ? e : 1 - e;
+      cartao(doCartao.img, 1 - suave(limita((t - .55) / .4)));
+      const w = limita((t - .45) / .1);
+      if (w > 0){
+        c.save(); canto(c, { x: k.x, y: k.y, w: k.w, h: k.w * doCartao.img.height / doCartao.img.width }, 24); c.clip();
+        c.globalCompositeOperation = claro ? 'darken' : 'lighten'; c.globalAlpha = w;
+        c.drawImage(quadros[0].img, 0, 0, largura, altura); c.restore();
+      }
+    } else {
+      if (de.modo === 'cartao') cartao(de.img, 1);
+      if (para.modo === 'cartao') cartao(para.img, de.modo === 'cartao' ? e : 1);
+    }
     c.restore();
   }
 

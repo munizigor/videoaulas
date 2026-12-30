@@ -135,6 +135,8 @@ test('na subida para o quadro, o texto da questão não some em nenhum instante'
     const p = app.pagina;
     await p.keyboard.press('w'); await p.waitForTimeout(1500);
     await carregar(p); await avancar(p);
+    // a passagem fica lenta para o teste ver todos os instantes dela, e não só os que a máquina pegar
+    await p.evaluate(() => { window.Continuo.DUR = 5000; });
     // em cada quadro da animação, conta os pixels quase brancos (o giz do texto; a câmera simulada é verde)
     await p.evaluate(() => {
       window.__claros = [];
@@ -142,13 +144,13 @@ test('na subida para o quadro, o texto da questão não some em nenhum instante'
         const c = document.querySelector('#cCont');
         if (!c.hidden){ const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
           for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] > 150 && d[i + 2] > 130) n++; window.__claros.push(n); }
-        if (window.__claros.length < 200) requestAnimationFrame(medir);
+        if (window.__claros.length < 600) requestAnimationFrame(medir);
       };
       requestAnimationFrame(medir);
     });
-    await avancar(p);
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(6000);
     const claros = await p.evaluate(() => window.__claros);
-    assert.ok(claros.length > 5, `quadros medidos: ${claros.length}`);
+    assert.ok(claros.length > 40, `quadros medidos: ${claros.length}`);
     assert.ok(Math.min(...claros) > claros[0] * .2, `o texto sumiu no caminho: ${claros.join(' ')}`);
   } finally { await app.fechar(); }
 });
