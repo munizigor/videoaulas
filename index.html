@@ -35,6 +35,9 @@ body{background:var(--fundo);color:var(--tinta);font:14px/1.4 var(--ui);display:
 #roteiroMedida{position:absolute;left:16px;right:56px;top:0;visibility:hidden;pointer-events:none}
 #roteiroPos{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 12px var(--ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
 body.mesa #roteiro{display:none}
+#stage #cCont{z-index:2;pointer-events:none}
+#stage #cCont[hidden]{display:none}
+body.sem-cartao #cBg,body.sem-cartao #cMain,body.sem-cartao #cDraw,body.sem-cartao #cTrans,body.sem-cartao #cFx,body.sem-cartao #alcaCartao{visibility:hidden}
 #bRoteiro{display:inline-flex;align-items:center;gap:6px}
 #bTrocarGrav{display:none}
 @media (max-width:900px),(max-height:520px){ #roteiroTexto,#roteiroMedida{font-size:18px} #roteiro{padding:6px 44px 6px 10px} #roteiroMedida{left:10px;right:44px} }
@@ -449,6 +452,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     <canvas id="cTrans"></canvas>
     <canvas id="cFx"></canvas>
     <canvas id="cDin"></canvas>
+    <canvas id="cCont" aria-hidden="true" hidden></canvas>
     <div id="zonaRedes" aria-hidden="true" hidden><i class="zt"></i><i class="ze"></i><i class="zd"></i><i class="zb"></i><span>Instagram e TikTok cobrem as faixas listradas</span></div>
     <!-- Primeira tela (#69): o quadro vazio convida a inserir a questão. É HTML por cima dos canvas: nunca entra no vídeo. -->
     <div id="convite" hidden><div class="cv">
@@ -645,6 +649,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
   </div>
 </div>
 
+<script src="continuo.js"></script>
 <script>
 (() => {
 'use strict';
@@ -701,7 +706,7 @@ const AULA_MODELO = {
 };
 
 /* ============================== 3. Estado ============================== */
-const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa', 'dinamite', 'imagem'];
+const TIPOS = ['destaque', 'item', 'linha', 'card', 'pausa_interativa', 'dinamite', 'imagem', 'gabarito'];
 const LAYOUTS = ['lista', 'duas-colunas', 'cards'];
 const CORES_RAPIDAS = ['branco', 'amarelo', 'azul', 'verde', 'coral'];
 const ESPESSURAS = [5, 10, 18];
@@ -738,6 +743,14 @@ let cartaoY = (() => {
 const nomeCartao = () => Object.keys(CARTAO_POS).find(k => Math.abs(CARTAO_POS[k] - cartaoY) < .005) || 'ajustado';
 function guardarCartao(){ try { localStorage.setItem('quadro-aulas:cartaoY', String(cartaoY)); } catch (_){} }
 const emCartao = () => app.cartao && app.format === '9:16';
+// Vídeo contínuo (#90): no 9:16, cada cena diz como a câmera aparece, e o quadro troca sozinho.
+const continuo = () => app.format === '9:16' && !!app.lesson && app.lesson.meta.video === 'continuo';
+const modoCamera = () => !emCartao() ? 'quadro' : continuo() && !app.resumo && curScene().camera === 'tela' ? 'tela' : 'cartao';
+function aplicarModo(){
+  const c = continuo(), m = c && !app.resumo ? curScene().camera || 'quadro' : 'quadro';
+  if (c && app.cartao !== (m !== 'quadro')){ app.cartao = m !== 'quadro'; active = null; fit(); }
+  document.body.classList.toggle('sem-cartao', c && m === 'tela');
+}
 const quadroVert = () => SH > SW;
 /* Faixas que o Instagram e o TikTok cobrem com a própria interface no 9:16, em fração do vídeo.
    Valores da Meta para os Reels (topo 14%, base 35%, laterais 6%), que coincidem em várias fontes
@@ -939,10 +952,13 @@ function normalize(json){
     if (!Array.isArray(c.passos)) throw new Error(`Cena ${i + 1}: falta a lista "passos".`);
     const passos = c.passos.map((s, j) => {
       if (!s || !TIPOS.includes(s.tipo)) throw new Error(`Cena ${i + 1}, passo ${j + 1}: tipo "${s && s.tipo}" não existe. Use ${TIPOS.join(', ')}.`);
+      if (s.tipo === 'gabarito' && s.resposta !== 'certo' && s.resposta !== 'errado') throw new Error(`Cena ${i + 1}, passo ${j + 1}: o gabarito precisa de "resposta" com "certo" ou "errado".`);
       return { ...s };
     });
+    if (c.camera != null && !Continuo.CAMERAS.includes(c.camera)) throw new Error(`Cena ${i + 1}: câmera "${c.camera}" não existe. Use ${Continuo.CAMERAS.join(', ')}.`);
     return { ...c, id, titulo: String(c.titulo || ''), layout, colunas: Array.isArray(c.colunas) ? c.colunas.map(String) : null, passos };
   });
+  if (meta.video != null && meta.video !== 'continuo') throw new Error(`meta.video "${meta.video}" não existe. Use "continuo" ou tire o campo.`);
   return { meta, cenas };
 }
 // Texto comum vira uma aula de uma cena: a primeira linha é o título e o resto, um passo só.
@@ -1096,6 +1112,25 @@ function bPausa(i, s, x, yBottom, w, f){
   b.ring = { cx: x + w - pad - R, cy: y + h / 2, r: R, color: cor, timer: Math.max(1, Number(s.timer) || 5) };
   b.pausa = true; b.h = h; b.footH = h + 22 * f; return b;
 }
+/* Gabarito (#90): CERTO e ERRADO apagados desde a entrada da cena; o toque acende só a resposta. */
+const COR_GABARITO = { certo: '#15803d', errado: '#d92d20' };
+function bGabarito(i, s, x, yBottom, w, f){
+  const b = newBlock(i), h = 96 * f, g = 24 * f;
+  b.gabarito = { resposta: s.resposta, x, y: yBottom - h, w: (w - g) / 2, h, g };
+  b.h = h; b.footH = h + g; return b;
+}
+function desenharGabarito(c, b, q){
+  const G = b.gabarito;
+  ['certo', 'errado'].forEach((r, i) => {
+    const x = G.x + i * (G.w + G.g), vale = r === G.resposta, a = vale ? q : 0;
+    c.save(); c.globalAlpha = .45 * (1 - a) * (vale ? 1 : 1 - .4 * q); c.strokeStyle = c.fillStyle = resolveColor('branco'); c.lineWidth = 5;
+    c.font = fontOf(G.h * .46, true); c.textAlign = 'center'; c.textBaseline = 'middle';
+    rrect(c, x, G.y, G.w, G.h, 18); c.stroke(); c.fillText(r.toUpperCase(), x + G.w / 2, G.y + G.h / 2 + 2);
+    if (a > 0){ c.globalAlpha = a; c.fillStyle = COR_GABARITO[r]; rrect(c, x, G.y, G.w, G.h, 18); c.fill(); c.fillStyle = '#fff'; c.fillText(r.toUpperCase(), x + G.w / 2, G.y + G.h / 2 + 2); }
+    c.restore();
+  });
+}
+
 /* Passo dinamite (#45). No 9:16 com a câmera em tela cheia, o pavio queima por fora do cartão e,
    no estouro, a resposta aparece grande no meio do quadro, por cima do resto da cena esmaecido.
    Nos outros modos é uma pausa interativa que só mostra a resposta quando a contagem acaba. */
@@ -1149,6 +1184,7 @@ const camTam = (() => { const pad = { '16:9': 'M', '9:16': 'M' }; try { const v 
 // Câmera do canto em círculo (#89): no canto inferior esquerdo, com o diâmetro pelo tamanho escolhido.
 const FORMA_CHAVE = 'quadro-aulas:camForma';
 let camForma = (() => { try { return localStorage.getItem(FORMA_CHAVE) === 'circ' ? 'circ' : 'ret'; } catch (_){ return 'ret'; } })();
+const formaCamera = () => continuo() ? 'circ' : camForma; // no vídeo contínuo o canto é sempre o círculo
 function circulo(){
   const d = Math.round(Math.min(SW, SH) * .3 * (CAM_TAMANHOS[camTam[app.format]] || 1)), m = FRAME + 16;
   return { x: m, y: SH - m - d, w: d, h: d };
@@ -1157,7 +1193,7 @@ function reserva(){
   if (emCartao()) return null; // a câmera já é o fundo do vídeo inteiro
   const m = app.lesson && app.lesson.meta ? app.lesson.meta.area_livre : undefined;
   if (m === false) return null;
-  if (camForma === 'circ'){ const k = circulo(); return { x: 0, y: k.y - 16, w: k.x + k.w, h: SH - k.y + 16, esq: true }; }
+  if (formaCamera() === 'circ'){ const k = circulo(); return { x: 0, y: k.y - 16, w: k.x + k.w, h: SH - k.y + 16, esq: true }; }
   let r = AREA_PADRAO[app.format];
   if (m && typeof m === 'object'){ const o = m[app.format] || m; if (o && (o.largura != null || o.altura != null)) r = { largura: o.largura ?? r.largura, altura: o.altura ?? r.altura }; }
   const e = CAM_TAMANHOS[camTam[app.format]] || 1;
@@ -1185,7 +1221,7 @@ function bImagem(i, s, x, y, w, f){
   b.h = h; return b;
 }
 function layoutScene(scene){
-  const key = scene.id + '|' + app.theme + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format] + camForma) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
+  const key = scene.id + '|' + app.theme + '|' + app.format + '|' + (emCartao() ? 'cartao' : camTam[app.format] + formaCamera()) + '|' + fontsVer + '|' + comCabecalho; if (layouts.has(key)) return layouts.get(key);
   const vert = quadroVert();
   const padX = cartaoBranco() ? 38 : vert ? 56 : 80, x0 = FRAME + padX, W = SW - 2 * x0;
   const temFaixa = scene.passos.some(s => s.tipo === 'dinamite' && s.desfecho === 'faixa'); // a faixa do desfecho ocupa a base
@@ -1228,6 +1264,7 @@ function layoutScene(scene){
     const steps = scene.passos;
     steps.forEach((s, i) => {
       if (s.tipo === 'dinamite' && emCartao()){ const b = bDinamiteCartao(i, s, x0, cTop, W, fundo, fr); blocks[i] = b; over = over || b.over; return; }
+      if (s.tipo === 'gabarito'){ const b = bGabarito(i, s, xn, fundo, Wn, fr); blocks[i] = b; footH = Math.max(footH, b.footH); return; }
       if (s.tipo !== 'pausa_interativa' && s.tipo !== 'dinamite') return;
       const b = s.tipo === 'dinamite' ? bDinamitePausa(i, s, xn, fundo, Wn, fr) : bPausa(i, s, xn, fundo, Wn, fr);
       blocks[i] = b; footH = Math.max(footH, b.footH); over = over || b.over;
@@ -1252,7 +1289,7 @@ function layoutScene(scene){
     const make = (s, i, yy, w, x = x0) => s.tipo === 'destaque' ? bDestaque(i, s, x, yy, w, f) : s.tipo === 'item' ? bItem(i, s, x, yy, w, f) : s.tipo === 'imagem' ? bImagem(i, s, x, yy, w, f)
       : s.tipo === 'resumo' ? bResumo(i, s, x, yy, w, f) : s.tipo === 'linha' ? bLinha(i, s, x, yy, w, f, cols) : bCard(i, s, x, yy, w, f);
     for (let i = 0; i < steps.length; i++){
-      const s = steps[i]; if (s.tipo === 'pausa_interativa' || s.tipo === 'dinamite') continue;
+      const s = steps[i]; if (s.tipo === 'pausa_interativa' || s.tipo === 'dinamite' || s.tipo === 'gabarito') continue;
       if (s.tipo === 'card' && scene.layout === 'cards'){
         let j = i; while (j < steps.length && steps[j].tipo === 'card') j++;
         const cnt = j - i, nc = vert ? 1 : (cnt <= 3 ? cnt : cnt === 4 ? 2 : 3), g = 22 * f;
@@ -1399,7 +1436,7 @@ function renderMain(now){
   drawReservaGuia(c);
   const { p, vis } = visibleState(L, sc); let lastPausa = -1, busy = false; app.head = null;
   for (const i of vis.keys()) if (L.blocks[i].pausa) lastPausa = Math.max(lastPausa, i);
-  const N = L.actions.length, ativo = p > 0 ? L.actions[p - 1].i : -1, pleno = !app.spot || sc.resumo || p >= N;
+  const N = L.actions.length, ativo = p > 0 ? L.actions[p - 1].i : -1, pleno = !app.spot || sc.resumo || p >= N || (continuo() && p <= inicioDaCena()); // no vídeo contínuo a questão chega inteira
   // Dinamite no cartão: depois do estouro, o enunciado sai de todo e a resposta aparece no lugar.
   // Só o que vem antes da dinamite sai (o título sai junto); um passo depois dela entra normal.
   let esmaece = 0, iDin = -1;
@@ -1412,8 +1449,13 @@ function renderMain(now){
     const q = faseDinamite(b, i, now).depois; if (q >= esmaece){ esmaece = q; iDin = i; } }
   // Nas alternativas o cartão continua à vista, e o título continua com ele.
   const aTitulo = manter ? 1 : 1 - esmaece; if (aTitulo > 0) drawBlock(c, L.stat, { alpha: aTitulo, pr: 1, filled: 99 });
+  for (const b of L.blocks){
+    if (!b || !b.gabarito) continue;
+    const t0 = app.timers[b.i], q = !vis.has(b.i) ? 0 : t0 == null ? 1 : clamp((now - t0) / 250, 0, 1);
+    if (q > 0 && q < 1) busy = true; desenharGabarito(c, b, q);
+  }
   for (const [i, filled] of vis){
-    const b = L.blocks[i]; if (b.pausa && i !== lastPausa) continue;
+    const b = L.blocks[i]; if (b.gabarito || (b.pausa && i !== lastPausa)) continue;
     if (b.dinamite){
       const fd = faseDinamite(b, i, now); if (fd.depois < 1) busy = true;
       if (b.resposta){ if (fd.depois > 0) desenharDesfecho(c, b, fd.depois); continue; }
@@ -1452,6 +1494,7 @@ function faseDinamite(b, i, now){
 }
 function startAnim(a){
   const b = layoutScene(curScene()).blocks[a.i];
+  if (b.gabarito){ app.anim = null; app.timers[a.i] = performance.now(); dirtyMain = true; return; }
   if (b.dinamite){ app.anim = null; app.alphas[a.i] = 1; app.timers[a.i] = performance.now(); dirtyMain = true; return; }
   const dur = REDUCED ? 1 : a.kind === 'r' ? clamp(380 + b.chars * 17, 450, 1600) : 480;
   app.anim = { ...a, t0: performance.now(), dur, pausa: !!b.pausa }; app.alphas[a.i] = 1; dirtyMain = true;
@@ -1474,12 +1517,13 @@ function prev(){
   if (app.resumo) return toggleResumo();
   if (roteiroAnda(-1)){ updateUI(); return; }
   finishAnim();
-  if (app.p > 0){ app.p--; const { vis } = visibleState(layoutScene(curScene()), curScene()); for (const k in app.timers) if (!vis.has(+k)) delete app.timers[k]; dirtyMain = true; }
+  if (app.p > (continuo() ? inicioDaCena() : 0)){ app.p--; const { vis } = visibleState(layoutScene(curScene()), curScene()); for (const k in app.timers) if (!vis.has(+k)) delete app.timers[k]; dirtyMain = true; }
   else if (app.scene > 0) goScene(app.scene - 1, 'end');
   updateUI();
 }
 // O início da cena é o ponto de onde a gravação parte (#68): o passo 0, ou o que a cena guarda em "inicio"
 // (a questão inserida começa já à vista, com o pavio apagado). Os rabiscos ficam.
+function inicioDaCenaContinua(){ return continuo() ? inicioDaCena() : 0; }
 function inicioDaCena(){ const sc = curScene(); return clamp(sc.inicio | 0, 0, layoutScene(sc).actions.length); }
 function resetScene(){ if (app.resumo) return; finishAnim(); app.p = inicioDaCena(); app.timers = {}; app.alphas = []; dirtyMain = true; updateUI(); }
 function voltarAoInicio(){ if (app.resumo) toggleResumo(); resetScene(); }
@@ -1489,20 +1533,66 @@ function rotuloAvancar(){
   const sc = curScene(), L = layoutScene(sc);
   if (app.p < L.actions.length){
     if (L.blocks[L.actions[app.p].i].dinamite) return 'Acender o pavio';
+    if (L.blocks[L.actions[app.p].i].gabarito) return 'Mostrar a resposta';
     return sc.id === 'texto' && app.p === 0 ? 'Mostrar a questão' : 'Próximo passo';
   }
   return app.scene < app.lesson.cenas.length - 1 ? 'Próxima cena' : 'Fim da aula';
 }
 function enterScene(){
+  aplicarModo();
   app.anim = null; app.timers = {}; app.alphas = []; dirtyMain = true; dirtyStrokes = true;
   const L = layoutScene(curScene());
   if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true);
 }
 function goScene(idx, p){
-  transition(() => { app.resumo = false; app.scene = idx; app.p = p === 'end' ? layoutScene(app.lesson.cenas[idx]).actions.length : p; enterScene(); });
+  const troca = () => { app.resumo = false; app.scene = idx; app.p = 0; enterScene(); app.p = p === 'end' ? layoutScene(curScene()).actions.length : p; if (continuo() && p !== 'end') app.p = inicioDaCena(); };
+  if (continuo()) passar(troca); else transition(troca);
   updateUI();
 }
 function toggleResumo(){ finishAnim(); transition(() => { app.resumo = !app.resumo; enterScene(); }); updateUI(); }
+
+/* Passagem do vídeo contínuo (#90): a imagem de como estava é guardada, a cena troca de uma vez por
+   baixo e a camada #cCont desenha o caminho entre as duas, com o mesmo desenho na gravação (continuo.js). */
+let passagem = null;
+const camadasDe = modo => modo === 'cartao' ? ['bg', 'main', 'draw', 'fx'] : ['bg', 'main', 'draw'];
+function pontaAtual(guardada){
+  const modo = modoCamera(), [vw, vh] = [OW, OH], card = modo === 'cartao', K = emCartao() ? cartaoRect() : null;
+  const alvo = guardada || document.createElement('canvas'), larg = card ? K.w : vw, alt = card ? K.h : vh;
+  if (alvo.width !== Math.round(larg)) alvo.width = Math.round(larg);
+  if (alvo.height !== Math.round(alt)) alvo.height = Math.round(alt);
+  const c = alvo.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, alvo.width, alvo.height);
+  if (modo !== 'tela'){
+    c.save(); if (card){ rrect(c, 0, 0, alvo.width, alvo.height, raioCartao()); c.clip(); c.fillStyle = THEMES[app.theme].bg; c.fillRect(0, 0, alvo.width, alvo.height); }
+    for (const k of camadasDe(modo)){ if (k === 'fx' && !fxLive) continue; const el = cv[k]; if (el.width) c.drawImage(el, 0, 0, alvo.width, alvo.height); }
+    c.restore();
+  }
+  // onde o cartão fica: no lugar dele; fora do alto da tela quando não há questão; e, no quadro, no alto
+  const base = cartaoNaTela(), cartao = modo === 'cartao' ? base : modo === 'tela' ? { ...base, y: -base.h - 60 } : { x: vw * .06, y: vh * .05, w: vw * .88, h: vw * .88 * base.h / base.w };
+  const v = Cam.on && Cam.video && Cam.video.readyState >= 2 && Cam.video.videoWidth ? Cam.video : null;
+  let cam = { x: 0, y: 0, w: vw, h: vh }, raio = 0, recorte = v && Cam.recorteCheio(v, vw / vh);
+  if (modo === 'quadro'){ const r = circulo(); cam = r; raio = r.w / 2; recorte = v && Cam.recorteRedondo(v); }
+  return { modo, img: alvo, cartao, cam, raio, recorte };
+}
+function cartaoNaTela(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (1080 - w) / 2, y: 1920 * cartaoY, w, h }; }
+function passar(troca){
+  passagem = null; $('#cCont').hidden = true;
+  if (REDUCED){ troca(); return; }
+  renderMain(performance.now()); redrawStrokes();
+  const de = pontaAtual();
+  troca();
+  renderMain(performance.now()); redrawStrokes(); dirtyMain = true; if (Cam.on) Cam.draw();
+  passagem = { t0: performance.now(), de, para: null };
+  const el = $('#cCont'); el.hidden = false; desenharPassagem(passagem.t0);
+}
+function desenharPassagem(now){
+  const u = (now - passagem.t0) / Continuo.DUR;
+  if (u >= 1){ passagem = null; $('#cCont').hidden = true; return; }
+  const para = passagem.para = pontaAtual(passagem.para && passagem.para.img);
+  const el = $('#cCont'), ref = cv.cam; if (el.width !== ref.width || el.height !== ref.height){ el.width = ref.width; el.height = ref.height; }
+  const c = el.getContext('2d'), k = el.width / OW; c.setTransform(k, 0, 0, k, 0, 0);
+  passagem.quadro = { de: passagem.de, para, u, video: para.recorte && passagem.de.recorte ? Cam.video : null, espelho: Cam.mirror, borda: isChalk() ? '#74471f' : '#94a3b8', claro: app.theme === 'quadro-branco' || app.theme === 'folha-de-prova', largura: OW, altura: OH };
+  Continuo.compor(c, passagem.quadro);
+}
 
 /* ============================== 10. Transição de apagador ============================== */
 let tr = null;
@@ -1703,7 +1793,7 @@ const Cam = {
     if (aberta){ aberta.getTracks().forEach(t => t.stop()); this.stream = null; this.trocando = true; } // trocando: o vídeo segura o último quadro em vez de ficar preto
     try {
       // Em tela cheia a imagem é ampliada bem mais: pede resolução maior.
-      const res = emCartao() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
+      const res = emCartao() || continuo() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
       const video = typeof alvo === 'string' ? { deviceId: { exact: alvo }, ...res } : { facingMode: alvo && alvo.lado ? { exact: alvo.lado } : 'user', ...res };
       const st = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       this.parar(true);
@@ -1817,7 +1907,7 @@ const Cam = {
     this.idx = (this.idx + 1) % this.devices.length; this.ligar(this.devices[this.idx].deviceId);
   },
   rect(){
-    if (camForma === 'circ') return circulo();
+    if (formaCamera() === 'circ') return circulo();
     const R = reserva() || { x: SW * .72, y: SH * .66 }, m = 16;
     return { x: R.x + m, y: R.y + m, w: SW - FRAME - R.x - 2 * m, h: SH - FRAME - R.y - 2 * m };
   },
@@ -1829,7 +1919,7 @@ const Cam = {
     if (emCartao()) return this.drawCheia(v, c);
     c.setTransform(SC, 0, 0, SC, 0, 0);
     const r = this.rect(); if (r.w < 20 || r.h < 20) return;
-    const redonda = camForma === 'circ', vw = v.videoWidth, vh = v.videoHeight, A = r.w / r.h, rad = redonda ? r.w / 2 : 18;
+    const redonda = formaCamera() === 'circ', vw = v.videoWidth, vh = v.videoHeight, A = r.w / r.h, rad = redonda ? r.w / 2 : 18;
     // Trecho do vídeo que preenche a área sem distorcer (centralizado).
     let qw = Math.min(vw, vh * A), qh = qw / A, qx = (vw - qw) / 2, qy = (vh - qh) / 2;
     let d = { x: r.x, y: r.y, w: r.w, h: r.h }; // onde o vídeo é desenhado
@@ -1837,7 +1927,7 @@ const Cam = {
     // Recorte fixo da parte de cima da imagem, com folga para a cabeça; ele não segue o rosto, para a
     // imagem não "flutuar" quando a pessoa se mexe (#43). Se a janela ficar mais larga que o vídeo,
     // a imagem fica no centro e as laterais recebem o vídeo desfocado (ou o quadro, com o recorte de fundo).
-    if (redonda) qy = clamp(vh * .42 - qh / 2, 0, vh - qh); // o rosto fica um pouco acima do meio
+    if (redonda) ({ x: qx, y: qy, w: qw, h: qh } = this.recorteRedondo(v));
     else if (qh / vh < .7){
       const j = { cx: vw / 2, cy: vh * .42, ch: clamp(vh * .75, qh, vh) };
       qh = j.ch; const cw = qh * A; qw = Math.min(vw, cw);
@@ -1878,9 +1968,11 @@ const Cam = {
   },
   // Modo cartão: o vídeo cobre o palco inteiro. Se a câmera estiver deitada, sobra só uma faixa em pé,
   // fixa no centro da imagem (#43: não segue mais o rosto).
+  recorteCheio(v, A){ const vw = v.videoWidth, vh = v.videoHeight, w = Math.min(vw, vh * A), h = w / A; return { x: (vw - w) / 2, y: (vh - h) / 2, w, h }; },
+  recorteRedondo(v){ const vw = v.videoWidth, vh = v.videoHeight, q = Math.min(vw, vh); return { x: (vw - q) / 2, y: clamp(vh * .42 - q / 2, 0, vh - q), w: q, h: q }; }, // o rosto um pouco acima do meio
   drawCheia(v, c){
-    const vw = v.videoWidth, vh = v.videoHeight, A = OW / OH, S = cv.cam.width / OW;
-    const qw = Math.min(vw, vh * A), qh = qw / A, qx = (vw - qw) / 2, qy = (vh - qh) / 2;
+    const S = cv.cam.width / OW;
+    const { x: qx, y: qy, w: qw, h: qh } = this.recorteCheio(v, OW / OH);
     c.setTransform(S, 0, 0, S, 0, 0);
     if (this.mirror){ c.translate(OW, 0); c.scale(-1, 1); }
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -2545,8 +2637,10 @@ const Rec = {
     try { this.compor(c, W, H); } finally { c.restore(); }
   },
   compor(c, W, H){
+    if (passagem && passagem.quadro){ c.save(); c.scale(W / OW, H / OH); Continuo.compor(c, passagem.quadro); c.restore(); return; }
     if (emCartao()){
       if (Cam.on) c.drawImage(cv.cam, 0, 0, W, H);
+      if (modoCamera() === 'tela') return;
       const K = cartaoRect(), s = W / OW, x = K.x * s, y = K.y * s, w = K.w * s, h = K.h * s, raio = raioCartao() * s;
       c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 24 * s; c.shadowOffsetY = 6 * s; c.fillStyle = THEMES[app.theme].bg; rrect(c, x, y, w, h, raio); c.fill(); c.restore();
       c.save(); rrect(c, x, y, w, h, raio); c.clip();
@@ -2685,6 +2779,7 @@ function frame(now){
     const tm = Din.tremor(now), stg = $('#stage').style, e = $('#stage').clientWidth / OW;
     const desl = tm.x || tm.y ? `${tm.x * e}px ${tm.y * e}px` : ''; if (stg.translate !== desl) stg.translate = desl;
     if (Cam.on) Cam.draw();
+    if (passagem) desenharPassagem(now);
     if (Rec.ativo) Rec.frame(now);
   } catch (err){ console.error(err); }
   requestAnimationFrame(frame);
@@ -2842,7 +2937,7 @@ const Mesa = {
     const mesmaCena = m.cena === app.scene && !!m.resumo === app.resumo;
     if (mesmaCena && m.p === app.p + 1) next(); // um passo adiante: com a mesma animação do quadro
     else if (mesmaCena){ finishAnim(); app.p = m.p; app.timers = {}; dirtyMain = true; updateUI(); }
-    else { finishAnim(); transition(() => { app.resumo = !!m.resumo; app.scene = clamp(m.cena | 0, 0, app.lesson.cenas.length - 1); app.p = m.p | 0; enterScene(); }); updateUI(); }
+    else { finishAnim(); (continuo() ? f => f() : transition)(() => { app.resumo = !!m.resumo; app.scene = clamp(m.cena | 0, 0, app.lesson.cenas.length - 1); app.p = m.p | 0; enterScene(); }); updateUI(); }
   },
   mostrarLatencia(){
     if (!this.ehMesa()) return;
@@ -3031,7 +3126,7 @@ let convite = false;
 const AULA_VAZIA = { meta: { titulo: '' }, cenas: [{ titulo: '', passos: [] }] };
 function mostrarConvite(){ loadLesson(JSON.parse(JSON.stringify(AULA_VAZIA)), true); convite = true; updateUI(); save(); }
 function setTheme(t){ if (!THEMES[t]) return; app.theme = t; Snd.tune(); renderBg(); dirtyMain = true; dirtyStrokes = true; updateUI(); save(); }
-function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
+function setFormat(f){ if (f !== '16:9' && f !== '9:16') return; if (Rec.ativo){ toast('Termine a gravação antes de trocar o formato.', true); return; } app.format = f; active = null; fit(); aplicarModo(); updateUI(); save(); const L = layoutScene(curScene()); if (!L.fits) toast('Esta cena tem conteúdo demais para o formato atual. Divida em duas cenas.', true); }
 function setRec(on){ app.rec = on; document.body.classList.toggle('rec', on); fit(); if (on) toast(ehToque() ? 'Tela limpa. Segure o canto superior esquerdo do quadro por um segundo para sair.' : 'Tela limpa. H ou Esc para sair.'); }
 // As figuras pertencem à aula em que vieram: aula nova começa sem figuras, a menos que quem chama
 // já tenha posto as dela (o .zip), as restaure (a abertura do app) ou edite a mesma aula (o JSON).
@@ -3043,7 +3138,9 @@ function loadLesson(json, quiet, { manterImagens = false } = {}){
   app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
   if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
   if (L.meta.formato === '16:9' || L.meta.formato === '9:16') app.format = L.meta.formato;
-  Snd.tune(); fit(); enterScene(); updateUI(); save();
+  if (L.meta.video === 'continuo'){ app.format = '9:16'; if (!Cam.arquivo && Cam.on && !Rec.ativo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); } // a câmera já abre na resolução maior
+  passagem = null; $('#cCont').hidden = true;
+  Snd.tune(); app.p = 0; fit(); enterScene(); app.p = inicioDaCenaContinua(); updateUI(); save();
   if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
 }
 // Carrega o que o professor colou. Texto comum já entra com tudo à vista, sem precisar avançar.
@@ -3361,10 +3458,10 @@ const acts = {
     if (Rec.ativo) return;
     fecharBaloes();
     if (app.format !== '9:16') setFormat('9:16');
-    if (!emCartao()){ app.cartao = true; active = null; fit(); updateUI(); save(); }
+    if (!continuo() && !emCartao()){ app.cartao = true; active = null; fit(); updateUI(); save(); }
     if (!Cam.on) await Cam.ligar();
     updateUI();
-    if (Cam.on) toast('Pronto para o Instagram: câmera em tela cheia, com o quadro num cartão.');
+    if (Cam.on) toast(continuo() ? 'Pronto para gravar: a câmera muda sozinha, a cada cena.' : 'Pronto para o Instagram: câmera em tela cheia, com o quadro num cartão.');
   },
   gravar: () => Rec.ativo ? Rec.parar() : Rec.iniciar(),
   pausarGrav: () => Rec.pausar(),
@@ -3375,6 +3472,7 @@ const acts = {
   format: () => setFormat(app.format === '16:9' ? '9:16' : '16:9'),
   cartao: () => {
     if (Rec.ativo){ toast('Termine a gravação antes de trocar o modo da câmera.', true); return; }
+    if (continuo()){ toast('Nesta aula a câmera muda sozinha, a cada cena.'); return; }
     const liga = !emCartao(); app.cartao = liga;
     if (liga && app.format !== '9:16') setFormat('9:16'); else { active = null; fit(); updateUI(); save(); }
     if (Cam.on && !Cam.arquivo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); // resolução muda entre os modos
@@ -3518,7 +3616,7 @@ let boot = null;
 lugarDoMenu();
 try { boot = JSON.parse(localStorage.getItem('quadro-aulas:v2') || 'null'); } catch (_){}
 try {
-  if (boot && boot.lesson){ if (boot.convite) mostrarConvite(); else loadLesson(boot.lesson, true, { manterImagens: true }); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); updateUI(); }
+  if (boot && boot.lesson){ if (boot.convite) mostrarConvite(); else loadLesson(boot.lesson, true, { manterImagens: true }); if (THEMES[boot.theme]) app.theme = boot.theme; if (boot.format) app.format = boot.format; app.cartao = !!boot.cartao; fit(); aplicarModo(); updateUI(); }
   else mostrarConvite();
 } catch (_){ loadLesson(JSON.parse(JSON.stringify(AULA_MODELO)), true); }
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#wrap')); else window.addEventListener('resize', fit);

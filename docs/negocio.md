@@ -38,6 +38,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **30/12/2026.** O vídeo de resposta de uma questão passa a poder ser gravado sem parar, com a câmera em movimento e o gabarito no fim (cartão 90). A aula vem pelo JSON ou pelo .zip; montá-la pelos campos de título e texto fica para outro cartão. O código do desenho da passagem fica em arquivo próprio, `continuo.js`.
 - **30/12/2026.** A ferramenta "Carimbo" passa a se chamar "Marcar" e a marca escolhida fica ativa até o professor voltar ao traço, para marcar uma tabela inteira em sequência (cartão 88). A câmera do canto ganha o formato em círculo, no canto inferior esquerdo, como nos stories que o Navegador já publica; o retângulo continua sendo o padrão (cartão 89).
 - **30/12/2026.** O som do giz e do marcador passa a começar desligado, porque irrita quem grava. Ele tem chave própria no Mais, e o pavio, o estouro e o apagador continuam ligados por padrão (cartão 86).
 - **25/12/2026.** Os Reels de questão do @logicatemlogica vão alternar entre o vídeo explicado e o modelo da dinamite, com a resposta nos comentários. Para isso, o quadro-branco ganhou um desenho mais limpo no cartão, e o estouro virou uma explosão que toma o vídeo inteiro, no lugar do pó de giz e das lascas de papel (#83).
