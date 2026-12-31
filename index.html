@@ -335,7 +335,7 @@ body.cartao #cBg{box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #alcaCartao{display:none;position:absolute;left:50%;width:76px;height:28px;margin-left:-38px;z-index:3;touch-action:none;cursor:ns-resize;align-items:center;justify-content:center;border-radius:14px;background:rgba(14,17,19,.72);border:1px solid rgba(255,255,255,.25)}
 #alcaCartao i{display:block;width:36px;height:5px;border-radius:3px;background:#e6e9eb}
 body.cartao #alcaCartao{display:flex}
-body.gravando #alcaCartao{display:none}
+body.gravando #alcaCartao,body.deitado #alcaCartao{display:none}
 #recDot{position:fixed;top:calc(var(--topoH,0px) + 10px);left:10px;display:none;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;z-index:35;font-variant-numeric:tabular-nums}
 #recDot i{width:10px;height:10px;border-radius:50%;background:#ef4444}
 body.gravando #recDot{display:flex}
@@ -740,8 +740,9 @@ const app = {
   anim: null, alphas: [], timers: {}, head: null
 };
 let SW = 1920, SH = 1080, SC = 1, OW = 1920, OH = 1080; // SW×SH: quadro; OW×OH: vídeo inteiro
-/* Modo cartão (só no 9:16): a câmera ocupa o vídeo inteiro e o quadro vira um cartão no meio,
+/* Modo cartão: a câmera ocupa o vídeo inteiro e o quadro vira um cartão. No 9:16 ele fica no meio,
    abaixo do rosto, dentro da área que o Instagram e o TikTok deixam livre da legenda e dos botões.
+   No 16:9, que só o usa no vídeo contínuo, fica à direita, e o professor, à esquerda.
    O quadro tem tamanho próprio (CARTAO_QUADRO) e é desenhado como um quadro horizontal. */
 // 1000 x 640: o cartão ocupa a mesma largura na tela, mas o texto sai cerca de 20% maior e o cartão é mais alto.
 const CARTAO_QUADRO = [1000, 640], CARTAO = { w: 950, raio: 14 };
@@ -762,9 +763,11 @@ let cartaoY = (() => {
 })();
 const nomeCartao = () => Object.keys(CARTAO_POS).find(k => Math.abs(CARTAO_POS[k] - cartaoY) < .005) || 'ajustado';
 function guardarCartao(){ try { localStorage.setItem('quadro-aulas:cartaoY', String(cartaoY)); } catch (_){} }
-const emCartao = () => app.cartao && app.format === '9:16';
-// Vídeo contínuo (#90): no 9:16, cada cena diz como a câmera aparece, e o quadro troca sozinho.
-const continuo = () => app.format === '9:16' && !!app.lesson && app.lesson.meta.video === 'continuo';
+const emCartao = () => app.cartao && (app.format === '9:16' || continuo());
+// Vídeo contínuo (#90): cada cena diz como a câmera aparece, e o quadro troca sozinho.
+const continuo = () => !!app.lesson && app.lesson.meta.video === 'continuo';
+// Só o cartão do 9:16 sobe e desce; o do vídeo deitado tem lugar fixo.
+const cartaoMovel = () => emCartao() && app.format === '9:16';
 const modoCamera = () => !emCartao() ? 'quadro' : continuo() && !app.resumo && curScene().camera === 'tela' ? 'tela' : 'cartao';
 function aplicarModo(){
   const c = continuo(), m = c && !app.resumo ? curScene().camera || 'quadro' : 'quadro';
@@ -780,7 +783,10 @@ const quadroVert = () => SH > SW;
 const FAIXA_REDES = { topo: .14, base: .35, lado: .06 };
 const ZONA_CHAVE = 'quadro-aulas:zonaRedes';
 let zonaRedes = (() => { try { return localStorage.getItem(ZONA_CHAVE) === '1'; } catch (_){ return false; } })();
-function cartaoRect(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (OW - w) / 2, y: OH * cartaoY, w, h }; }
+function cartaoRect(){
+  const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0];
+  return app.format === '9:16' ? { x: (OW - w) / 2, y: OH * cartaoY, w, h } : { x: OW * .97 - w, y: OH * .14, w, h }; // o alto deixa a dinamite caber embaixo
+}
 let dirtyMain = true, dirtyStrokes = true, fontsVer = 0;
 const strokeStore = {};
 let aulaVer = 0; // muda a cada aula carregada: a mesa recebe a aula nova
@@ -849,6 +855,7 @@ function fit(){
   [OW, OH] = app.format === '9:16' ? [1080, 1920] : [1920, 1080];
   const card = emCartao(); [SW, SH] = card ? CARTAO_QUADRO : [OW, OH];
   document.body.classList.toggle('cartao', card);
+  document.body.classList.toggle('deitado', app.format === '16:9');
   const cssW = Math.min(aw, ah * OW / OH), cssH = cssW * OH / OW;
   const st = $('#stage'); st.style.width = cssW + 'px'; st.style.height = cssH + 'px';
   let dpr = window.devicePixelRatio || 1;
@@ -1588,14 +1595,16 @@ function pontaAtual(guardada){
     for (const k of camadasDe(modo)){ if (k === 'fx' && !fxLive) continue; const el = cv[k]; if (el.width) c.drawImage(el, 0, 0, alvo.width, alvo.height); }
     c.restore();
   }
-  // onde o cartão fica: no lugar dele; fora do alto da tela quando não há questão; e, no quadro, no alto
-  const base = cartaoNaTela(), cartao = modo === 'cartao' ? base : modo === 'tela' ? { ...base, y: -base.h - 60 } : { x: vw * .06, y: vh * .05, w: vw * .88, h: vw * .88 * base.h / base.w };
+  // onde o cartão fica: no lugar dele; fora da tela quando não há questão (no alto no 9:16, à direita no
+  // 16:9); e, no quadro, no alto, sem passar da altura do vídeo
+  const base = cartaoRect(), fora = app.format === '9:16' ? { ...base, y: -base.h - 60 } : { ...base, x: vw + 60 };
+  const lq = Math.min(vw * .88, vh * .9 * base.w / base.h);
+  const cartao = modo === 'cartao' ? base : modo === 'tela' ? fora : { x: (vw - lq) / 2, y: vh * .05, w: lq, h: lq * base.h / base.w };
   const v = Cam.on && Cam.video && Cam.video.readyState >= 2 && Cam.video.videoWidth ? Cam.video : null;
   let cam = { x: 0, y: 0, w: vw, h: vh }, raio = 0, recorte = v && Cam.recorteCheio(v, vw / vh);
   if (modo === 'quadro'){ const r = circulo(); cam = r; raio = r.w / 2; recorte = v && Cam.recorteRedondo(v); }
   return { modo, img: alvo, cartao, cam, raio, recorte };
 }
-function cartaoNaTela(){ const w = CARTAO.w, h = w * CARTAO_QUADRO[1] / CARTAO_QUADRO[0]; return { x: (1080 - w) / 2, y: 1920 * cartaoY, w, h }; }
 function passar(troca){
   passagem = null; $('#cCont').hidden = true;
   if (REDUCED){ troca(); return; }
@@ -3176,10 +3185,10 @@ function updateUI(){
   $('#bVideo').textContent = Cam.arquivo ? 'Trocar a foto ou o vídeo' : 'Usar foto ou vídeo do aparelho'; $('#bVideo').setAttribute('aria-pressed', !!Cam.arquivo);
   $('#bEspelhar').setAttribute('aria-pressed', Cam.mirror); $('#bEspelhar').hidden = !Cam.on;
   $('#bCanto').setAttribute('aria-pressed', !emCartao()); $('#bCartao').setAttribute('aria-pressed', emCartao());
-  const opcoes = emCartao() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = emCartao() ? nomeCartao() : camTam[app.format];
+  const opcoes = cartaoMovel() ? [['alto', 'No alto'], ['meio', 'No meio'], ['baixo', 'Embaixo']] : [['P', 'Pequena'], ['M', 'Média'], ['G', 'Grande']], atualOp = cartaoMovel() ? nomeCartao() : camTam[app.format];
   $('#rotForma').hidden = $('#segForma').hidden = emCartao() || continuo(); // no contínuo o formato é sempre o círculo
   document.querySelectorAll('#segForma button').forEach(b => b.setAttribute('aria-pressed', b.dataset.forma === camForma));
-  $('#rotTam').textContent = emCartao() ? 'Posição do quadro' : 'Tamanho';
+  $('#rotTam').textContent = cartaoMovel() ? 'Posição do quadro' : 'Tamanho';
   document.querySelectorAll('#segTam button').forEach((b, i) => { b.textContent = opcoes[i][1]; b.setAttribute('aria-pressed', opcoes[i][0] === atualOp); });
   $('#bEstab').hidden = !Rosto.cabe(); $('#bEstab').setAttribute('aria-pressed', Rosto.quer);
   $('#bFundo').hidden = !Cam.on || emCartao() || Cam.foto; $('#bFundo').setAttribute('aria-pressed', Fundo.quer); $('#bTrocar').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#bTrocarGrav').hidden = !Cam.on || !!Cam.arquivo || Cam.devices.length < 2; $('#rotAjustes').hidden = !Cam.on;
@@ -3230,7 +3239,7 @@ function loadLesson(json, quiet, { manterImagens = false } = {}){
   app.scene = 0; app.p = 0; app.resumo = false; tr = null; cv.trans.style.opacity = 0; cv.main.style.opacity = cv.draw.style.opacity = 1;
   if (THEMES[L.meta.tema]) app.theme = L.meta.tema;
   if (L.meta.formato === '16:9' || L.meta.formato === '9:16') app.format = L.meta.formato;
-  if (L.meta.video === 'continuo'){ app.format = '9:16'; if (!Cam.arquivo && Cam.on && !Rec.ativo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); } // a câmera já abre na resolução maior
+  if (L.meta.video === 'continuo'){ if (!L.meta.formato) app.format = '9:16'; if (!Cam.arquivo && Cam.on && !Rec.ativo) Cam.ligar(Cam.devices[Cam.idx] && Cam.devices[Cam.idx].deviceId); } // a câmera já abre na resolução maior
   passagem = null; $('#cCont').hidden = true;
   Snd.tune(); app.p = 0; fit(); enterScene(); app.p = inicioDaCenaContinua(); updateUI(); save();
   if (!quiet) toast(`Aula carregada: ${L.meta.titulo || 'sem título'} (${L.cenas.length} cenas).`);
@@ -3604,7 +3613,7 @@ const acts = {
   formato: (b) => setFormat(b.dataset.f),
   camModo: (b) => { if ((b.dataset.modo === 'cheia') !== emCartao()) acts.cartao(); },
   camForma: (b) => formaCam(b.dataset.forma),
-  camOpcao: (b) => { const i = +b.dataset.op; if (emCartao()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
+  camOpcao: (b) => { const i = +b.dataset.op; if (cartaoMovel()) posicaoCartao(Object.keys(CARTAO_POS)[i]); else tamanhoCam(['P', 'M', 'G'][i]); },
   // Partida (#68): o vídeo do Instagram num toque, com 9:16, câmera em tela cheia e o quadro no cartão.
   partida: async () => {
     if (Rec.ativo) return;

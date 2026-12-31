@@ -38,6 +38,7 @@ Tese: um quadro que entende a estrutura de uma aula e grava o vídeo pronto para
 
 ## Decisões tomadas
 
+- **30/12/2026.** O vídeo contínuo passa a valer também no 16:9 (cartão 97), com o cartão da questão à direita e o professor à esquerda. A aula sem formato continua abrindo no 9:16, e o professor troca no botão. Isto revê o limite ao 9:16 do cartão 90.
 - **30/12/2026.** O roteiro passa a rolar sozinho, com velocidade, letra e altura ajustáveis, controle pela mão e sem ligação com o "Próximo passo" (cartão 95). Isto revê a decisão de 30/11/2026, que tinha deixado a rolagem de fora por não acompanhar o ritmo: no uso, passar a fala em trechos pelo mesmo botão do quadro atrapalhou mais, e agora dá para parar e arrastar o texto.
 - **30/12/2026.** Nos temas claros, a figura feita com as cores do giz troca para as cores do tema, sem o professor refazer o arquivo (cartão 94). Um passo de tabela em texto ficou de fora por enquanto.
 - **30/12/2026.** Resultado do estabilizador (cartão 91): confirmado. O Navegador gravou pelo celular, o rosto ficou no círculo durante toda a explicação e ele não notou engasgo.
