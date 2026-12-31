@@ -208,6 +208,18 @@ body.rec #stage{box-shadow:none}
 #bCam,#bMais,#bZona{display:inline-flex;align-items:center;gap:6px}
 #rotAvancar{margin-left:6px;font-size:13px;font-weight:600}
 #rotAvancar:empty{display:none}
+/* Setas ao lado do quadro: quando sobra espaço em volta dele, ◀ e ▶ saem da base (lugarDasSetas).
+   Ficam fora dos canvas, então nunca entram no vídeo. */
+#setas{position:absolute;inset:0;pointer-events:none;z-index:4}
+#setas button{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:4px;font-size:18px;white-space:normal}
+#setas.lados button{top:50%;transform:translateY(-50%);flex-direction:column;width:var(--larg);min-height:72px;padding:8px 2px}
+#setas.lados [data-act="prev"]{left:calc(var(--vao) - var(--larg) - 4px)}
+#setas.lados #bAvancar{right:calc(var(--vao) - var(--larg) - 4px)}
+#setas.baixo button{top:var(--topo);height:52px}
+#setas.baixo [data-act="prev"]{left:var(--vao);width:72px}
+#setas.baixo #bAvancar{left:calc(var(--vao) + 80px);right:var(--vao)}
+#setas button #rotAvancar:not(:empty){display:block;margin:0;font-size:12px;line-height:1.2} /* vence o "esconder gravando" do celular */
+#setas.lados button #rotAvancar:not(:empty){font-size:11px;max-width:100%;white-space:normal;text-align:center}
 /* No celular a base é estreita (#68): o rótulo do avançar toma o lugar do indicador de cena, que volta
    gravando; e, enquanto a partida está na base, ela é o convite e o rótulo espera. */
 @media (max-width:900px),(max-height:520px){
@@ -480,6 +492,7 @@ kbd{font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#0e1113;borde
     </div></div>
     <div id="alcaCartao" role="slider" aria-label="Posição do quadro: arraste para cima ou para baixo" title="Arraste para subir ou descer o quadro"><i></i></div>
   </div>
+  <div id="setas"></div>
 </div>
 </div>
 
@@ -881,8 +894,24 @@ function fit(){
   }
   SC = W / SW;
   posicionarCartao();
+  lugarDasSetas();
   Cam.vazia();
   renderBg(); dirtyMain = true; dirtyStrokes = true;
+}
+// Onde ficam ◀ e ▶: nos lados do quadro, se couberem; senão embaixo dele, se sobrar altura; senão na
+// base. São os mesmos botões, só mudam de lugar. A conta não depende de onde eles estão.
+const VAO_LADO = 56, VAO_BAIXO = 64;
+function lugarDasSetas(){
+  const wrap = $('#wrap'), st = $('#stage'), caixa = $('#setas'), voltar = $('[data-act="prev"]'), avancar = $('#bAvancar');
+  const lado = (wrap.clientWidth - st.offsetWidth) / 2, baixo = wrap.clientHeight - st.offsetTop - st.offsetHeight;
+  const fixas = app.rec || document.body.classList.contains('mesa');
+  const onde = fixas ? '' : lado >= VAO_LADO ? 'lados' : baixo >= VAO_BAIXO ? 'baixo' : '';
+  caixa.className = onde;
+  caixa.style.setProperty('--vao', Math.floor(lado) + 'px');
+  caixa.style.setProperty('--larg', Math.min(88, Math.floor(lado) - 8) + 'px');
+  caixa.style.setProperty('--topo', Math.round(st.offsetTop + st.offsetHeight + 8) + 'px');
+  if (onde && voltar.parentNode !== caixa) caixa.append(voltar, avancar);
+  else if (!onde && voltar.parentNode === caixa) $('#gNav').prepend(voltar, avancar);
 }
 // Só a altura do cartão e da alça, sem redimensionar nada: é o que roda enquanto se arrasta.
 // O convite da primeira tela ocupa a caixa do quadro, que no modo cartão é só uma parte do palco.
@@ -3106,7 +3135,7 @@ const Mesa = {
   },
   // Na mesa: o link aberto pela câmera traz a oferta; a resposta vira o QR que o quadro lê
   async iniciarMesa(cod){
-    this.papel = 'mesa'; document.body.classList.add('mesa');
+    this.papel = 'mesa'; document.body.classList.add('mesa'); lugarDasSetas();
     try { history.replaceState(null, '', location.pathname); } catch (_){}
     openModal('#mMesa'); $('#mesaQR').hidden = true; this.texto('Preparando a conexão com o quadro…'); this.mostrarLatencia();
     try {
