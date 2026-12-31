@@ -154,3 +154,90 @@ test('na subida para o quadro, o texto da questão não some em nenhum instante'
     assert.ok(Math.min(...claros) > claros[0] * .2, `o texto sumiu no caminho: ${claros.join(' ')}`);
   } finally { await app.fechar(); }
 });
+
+// O vídeo deitado (#97): o mesmo vídeo contínuo no 16:9, com o cartão à direita e o professor à esquerda.
+async function deitado(p){
+  await carregar(p);
+  await p.keyboard.press('a'); await p.waitForTimeout(1300);
+  assert.strictEqual(await p.locator('[data-act="formato"][data-f="16:9"]').getAttribute('aria-pressed'), 'true');
+}
+// Onde o quadro está na tela: nada (tela), o cartão à direita, ou o quadro inteiro com a câmera no círculo.
+const modoDeitado = p => p.evaluate(() => {
+  const cam = document.querySelector('#cCam'), a = (x, y) => cam.getContext('2d').getImageData(Math.round(cam.width * x), Math.round(cam.height * y), 1, 1).data[3] > 200;
+  const main = document.querySelector('#cMain'), palco = document.querySelector('#stage');
+  if (!a(.5, .05)) return a(.1, .83) ? 'quadro' : 'sem câmera';
+  if (getComputedStyle(main).visibility === 'hidden') return 'tela';
+  return main.offsetLeft > palco.clientWidth * .45 ? 'cartão à direita' : 'cartão no meio';
+});
+
+test('no 16:9 a câmera também muda a cada cena, com o cartão à direita, e voltar desfaz', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await deitado(p);
+    const vistos = [await modoDeitado(p)];
+    await avancar(p); vistos.push(await modoDeitado(p));
+    assert.match(await onde(p), /passo 3\/3/, 'a questão deveria chegar inteira');
+    assert.strictEqual(await p.locator('#alcaCartao').isVisible(), false, 'no 16:9 o cartão tem lugar fixo');
+    await avancar(p); vistos.push(await modoDeitado(p));
+    await avancar(p); await avancar(p); vistos.push(await modoDeitado(p));
+    assert.deepStrictEqual(vistos, ['tela', 'cartão à direita', 'quadro', 'cartão à direita']);
+    await voltar(p); await voltar(p); await voltar(p); assert.strictEqual(await modoDeitado(p), 'cartão à direita');
+    await voltar(p); assert.strictEqual(await modoDeitado(p), 'tela');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('no 16:9 o movimento sai no vídeo gravado, sem o apagador, com a duração certa', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await p.keyboard.press('w'); await p.waitForTimeout(1500);
+    await deitado(p); await avancar(p);
+    await p.keyboard.press('g'); await p.waitForFunction(() => document.body.classList.contains('gravando'), null, { timeout: 15000 });
+    await p.waitForTimeout(800);
+    await p.keyboard.press('ArrowRight');
+    await p.waitForTimeout(350);
+    assert.ok(await p.locator('#cCont').isVisible(), 'a tela deveria estar animando a passagem');
+    await p.waitForTimeout(1500);
+    await p.keyboard.press('g');
+    const { bytes } = await salvarDaPrevia(p);
+    const dur = duracaoMvhd(bytes); assert.ok(dur > 2 && dur < 6, `duração no cabeçalho: ${dur}`);
+    const q = await p.evaluate(async b64 => {
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([u], { type: 'video/mp4' }));
+      await new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = () => erro(new Error('vídeo não abriu')); });
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d');
+      const olhar = async t => {
+        v.currentTime = t; await new Promise(ok => { v.onseeked = ok; }); x.drawImage(v, 0, 0);
+        const cam = (px, py) => x.getImageData(Math.round(c.width * px), Math.round(c.height * py), 1, 1).data[1] > 90;
+        return { topo: cam(.5, .04), esquerda: cam(.2, .4), cartao: !cam(.72, .2), circulo: cam(.1, .83) };
+      };
+      return { largo: v.videoWidth > v.videoHeight, primeiro: await olhar(.1), ultimo: await olhar(v.duration - .1) };
+    }, Buffer.from(bytes).toString('base64'));
+    assert.ok(q.largo, 'o vídeo deveria sair deitado');
+    assert.deepStrictEqual(q.primeiro, { topo: true, esquerda: true, cartao: true, circulo: true }, 'o começo deveria ter a câmera cheia e o cartão à direita');
+    assert.ok(!q.ultimo.topo && !q.ultimo.esquerda && q.ultimo.circulo, `o fim deveria ter o quadro e o círculo: ${JSON.stringify(q.ultimo)}`);
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+test('no 16:9 a dinamite aparece inteira, dentro do vídeo', async () => {
+  const app = await abrir(srv.url);
+  try {
+    const p = app.pagina;
+    await carregar(p, AULA.replace('{ "tipo": "gabarito", "resposta": "errado" }', '{ "tipo": "dinamite", "segundos": 5, "resposta": "Errado" }'));
+    await p.keyboard.press('a'); await p.waitForTimeout(1300);
+    for (let i = 0; i < 4; i++) await avancar(p);
+    assert.match(await onde(p), /Cena 4\/4/);
+    const d = await p.evaluate(() => {
+      const c = document.querySelector('#cDin'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let topo = 0, base = 0, todos = 0;
+      for (let i = 3, n = 0; i < x.length; i += 4, n++){ if (x[i] < 200) continue; todos++; const l = Math.floor(n / c.width); if (l < 2) topo++; if (l > c.height - 3) base++; }
+      return { topo, base, todos };
+    });
+    assert.ok(d.todos > 500, `a dinamite não foi desenhada: ${JSON.stringify(d)}`);
+    assert.deepStrictEqual([d.topo, d.base], [0, 0], 'a dinamite está cortada pela borda do vídeo');
+  } finally { await app.fechar(); }
+});
