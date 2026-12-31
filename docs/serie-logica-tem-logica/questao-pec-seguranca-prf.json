@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "titulo": "Exclusivamente rodovias?",
+    "disciplina": "Lógica Tem Lógica",
+    "formato": "9:16",
+    "tema": "quadro-negro"
+  },
+  "cenas": [
+    {
+      "id": "pergunta",
+      "titulo": "QUESTÃO INÉDITA · PEC DA SEGURANÇA PÚBLICA",
+      "cor_titulo": "azul",
+      "layout": "lista",
+      "fala": "Questão inédita sobre a PEC da Segurança Pública. Leia comigo e repare numa palavra só. Responda antes de explodir: certo ou errado? Comente C ou E.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "Com as alterações promovidas pela PEC da Segurança Pública, a Polícia Rodoviária Federal destina-se exclusivamente ao patrulhamento ostensivo das rodovias federais?",
+          "cor": "branco"
+        },
+        {
+          "tipo": "dinamite",
+          "texto": "Errado",
+          "cor": "coral",
+          "segundos": 8
+        }
+      ]
+    },
+    {
+      "id": "palavra",
+      "titulo": "A palavra que decide",
+      "layout": "lista",
+      "fala": "Exclusivamente quer dizer só isso e mais nada. Só que a PEC manteve o nome Polícia Rodoviária Federal e ampliou o campo dela: além das rodovias, a PRF passa a patrulhar as ferrovias e as hidrovias federais.",
+      "passos": [
+        {
+          "tipo": "item",
+          "texto": "A Polícia Rodoviária Federal destina-se {{exclusivamente}} ao patrulhamento ostensivo das rodovias federais.",
+          "cor": "branco"
+        },
+        {
+          "tipo": "linha",
+          "esquerda": "Com a PEC, a PRF patrulha",
+          "direita": "rodovias, {{ferrovias e hidrovias}}",
+          "cor": "coral"
+        }
+      ]
+    },
+    {
+      "id": "resposta",
+      "titulo": "Basta um caso",
+      "layout": "lista",
+      "fala": "Para derrubar um exclusivamente, basta achar uma coisa fora dele. Aqui a PEC deu duas: as ferrovias e as hidrovias. Por isso a questão está errada.",
+      "passos": [
+        {
+          "tipo": "destaque",
+          "texto": "Para derrubar um “exclusivamente”, basta {{um caso fora}}.",
+          "cor": "amarelo"
+        },
+        {
+          "tipo": "pausa_interativa",
+          "texto": "E o nome? A PEC trocou “Rodoviária” por “Viária”? Responda nos comentários.",
+          "cor": "amarelo",
+          "timer": 5
+        }
+      ]
+    }
+  ]
+}

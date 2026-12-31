@@ -1,0 +1,18 @@
+{
+  "meta": { "titulo": "Mara na Mega da Virada", "video": "continuo", "rede_social": "@logicatemlogica" },
+  "cenas": [
+    { "titulo": "", "camera": "tela", "passos": [] },
+    { "titulo": "Banco do Brasil, 2007", "camera": "cartao", "inicio": 3, "passos": [
+      { "tipo": "item", "texto": "Se Mara ganhou na Mega da Virada, ficou rica." },
+      { "tipo": "item", "texto": "Mara não ganhou na Mega da Virada." },
+      { "tipo": "item", "texto": "Logo, Mara não ficou rica.", "cor": "azul" } ] },
+    { "titulo": "", "camera": "quadro", "layout": "lista", "inicio": 3, "passos": [
+      { "tipo": "item", "texto": "Se Mara ganhou na Mega da Virada, ficou rica." },
+      { "tipo": "item", "texto": "Mara não ganhou na Mega da Virada." },
+      { "tipo": "item", "texto": "Logo, Mara não ficou rica.", "cor": "azul" },
+      { "tipo": "destaque", "texto": "P → Q não diz nada sobre quem não ganhou." } ] },
+    { "titulo": "Banco do Brasil, 2007", "camera": "cartao", "inicio": 1, "passos": [
+      { "tipo": "item", "texto": "Logo, Mara não ficou rica." },
+      { "tipo": "gabarito", "resposta": "errado" } ] }
+  ]
+}

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const RAIZ = path.join(__dirname, '..');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 
 function servir(){
   const srv = http.createServer((req, res) => {
@@ -37,6 +37,8 @@ async function abrir(url, { largura = 1000, altura = 1100, antes = null, prepara
     const arq = r.request().url().match(/build\/([\w.]+\.js)$/)[1];
     r.fulfill({ path: path.join(RAIZ, 'node_modules', 'three', 'build', arq), headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/javascript' } });
   });
+  // o MediaPipe (recorte de fundo e estabilizador) não é baixado; o teste que precisa dele põe a sua rota por cima
+  await contexto.route(/cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models/, r => r.abort());
   if (antes) await pagina.addInitScript(antes); // roda antes do app, para simular o aparelho
   if (preparar) await preparar(pagina); // rotas e escutas que precisam valer desde o primeiro pedido
   await pagina.goto(url);

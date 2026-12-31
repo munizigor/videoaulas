@@ -34,7 +34,7 @@ const voltar = async p => { await p.keyboard.press('ArrowLeft'); await p.waitFor
 // cartão, onde a resposta aparece; e o começo das linhas do enunciado, à esquerda.
 const K = { x: 65, y: 1920 * .33, w: 950, h: 950 * 640 / 1000 };
 const R = {
-  din: { x: K.x + K.w - 190, y: K.y + K.h + 5, w: 200, h: 240 },
+  din: { x: K.x + K.w - 320, y: K.y + K.h + 5, w: 200, h: 240 },
   meio: { x: K.x + K.w * .38, y: K.y + K.h * .48, w: K.w * .24, h: K.h * .24 },
   enun: { x: K.x + K.w * .06, y: K.y + K.h * .3, w: K.w * .24, h: K.h * .4 },
   enunEsq: { x: K.x + K.w * .06, y: K.y + K.h * .3, w: K.w * .12, h: K.h * .4 } // só o começo das linhas, longe da resposta
@@ -80,10 +80,10 @@ test('no cartão, o pavio queima até a dinamite e o estouro mostra a resposta e
     await avancar(p); await p.waitForTimeout(800);
     assert.ok(temDinamite(await naTela(p, R.din)), 'a dinamite deveria estar fora do cartão antes do passo');
     const enunAntes = luz(await naTela(p, R.enun));
-    await avancar(p); await p.waitForTimeout(SEG * 1000 * .5);
+    await avancar(p); await p.waitForTimeout(SEG * 1000 * .2); // cedo no pavio: as duas capturas demoram com a máquina carregada
     assert.ok(temDinamite(await naTela(p, R.din)), 'durante o pavio a dinamite continua lá');
     assert.ok(!resposta(await naTela(p, R.meio)), 'a resposta não aparece antes do estouro');
-    await p.waitForTimeout(SEG * 1000 * .5 + 1800);
+    await p.waitForTimeout(SEG * 1000 * .8 + 1800);
     const meio = await naTela(p, R.meio);
     assert.ok(resposta(meio), `a resposta em coral deveria aparecer: ${JSON.stringify(meio)}`);
     assert.ok(luz(await naTela(p, R.enun)) < enunAntes - 15, 'o enunciado deveria sair');
@@ -127,10 +127,17 @@ test('o estouro usa o three.js, e sem a CDN volta ao desenho 2D sem erro', async
       await p.waitForTimeout(1500); // a cena com dinamite já pede o three.js, antes de o pavio acender
       assert.strictEqual(await p.evaluate(() => document.body.dataset.efeitos || ''), semRede ? '' : '3d', semRede ? 'sem a CDN não há 3D' : 'o three.js deveria ter carregado');
       await avancar(p); // acende o pavio
-      await p.waitForTimeout(SEG * 1000 + 250);
-      const pintado = await p.evaluate(() => { const c = document.querySelector('#cDin'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-        let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n / (d.length / 4); });
-      assert.ok(pintado > .002, `o estouro deveria estar desenhado (${semRede ? '2D' : '3D'}): ${pintado}`);
+      // o fogo esconde o vídeo inteiro: em algum instante, quase todo pixel é opaco e boa parte é laranja ou vermelha
+      const fogo = await p.evaluate(ate => new Promise(ok => { const c = document.querySelector('#cDin'), t0 = performance.now(); let cobre = 0, quente = 0;
+        const olhar = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, q = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200){ n++; if (d[i] > 120 && d[i] > d[i + 2] + 90) q++; }
+          const t = d.length / 4; cobre = Math.max(cobre, n / t); quente = Math.max(quente, q / t);
+          performance.now() - t0 < ate ? setTimeout(olhar, 40) : ok({ cobre, quente }); }; olhar(); }), SEG * 1000 + 1500);
+      assert.ok(fogo.cobre > .97, `o fogo deveria esconder o vídeo inteiro (${semRede ? '2D' : '3D'}): ${JSON.stringify(fogo)}`);
+      assert.ok(fogo.quente > .4, `o estouro deveria ser de fogo (${semRede ? '2D' : '3D'}): ${JSON.stringify(fogo)}`);
+      await p.waitForTimeout(800);
+      const resto = await p.evaluate(() => { const c = document.querySelector('#cDin'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; });
+      assert.strictEqual(resto, false, 'a fumaça some e deixa a resposta à vista');
       assert.deepStrictEqual(app.erros, []);
     } finally { await app.fechar(); }
   }
@@ -231,6 +238,35 @@ test('fora do cartão, a dinamite é uma pausa que mostra a resposta no fim da c
     assert.ok(fim > durante + 150, `a resposta deveria aparecer no fim da contagem: ${durante} → ${fim}`);
     const din = await p.evaluate(() => { const c = document.querySelector('#cDin'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; });
     assert.strictEqual(din, false, 'fora do cartão não há dinamite desenhada');
+    assert.deepStrictEqual(app.erros, []);
+  } finally { await app.fechar(); }
+});
+
+// Depois do estouro o cartão mostra só a resposta: o título sai em todos os temas e volta com um passo atrás.
+// Nas alternativas, em que o cartão continua à vista, o título fica.
+test('no estouro o título sai do cartão, e só fica quando as alternativas continuam à vista', async () => {
+  const app = await abrir(srv.url, { largura: 600, altura: 1100 });
+  try {
+    const p = app.pagina;
+    // pixels azuis (a cor do título) no alto do cartão; a resposta é coral, vermelha ou escura
+    const faixa = () => p.evaluate(() => { const c = document.querySelector('#cMain'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height * .17 | 0).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i + 2] > d[i] + 60) n++; return n; });
+    const estourar = async (tema, extra) => {
+      const aula = { meta: { titulo: 'T', formato: '9:16', tema }, cenas: [{ id: 'q', titulo: 'PCDF · 2021', cor_titulo: 'azul', passos: [
+        { tipo: 'item', texto: 'Todo bombeiro dorme bem?' }, { tipo: 'dinamite', texto: 'Resposta nos comentários 👇', cor: 'coral', segundos: 1, ...extra }] }] };
+      await p.click('#bAula'); await p.fill('#inTitulo', ''); await p.fill('#taTexto', JSON.stringify(aula)); await p.click('#bTextoAplicar'); await p.waitForTimeout(300);
+      if (!(await p.evaluate(() => document.body.classList.contains('cartao')))){ await p.keyboard.press('d'); await p.waitForTimeout(800); }
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1500); const antes = await faixa();
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(3600); const depois = await faixa();
+      await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(600); return { antes, depois, volta: await faixa() };
+    };
+    for (const tema of ['quadro-negro', 'folha-de-prova']){
+      const n = await estourar(tema, {});
+      assert.ok(n.antes > 200 && n.depois === 0, `${tema}: o título sai no estouro: ${JSON.stringify(n)}`);
+      assert.ok(n.volta > n.antes * .9, `${tema}: voltar um passo traz o título: ${JSON.stringify(n)}`);
+    }
+    const alt = await estourar('quadro-negro', { desfecho: 'faixa' });
+    assert.ok(alt.depois > alt.antes * .9, `nas alternativas o título fica: ${JSON.stringify(alt)}`);
     assert.deepStrictEqual(app.erros, []);
   } finally { await app.fechar(); }
 });
